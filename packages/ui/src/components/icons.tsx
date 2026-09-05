@@ -172,3 +172,14 @@ export const TrashIcon = (p: IconProps) =>
 export const XIcon = (p: IconProps) => base(<path d="M18 6 6 18M6 6l12 12" />, p);
 
 export const ChevronRightIcon = (p: IconProps) => base(<path d="m9 6 6 6-6 6" />, p);
+
+/**
+ * Marque "Nova" — étincelle à 4 branches (pas un pictogramme du set ci-dessus : plein, pas de
+ * trait) utilisée comme logo dans le portail (sidebar, écran de connexion). `currentColor` pour
+ * s'adapter au fond clair ou sombre selon le contexte.
+ */
+export const NovaMark = (p: IconProps) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" {...p}>
+    <path d="M12 2c.6 3.6 1.4 6 3 7.6 1.6 1.6 4 2.4 7 3-3.6.6-6 1.4-7.6 3-1.6 1.6-2.4 4-3 7.6-.6-3.6-1.4-6-3-7.6-1.6-1.6-4-2.4-7-3 3.6-.6 6-1.4 7.6-3 1.6-1.6 2.4-4 3-7.6Z" />
+  </svg>
+);

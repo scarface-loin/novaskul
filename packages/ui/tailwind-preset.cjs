@@ -33,7 +33,10 @@ module.exports = {
           900: "#0f172a",
           950: "#020617",
         },
-        // Accent unique affirmé (section 12) — utilisé pour actions principales, liens, focus.
+        // Identité "Nova" : violet cosmique en primaire (actions principales, liens, focus) +
+        // turquoise "aurore" en second accent (section 12). Les deux se marient en dégradé pour
+        // les moments de marque forts (portail/sidebar, écran de connexion, bannières d'accueil)
+        // sans jamais remplacer les couleurs sémantiques ci-dessous.
         brand: {
           50: "#eef2ff",
           100: "#e0e7ff",
@@ -45,6 +48,21 @@ module.exports = {
           700: "#4338ca",
           800: "#3730a3",
           900: "#312e81",
+          950: "#1e1b4b",
+        },
+        // Second accent "aurore" — dégradés de marque, mises en avant, icônes de statistiques.
+        // Jamais utilisé pour un statut (réservé aux couleurs sémantiques ci-dessous).
+        accent: {
+          50: "#f0fdfa",
+          100: "#ccfbf1",
+          200: "#99f6e4",
+          300: "#5eead4",
+          400: "#2dd4bf",
+          500: "#14b8a6",
+          600: "#0d9488",
+          700: "#0f766e",
+          800: "#115e59",
+          900: "#134e4a",
         },
         // Couleurs sémantiques — réservées strictement au statut (succès/alerte/erreur/info),
         // jamais utilisées par pur effet décoratif (section 12/13).
@@ -124,6 +142,8 @@ module.exports = {
         DEFAULT: "0 1px 3px 0 rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.06)",
         md: "0 4px 8px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.06)",
         lg: "0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.08)",
+        // Halo de marque — CTA en dégradé, carte mise en avant (section 12, usage ponctuel).
+        glow: "0 8px 24px -6px rgb(79 70 229 / 0.35), 0 4px 10px -4px rgb(20 184 166 / 0.25)",
       },
       // Point de départ des durées de micro-interactions (section 11) : 150-250ms.
       transitionDuration: {

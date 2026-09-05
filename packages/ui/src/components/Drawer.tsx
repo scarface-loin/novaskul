@@ -22,13 +22,13 @@ export function Drawer({ open, onClose, items, header, footer, title = "Menu" }:
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-neutral-900/40" onClick={onClose} />
       <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-lg">
-        <div className="flex items-center justify-between border-b border-neutral-200 p-lg">
-          {header ?? <span className="text-title text-neutral-900">{title}</span>}
+        <div className="bg-nova-aurora flex items-center justify-between p-lg">
+          {header ?? <span className="text-title text-white">{title}</span>}
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer le menu"
-            className="flex h-touch w-touch items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="flex h-touch w-touch items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-300"
           >
             ✕
           </button>

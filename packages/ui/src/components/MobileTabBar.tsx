@@ -15,7 +15,7 @@ export interface MobileTabBarProps {
 export function MobileTabBar({ items, onMoreClick, moreLabel = "Plus" }: MobileTabBarProps) {
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       aria-label="Navigation principale"
     >
       {items.map((item) => (
@@ -24,14 +24,25 @@ export function MobileTabBar({ items, onMoreClick, moreLabel = "Plus" }: MobileT
           to={item.href}
           className={({ isActive }) =>
             [
-              "flex min-h-touch flex-1 flex-col items-center justify-center gap-0.5 py-2 text-caption",
+              "flex min-h-touch flex-1 flex-col items-center justify-center gap-0.5 py-2 text-caption font-medium",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500",
               isActive ? "text-brand-700" : "text-neutral-500",
             ].join(" ")
           }
         >
-          <span className="h-6 w-6">{item.icon}</span>
-          {item.label}
+          {({ isActive }) => (
+            <>
+              <span
+                className={[
+                  "flex h-7 w-9 items-center justify-center rounded-full transition-colors",
+                  isActive ? "bg-brand-50 text-brand-600" : "text-neutral-500",
+                ].join(" ")}
+              >
+                <span className="h-5 w-5">{item.icon}</span>
+              </span>
+              {item.label}
+            </>
+          )}
         </NavLink>
       ))}
       {onMoreClick && (

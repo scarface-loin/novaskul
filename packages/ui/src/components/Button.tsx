@@ -1,7 +1,7 @@
 import { type ButtonHTMLAttributes, forwardRef } from "react";
 import { Spinner } from "./Spinner";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "gradient";
 type Size = "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -18,6 +18,10 @@ const variantClasses: Record<Variant, string> = {
     "bg-white text-neutral-800 border border-neutral-300 hover:bg-neutral-50 active:bg-neutral-100 disabled:text-neutral-400",
   ghost: "bg-transparent text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200 disabled:text-neutral-400",
   danger: "bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-800 disabled:bg-neutral-300",
+  // Réservé aux actions "vedette" (ex. créer un établissement, confirmer un jalon) — pas pour un
+  // usage systématique, sinon l'effet de mise en avant se dilue (section 12).
+  gradient:
+    "bg-gradient-to-r from-brand-600 to-accent-600 text-white shadow-glow hover:from-brand-700 hover:to-accent-700 active:from-brand-800 active:to-accent-700 disabled:from-neutral-300 disabled:to-neutral-300",
 };
 
 const sizeClasses: Record<Size, string> = {

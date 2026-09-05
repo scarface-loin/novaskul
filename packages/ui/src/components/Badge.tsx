@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type Tone = "neutral" | "success" | "warning" | "danger" | "info";
+type Tone = "neutral" | "success" | "warning" | "danger" | "info" | "brand" | "accent";
 
 const toneClasses: Record<Tone, string> = {
   neutral: "bg-neutral-100 text-neutral-700",
@@ -8,6 +8,9 @@ const toneClasses: Record<Tone, string> = {
   warning: "bg-warning-100 text-warning-700",
   danger: "bg-danger-100 text-danger-700",
   info: "bg-info-100 text-info-700",
+  // Mise en avant de marque (ex. fonctionnalité récente, assistée par IA) — jamais pour un statut.
+  brand: "bg-brand-100 text-brand-700",
+  accent: "bg-accent-100 text-accent-700",
 };
 
 export interface BadgeProps {

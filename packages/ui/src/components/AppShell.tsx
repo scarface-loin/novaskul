@@ -41,7 +41,7 @@ export function AppShell({
 
       <div className="flex min-h-screen flex-col lg:pl-64">
         <OfflineIndicator />
-        <header className="sticky top-0 z-30 flex min-h-touch items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 lg:px-8">
+        <header className="sticky top-0 z-30 flex min-h-touch items-center justify-between gap-3 border-b border-neutral-200 bg-white/90 px-4 shadow-[inset_0_-2px_0_0_var(--tw-shadow-color)] shadow-brand-100 backdrop-blur lg:px-8">
           <div className="flex items-center gap-2">
             {mobileNav === "drawer" && (
               <button
