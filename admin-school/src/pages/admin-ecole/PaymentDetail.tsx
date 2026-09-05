@@ -107,7 +107,7 @@ export function PaymentDetail() {
               {statement.student.nom} {statement.student.prenom}
             </p>
             <p className="text-caption text-neutral-500">{statement.student.matricule}</p>
-            <dl className="mt-4 grid grid-cols-3 gap-4">
+            <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
               <div>
                 <dt className="text-caption text-neutral-500">Pension</dt>
                 <dd className="text-body text-neutral-900">{statement.tuitionAmount.toLocaleString("fr-FR")} FCFA</dd>

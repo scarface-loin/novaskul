@@ -155,6 +155,15 @@ module.exports = {
       minWidth: {
         touch: "44px",
       },
+      // `h-touch`/`w-touch` (taille fixe, pas seulement minimale) pour les boutons carrés/ronds
+      // à icône seule (fermer, menu, +/-) — sans ceci ces classes n'existent pas dans l'échelle
+      // Tailwind par défaut et ne génèrent aucun CSS (cible tactile alors non garantie).
+      height: {
+        touch: "44px",
+      },
+      width: {
+        touch: "44px",
+      },
     },
   },
   plugins: [],

@@ -418,7 +418,7 @@ function ReportCard({ schoolId }: { schoolId: string }) {
 
       {report && (
         <div className="mt-6 flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <div>
               <p className="text-caption text-neutral-500">Recettes</p>
               <p className="text-title text-success-700">{report.totalRecettes.toLocaleString("fr-FR")} FCFA</p>

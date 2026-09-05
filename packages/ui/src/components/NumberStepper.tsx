@@ -36,7 +36,7 @@ export function NumberStepper({ label, value, onChange, min = 0, max = 999, disa
             const n = Number(e.target.value);
             if (!Number.isNaN(n)) onChange(clamp(n));
           }}
-          className="w-12 rounded border border-neutral-300 text-center text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="min-h-touch w-12 rounded border border-neutral-300 text-center text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         />
         <button
           type="button"
