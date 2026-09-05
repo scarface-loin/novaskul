@@ -1,0 +1,18 @@
+{
+  "name": "nova-school-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "packages/*",
+    "admin-school",
+    "super-admin"
+  ],
+  "scripts": {
+    "dev:admin-school": "npm run dev --workspace admin-school",
+    "dev:super-admin": "npm run dev --workspace super-admin",
+    "build:admin-school": "npm run build --workspace admin-school",
+    "build:super-admin": "npm run build --workspace super-admin",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
