@@ -2,6 +2,7 @@ import {
   AlertTriangleIcon,
   CalculatorIcon,
   CameraIcon,
+  ClipboardCheckIcon,
   FileTextIcon,
   GridIcon,
   HomeIcon,
@@ -36,15 +37,22 @@ export function getNavItems(role: SchoolRole | null): NavItem[] {
     ];
   }
 
-  // admin_ecole
-  return [
+  if (role === "surveillant_general") {
+    return [
+      { key: "appel", label: "Appel", href: "/appel", icon: <ClipboardCheckIcon /> },
+      { key: "eleves", label: "Élèves", href: "/eleves", icon: <UsersIcon /> },
+      { key: "profil", label: "Profil", href: "/profil", icon: <UserIcon /> },
+    ];
+  }
+
+  // admin_ecole (proviseur) et censeur - même nav, sauf "Comptabilité" réservé au proviseur.
+  const items: NavItem[] = [
     { key: "dashboard", label: "Tableau de bord", href: "/tableau-de-bord", icon: <HomeIcon /> },
     { key: "eleves", label: "Élèves", href: "/eleves", icon: <UsersIcon /> },
-    { key: "paiements", label: "Paiements", href: "/paiements", icon: <WalletIcon /> },
+    { key: "appel", label: "Appel", href: "/appel", icon: <ClipboardCheckIcon /> },
     { key: "bulletins", label: "Bulletins", href: "/bulletins", icon: <FileTextIcon /> },
     { key: "classes", label: "Classes", href: "/classes", icon: <GridIcon />, overflow: true },
     { key: "enseignants", label: "Enseignants", href: "/enseignants", icon: <UsersIcon />, overflow: true },
-    { key: "comptabilite", label: "Comptabilité", href: "/comptabilite", icon: <CalculatorIcon />, overflow: true },
     {
       key: "parametres-bulletin",
       label: "Paramètres bulletin",
@@ -61,4 +69,24 @@ export function getNavItems(role: SchoolRole | null): NavItem[] {
     },
     { key: "profil", label: "Profil", href: "/profil", icon: <UserIcon />, overflow: true },
   ];
+
+  if (role === "admin_ecole") {
+    items.splice(2, 0, { key: "paiements", label: "Paiements", href: "/paiements", icon: <WalletIcon /> });
+    items.push({
+      key: "comptabilite",
+      label: "Comptabilité",
+      href: "/comptabilite",
+      icon: <CalculatorIcon />,
+      overflow: true,
+    });
+    items.push({
+      key: "personnel",
+      label: "Nouveau personnel",
+      href: "/personnel/nouveau",
+      icon: <UsersIcon />,
+      overflow: true,
+    });
+  }
+
+  return items;
 }

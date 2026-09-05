@@ -25,11 +25,22 @@ service cloud.firestore {
     function isAdminEcole(sid) {
       return isSchoolMember(sid) && role() == 'admin_ecole';
     }
+    function isCenseur(sid) {
+      return isSchoolMember(sid) && role() == 'censeur';
+    }
+    function isSurveillantGeneral(sid) {
+      return isSchoolMember(sid) && role() == 'surveillant_general';
+    }
     function isEnseignant(sid) {
       return isSchoolMember(sid) && role() == 'enseignant';
     }
+    // Périmètre pédagogique du censeur : mêmes lectures que le proviseur sauf la finance
+    // (payments/accountingEntries/salaryPayments/staff restent isAdminEcole seul plus bas).
+    function isPedagogicalStaff(sid) {
+      return isAdminEcole(sid) || isCenseur(sid);
+    }
     function isStaff(sid) {
-      return isAdminEcole(sid) || isEnseignant(sid);
+      return isAdminEcole(sid) || isCenseur(sid) || isSurveillantGeneral(sid) || isEnseignant(sid);
     }
     // Le langage des règles Firestore ne permet pas de filtrer un tableau de maps par une
     // lambda arbitraire (pas de `.filter(a => ...)`) : on s'appuie donc sur le champ
@@ -57,14 +68,15 @@ service cloud.firestore {
       }
 
       match /students/{studentId} {
-        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
-          isAssignedToClass(schoolId, resource.data.classId);
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
+          isSurveillantGeneral(schoolId) || isAssignedToClass(schoolId, resource.data.classId);
         allow write: if false;
 
         match /documents/{documentId} {
-          allow read: if isSuperadmin() || isAdminEcole(schoolId);
+          allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
           allow write: if false;
         }
+        // Finance : reste isAdminEcole seul, comme les autres collections paiement/comptabilité.
         match /payments/{paymentId} {
           allow read: if isSuperadmin() || isAdminEcole(schoolId);
           allow write: if false;
@@ -72,13 +84,22 @@ service cloud.firestore {
       }
 
       match /teachers/{teacherId} {
-        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
           (isEnseignant(schoolId) && request.auth.uid == teacherId);
         allow write: if false;
       }
 
+      // Registre de paie (sans lien Auth, cf. setStaffSalary.js) - finance, isAdminEcole seul.
       match /staff/{staffId} {
         allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow write: if false;
+      }
+
+      // Comptes censeur/surveillant_general (createStaffAccount) - distinct de /staff
+      // ci-dessus et de /teachers, cf. commentaire dans createStaffAccount.js.
+      match /staffAccounts/{staffAccountId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+          request.auth.uid == staffAccountId;
         allow write: if false;
       }
 
@@ -98,24 +119,40 @@ service cloud.firestore {
       }
 
       match /grades/{gradeId} {
-        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
           isAssignedToClass(schoolId, resource.data.classId);
         allow write: if false;
       }
 
+      match /attendance/{attendanceId} {
+        // Lecture ouverte aussi à l'enseignant pour sa propre classe (contexte utile, même s'il
+        // ne peut pas écrire l'appel - seul le SG/censeur/proviseur le peuvent, en écriture
+        // exclusivement via submitAttendance).
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
+          isSurveillantGeneral(schoolId) || isAssignedToClass(schoolId, resource.data.classId);
+        allow write: if false;
+      }
+
+      // Journal des alertes SMS (fournisseur non branché, cf. smsProvider.js) - consultable par
+      // l'encadrement pédagogique pour vérifier ce qui aurait dû être envoyé.
+      match /smsLog/{logId} {
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
+        allow write: if false;
+      }
+
       match /gradeCorrectionRequests/{requestId} {
-        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
           (isEnseignant(schoolId) && resource.data.requestedBy == request.auth.uid);
         allow write: if false;
       }
 
       match /bulletins/{bulletinId} {
-        allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
         allow write: if false;
       }
 
       match /classBulletins/{classBulletinId} {
-        allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
         allow write: if false;
       }
 

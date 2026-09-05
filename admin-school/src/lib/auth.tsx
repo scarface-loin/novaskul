@@ -14,8 +14,10 @@ import {
 } from "firebase/auth";
 import { auth } from "./firebase";
 
-/** Rôles portés par cette app (section 2.2 de FRONTEND-INTEGRATION-GUIDE.md). */
-export type SchoolRole = "admin_ecole" | "enseignant";
+/** Rôles portés par cette app (section 2.2 de FRONTEND-INTEGRATION-GUIDE.md).
+ * censeur et surveillant_general sont additifs : censeur a les mêmes droits que admin_ecole
+ * (le proviseur) sauf la finance ; surveillant_general gère le contrôle des présences. */
+export type SchoolRole = "admin_ecole" | "censeur" | "surveillant_general" | "enseignant";
 
 interface AuthState {
   user: User | null;

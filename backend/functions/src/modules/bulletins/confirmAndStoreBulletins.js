@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db, storage, FieldValue } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument, failedPrecondition } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument, failedPrecondition } = require('../../lib/errors');
 const { buildBulletinHtml } = require('../../lib/pdf/bulletinHtml');
 const { withBrowser, htmlToPdfBuffer, mergePdfBuffers } = require('../../lib/pdf/renderPdf');
 const { fetchLogoDataUri, buildQrDataUri } = require('../../lib/pdf/assets');
@@ -15,7 +15,7 @@ const { verifyBulletinUrl } = require('../../lib/functionsUrl');
 // une classe chargée.
 exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', timeoutSeconds: 300, secrets: [BULLETIN_SIGNING_SECRET] }, async (request) => {
   const { schoolId, classId, periodId, disciplineByStudentId, travailByStudentId, decisionByStudentId } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   if (!classId || !periodId) invalidArgument('classId et periodId requis.');
 
   const [schoolSnap, classSnap, periodSnap] = await Promise.all([

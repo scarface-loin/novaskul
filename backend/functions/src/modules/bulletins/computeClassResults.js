@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db, FieldValue } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument } = require('../../lib/errors');
 const { loadClassData } = require('./loadClassData');
 const { computeClassResults: compute } = require('../../lib/gradeCalculations');
 
@@ -11,7 +11,7 @@ const { computeClassResults: compute } = require('../../lib/gradeCalculations');
 // confirmAndStoreBulletins pour le stockage définitif).
 exports.computeClassResults = onCall({ region: REGION }, async (request) => {
   const { schoolId, classId, periodId } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   if (!classId || !periodId) invalidArgument('classId et periodId requis.');
 
   const { school, subjects, students, gradesMap } = await loadClassData(schoolId, classId, periodId);

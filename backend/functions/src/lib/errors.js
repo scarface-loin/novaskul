@@ -36,6 +36,20 @@ function requireEnseignantOrAdmin(auth, schoolId) {
   requireSchoolMatch(auth, schoolId);
 }
 
+// Périmètre pédagogique du censeur : mêmes droits que le proviseur sauf la finance
+// (payments/accounting restent requireAdminEcole strictement).
+function requirePedagogicalStaff(auth, schoolId) {
+  requireRole(auth, [ROLES.ADMIN_ECOLE, ROLES.CENSEUR]);
+  requireSchoolMatch(auth, schoolId);
+}
+
+// Le contrôle quotidien des présences/absences revient au surveillant général (confirmé :
+// pas les enseignants), avec proviseur/censeur en override comme le reste de la pédagogie.
+function requireAttendanceStaff(auth, schoolId) {
+  requireRole(auth, [ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SURVEILLANT_GENERAL]);
+  requireSchoolMatch(auth, schoolId);
+}
+
 function requireSuperadmin(auth) {
   requireRole(auth, [ROLES.SUPERADMIN]);
 }
@@ -58,6 +72,8 @@ module.exports = {
   requireSchoolMatch,
   requireAdminEcole,
   requireEnseignantOrAdmin,
+  requirePedagogicalStaff,
+  requireAttendanceStaff,
   requireSuperadmin,
   invalidArgument,
   notFound,

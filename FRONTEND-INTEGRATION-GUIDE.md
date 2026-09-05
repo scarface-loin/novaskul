@@ -57,8 +57,17 @@ avoir à lire le code du backend. Deux applications distinctes sont prévues (do
 
 Simple email/mot de passe via Firebase Authentication (`signInWithEmailAndPassword`). **Il n'y a
 aucun écran d'inscription** dans aucune des deux apps : tous les comptes (`superadmin`,
-`admin_ecole`, `enseignant`) sont créés exclusivement par un rôle supérieur via une Cloud
-Function (jamais d'auto-inscription, cf. section 11 du cahier des charges).
+`admin_ecole`, `censeur`, `surveillant_general`, `enseignant`) sont créés exclusivement par un
+rôle supérieur via une Cloud Function (jamais d'auto-inscription, cf. section 11 du cahier des
+charges).
+
+**`censeur` et `surveillant_general`** (nouveau 2026-09-05, hors cahier des charges initial) sont
+des rôles additifs à `admin_ecole` (le proviseur), créés via `createStaffAccount` — voir le
+module Personnel d'encadrement en section 5. `admin_ecole` reste le nom technique du rôle
+proviseur (non renommé, décision volontaire pour limiter le risque de régression). `censeur` a
+les mêmes droits que `admin_ecole` **sauf la finance** (paiements/comptabilité/salaires restent
+`admin_ecole` seul) ; `surveillant_general` gère le contrôle quotidien des présences/absences
+(module Présences, section 5) et n'a pas les droits pédagogiques du censeur.
 
 ### 2.2 Lire le rôle et l'établissement de l'utilisateur connecté
 
@@ -71,7 +80,7 @@ import { getAuth, onAuthStateChanged } from "firebase/auth";
 onAuthStateChanged(getAuth(), async (user) => {
   if (!user) return; // déconnecté
   const { claims } = await user.getIdTokenResult();
-  // claims.role  -> "superadmin" | "admin_ecole" | "enseignant"
+  // claims.role  -> "superadmin" | "admin_ecole" | "censeur" | "surveillant_general" | "enseignant"
   // claims.schoolId -> string, absent pour un superadmin
 });
 ```
@@ -83,8 +92,8 @@ gérer un scénario de "claims qui changent en cours de session".
 ### 2.3 Établissement suspendu
 
 Si le superadmin suspend un établissement (`toggleSchoolStatus`), les comptes Firebase Auth de
-l'admin école ET de tous ses enseignants sont **désactivés** immédiatement
-(`disabled: true`). La tentative de connexion échoue alors avec le code
+l'admin école, de tous ses enseignants ET de son personnel d'encadrement (censeur/surveillant
+général) sont **désactivés** immédiatement (`disabled: true`). La tentative de connexion échoue alors avec le code
 `auth/user-disabled` — à intercepter spécifiquement pour afficher un message du type
 *"Cet établissement a été suspendu, contactez votre fournisseur."* plutôt qu'une erreur
 générique de mot de passe incorrect.
@@ -272,7 +281,15 @@ uniquement aux règles de sécurité), `status` (`actif`\|`inactif`).
 
 ### `/schools/{schoolId}/staff/{staffId}`
 `nom`, `prenom`, `fonction`, `linkedTeacherId` (string\|null), `salaryAmount`,
-`paymentSchedule`.
+`paymentSchedule`. Registre de paie, **sans lien Auth** (à ne pas confondre avec
+`staffAccounts` ci-dessous).
+
+### `/schools/{schoolId}/staffAccounts/{uid}` (nouveau 2026-09-05)
+**L'ID du document est l'UID Firebase Auth**, comme `/teachers/{teacherId}`. `nom`, `prenom`,
+`telephone`, `email`, `authUid`, `role` (`censeur`\|`surveillant_general`), `status`
+(`actif`\|`inactif`). Créé par `createStaffAccount` (section 5) — distinct de `/staff`
+(registre de paie sans lien Auth) et de `/teachers` (champs propres aux affectations
+classe/matière).
 
 ### `/schools/{schoolId}/salaryPayments/{id}` et `/accountingEntries/{id}`
 Respectivement `{staffId, month, amount, paidAt, status}` et
@@ -303,6 +320,19 @@ Voir le module Correction de notes en section 5 pour le détail des champs.
 
 ### `/schools/{schoolId}/classBulletins/{classId}_{periodId}`
 `classId`, `periodId`, `pdfStoragePath`, `studentCount`, `generatedAt`.
+
+### `/schools/{schoolId}/attendance/{classId}_{date}` (nouveau 2026-09-05)
+ID = `{classId}_{date}` (`date` au format `YYYY-MM-DD`, un seul appel par classe par jour — une
+resaisie du même jour remplace l'appel précédent). `classId`, `date`, `entries` (array de
+`{studentId, status: "present"|"absent"}`), `enteredVia` (`manuel`\|`scan`),
+`sourceImageStoragePath`, `enteredBy`, `enteredAt`. Lecture ouverte à `surveillant_general`,
+`censeur`, `admin_ecole`, et à l'`enseignant` pour ses classes assignées (lecture seule — seul le
+premier groupe peut écrire, via `submitAttendance`).
+
+### `/schools/{schoolId}/smsLog/{id}` (nouveau 2026-09-05)
+Journal des alertes SMS déclenchées par `onAttendanceWritten` (seuil d'absences franchi) :
+`to`, `message`, `studentId`, `reason`, `status` (`pending_provider` tant qu'aucun fournisseur
+SMS/WhatsApp n'est branché côté backend — voir CHANGELOG-BACKEND.md), `createdAt`.
 
 ---
 
@@ -356,6 +386,15 @@ récupérer via les claims pour `admin_ecole`/`enseignant`).
 | `createTeacherAccount` | `{schoolId, nom, prenom, telephone?, email, password?, assignments: [{classId, subjectId}]}` | `{teacherId, email, temporaryPassword?}` |
 | `resetTeacherPassword` | `{schoolId, teacherId, newPassword}` | `{teacherId, success: true}` |
 | `updateTeacherAssignments` | `{schoolId, teacherId, assignments: [{classId, subjectId}]}` (liste complète, pas un diff) | `{teacherId, assignments}` |
+
+### Module Personnel d'encadrement (nouveau 2026-09-05 — rôle `admin_ecole` uniquement)
+
+Réservé au proviseur (pas `requirePedagogicalStaff` : dans la hiérarchie réelle, c'est lui qui
+nomme censeur et surveillant général, jamais l'inverse).
+
+| Fonction | Entrée | Sortie |
+|---|---|---|
+| `createStaffAccount` | `{schoolId, role: "censeur"\|"surveillant_general", nom, prenom, telephone?, email, password?}` | `{staffId, role, email, temporaryPassword?}` |
 
 ### Module Inscription des élèves (rôle `admin_ecole`)
 
@@ -422,6 +461,27 @@ directe possible (mêmes règles que ci-dessus : admin école voit tout, enseign
 propres demandes) — utile pour une file d'attente en temps réel côté admin sans repasser par
 `listGradeCorrectionRequests` à chaque rafraîchissement.
 
+### Module Présences (nouveau 2026-09-05 — rôle `surveillant_general`, `censeur`/`admin_ecole` en override)
+
+Contrôle quotidien des présences/absences, saisi par le surveillant général (pas l'enseignant,
+qui n'a pas ce rôle). Deux méthodes de saisie convergent vers le même écran de validation avant
+`submitAttendance` : saisie manuelle directe, ou photo d'une fiche d'appel papier — **sans QR**
+cette fois, contrairement à `processScannedGradeSheet` : `classId`/`date` sont choisis
+explicitement dans l'app avant la photo (un surveillant général n'a pas d'assignations
+classe/matière comme un enseignant, donc pas de risque de confusion à vérifier via QR).
+
+| Fonction | Entrée | Sortie |
+|---|---|---|
+| `scanAttendanceSheet` | `{schoolId, classId, date, storagePath, mimeType?}` (scan déjà déposé sur `attendanceScans/{uploaderUid}/...`, voir section 6) | `{validated: [{studentId, fullName, value: "present"\|"absent", confidence}], lowConfidence: [...], studentsWithoutMark: [{studentId, fullName}], unresolvedRows: [{rawName, value}], sourceImageStoragePath, classId, date}` |
+| `submitAttendance` | `{schoolId, classId, date, entries: [{studentId, status: "present"\|"absent"}], enteredVia?, sourceImageStoragePath?}` | `{attendanceId, count}` — un `set()` sur `classId_date` remplace l'appel précédent du même jour |
+| `configureAttendanceSettings` | `{schoolId, alertThreshold}` (entier positif ; `censeur`/`admin_ecole` uniquement, pas le surveillant général — décision de politique d'établissement) | `{schoolId, alertThreshold}` |
+
+**Alerte automatique** : `student.absenceCount` (maintenu par le trigger `onAttendanceWritten`)
+franchissant `attendanceConfig.alertThreshold` (défaut 4) déclenche une entrée dans
+`/schools/{schoolId}/smsLog` — voir section 4. **Aucun SMS n'est réellement envoyé pour
+l'instant** (fournisseur non choisi, cf. CHANGELOG-BACKEND.md) : à traiter côté UI comme un
+journal, pas comme une confirmation d'envoi.
+
 ### Module Bulletins (rôle `admin_ecole`)
 
 | Fonction | Entrée | Sortie |
@@ -447,8 +507,9 @@ ces 3 chemins ; toute autre tentative d'écriture Storage est refusée par les r
 
 | Chemin | Qui peut écrire | Contrainte |
 |---|---|---|
-| `schools/{schoolId}/students/{studentId}/documents/{fileName}` | `admin_ecole` de cette école | image, < 10 Mo |
+| `schools/{schoolId}/students/{studentId}/documents/{fileName}` | `admin_ecole`/`censeur` de cette école | image, < 10 Mo |
 | `schools/{schoolId}/gradeSheetScans/{teacherUid}/{fileName}` | `enseignant`, uniquement dans **son propre** `{teacherUid}` (= son UID Auth) | image, < 10 Mo |
+| `schools/{schoolId}/attendanceScans/{uploaderUid}/{fileName}` (nouveau 2026-09-05) | `surveillant_general`/`censeur`/`admin_ecole`, uniquement dans **son propre** `{uploaderUid}` (= son UID Auth) | image, < 10 Mo |
 | `schools/{schoolId}/logo/{fileName}` | `superadmin` | — |
 
 Tous les PDF générés (reçus, bulletins, fiches de notes) sont écrits exclusivement par les Cloud

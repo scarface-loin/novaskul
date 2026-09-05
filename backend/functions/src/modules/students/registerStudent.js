@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db, FieldValue } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument, failedPrecondition, notFound } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument, failedPrecondition, notFound } = require('../../lib/errors');
 const { nextMatricule } = require('../../lib/matricule');
 
 // admin_ecole - Création d'un élève, avec contrôle de quota (section 5.2, 5.3).
@@ -25,7 +25,7 @@ exports.registerStudent = onCall({ region: REGION }, async (request) => {
     isRepeater, parent, registrationMethod, documents, pendingStudentId,
   } = request.data || {};
 
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
 
   if (!classId || !nom || !prenom) invalidArgument('classId, nom et prenom sont requis.');
   if (!['capture_document', 'saisie_manuelle'].includes(registrationMethod)) {

@@ -1,10 +1,17 @@
 const REGION = 'europe-west1';
 
+// admin_ecole est en réalité le "proviseur" ; censeur et surveillant_general sont des rôles
+// additifs (mêmes droits pédagogiques que admin_ecole sauf la finance pour censeur, contrôle
+// des présences pour surveillant_general) - cf. plan "Rôles pédagogie/discipline".
 const ROLES = {
   SUPERADMIN: 'superadmin',
   ADMIN_ECOLE: 'admin_ecole',
+  CENSEUR: 'censeur',
+  SURVEILLANT_GENERAL: 'surveillant_general',
   ENSEIGNANT: 'enseignant',
 };
+
+const DEFAULT_ATTENDANCE_ALERT_THRESHOLD = 4;
 
 const SCHOOL_TYPES = ['primaire', 'secondaire', 'superieur'];
 
@@ -91,4 +98,5 @@ module.exports = {
   MINISTRY_HEADERS,
   REPUBLIC_HEADER,
   defaultBulletinTemplateConfig,
+  DEFAULT_ATTENDANCE_ALERT_THRESHOLD,
 };

@@ -39,6 +39,8 @@ const statusBadge: Record<GradeCorrectionRequest["status"], { tone: "warning" | 
 export function Corrections() {
   const { schoolId, role } = useAuth();
   const { showToast } = useToast();
+  // censeur a les mêmes droits que admin_ecole ici (périmètre pédagogique, pas de finance en jeu).
+  const isReviewer = role === "admin_ecole" || role === "censeur";
 
   const [requests, setRequests] = useState<GradeCorrectionRequest[] | null>(null);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
@@ -142,7 +144,7 @@ export function Corrections() {
         <div>
           <p className="text-title text-neutral-900">Corrections de notes</p>
           <p className="text-body text-neutral-500">
-            {role === "admin_ecole"
+            {isReviewer
               ? "Demandes de correction de toute l'école — à approuver ou rejeter."
               : "Vos demandes de correction de notes déjà enregistrées."}
           </p>
@@ -158,7 +160,7 @@ export function Corrections() {
       {formOpen && schoolId && role && (
         <NewRequestForm
           schoolId={schoolId}
-          role={role}
+          role={isReviewer ? "admin_ecole" : "enseignant"}
           classes={classes}
           periods={periods}
           onDone={() => setFormOpen(false)}
@@ -212,7 +214,7 @@ export function Corrections() {
                   )}
                   {r.reviewNote && <p className="mt-1 text-caption text-neutral-500">Note : {r.reviewNote}</p>}
 
-                  {role === "admin_ecole" && r.status === "en_attente" && (
+                  {isReviewer && r.status === "en_attente" && (
                     <div className="mt-4 flex gap-2">
                       <Button
                         size="md"

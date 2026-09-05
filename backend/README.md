@@ -218,6 +218,29 @@ Firebase maintient pour les fonctions HTTPS 2nd Gen déployées via la CLI.
   graphique fin (logos, mise en page pixel-perfect des deux modèles papier fournis) est à
   affiner avec l'équipe frontend/design lors de l'intégration — ces images sources n'étaient pas
   disponibles pour cette implémentation backend.
+- **Rôles `censeur`/`surveillant_general`** (2026-09-05, hors cahier des charges initial) :
+  ajoutés de façon additive à côté de `admin_ecole`/`enseignant`, sans renommer `admin_ecole`
+  (qui reste techniquement le rôle proviseur) pour limiter le risque de régression sur
+  l'existant. `censeur` = mêmes droits que `admin_ecole` sauf la finance
+  (`requirePedagogicalStaff` dans `lib/errors.js`, exclut explicitement `payments`/
+  `accounting`) ; `surveillant_general` = contrôle des présences uniquement
+  (`requireAttendanceStaff`). Comptes créés via `createStaffAccount`, réservée au proviseur
+  (`requireAdminEcole`, pas `requirePedagogicalStaff` : dans la hiérarchie réelle, c'est le
+  proviseur qui nomme censeur/SG, jamais l'inverse), stockés dans `/staffAccounts/{uid}` —
+  distinct de `/staff` (registre de paie sans lien Auth, `setStaffSalary.js`) et de `/teachers`
+  (champs propres aux affectations classe/matière).
+- **Module Présences** (`modules/attendance/`, 2026-09-05, hors cahier des charges initial) :
+  `scanAttendanceSheet` réutilise `matchGradeRows` (`lib/fuzzyMatch.js`) tel quel — déjà
+  générique sur `{rawName, value}`, aucune duplication nécessaire pour le rapprochement flou
+  présent/absent. Volontairement **sans décodage QR**, à la différence de
+  `processScannedGradeSheet` : `classId`/`date` sont choisis explicitement dans l'app par le
+  surveillant général avant la photo (il n'a pas d'assignations classe/matière comme un
+  enseignant, donc pas de risque de confusion à vérifier). L'alerte SMS sur seuil d'absences
+  (`triggers/onAttendanceWritten.js`) journalise dans `/smsLog` plutôt que d'appeler un vrai
+  fournisseur : le choix du fournisseur (Africa's Talking, Twilio, un agrégateur camerounais...)
+  est explicitement laissé ouvert (voir `services/smsProvider.js`), le coût réel dépendant
+  entièrement de ce choix et non de Firebase (qui n'a pas de service natif d'envoi de SMS vers
+  un numéro arbitraire — seulement de l'auth par OTP, impropre à un usage de notification).
 
 ## Points de la section 15 encore ouverts
 

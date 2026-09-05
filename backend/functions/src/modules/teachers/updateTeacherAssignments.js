@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument, notFound } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument, notFound } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 const { computeAssignedClassIds } = require('../../lib/assignments');
 
@@ -10,7 +10,7 @@ const { computeAssignedClassIds } = require('../../lib/assignments');
 // réel pour ajuster les assignations en cours d'année, non détaillée séparément en section 12).
 exports.updateTeacherAssignments = onCall({ region: REGION }, async (request) => {
   const { schoolId, teacherId, assignments } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   await loadActiveSchoolOrThrow(schoolId);
   if (!teacherId || !Array.isArray(assignments)) invalidArgument('teacherId et assignments (tableau) requis.');
 

@@ -282,6 +282,26 @@ export const updateTeacherAssignments = (input: {
   )(input);
 
 /* ------------------------------------------------------------------------------------------ */
+/* Module Personnel d'encadrement (censeur / surveillant_general) - créé par admin_ecole seul   */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface CreateStaffAccountInput {
+  schoolId: string;
+  role: "censeur" | "surveillant_general";
+  nom: string;
+  prenom: string;
+  telephone?: string;
+  email: string;
+  password?: string;
+}
+
+export const createStaffAccount = (input: CreateStaffAccountInput) =>
+  httpsCallable<
+    CreateStaffAccountInput,
+    { staffId: string; role: string; email: string; temporaryPassword?: string }
+  >(functions, "createStaffAccount")(input);
+
+/* ------------------------------------------------------------------------------------------ */
 /* Module Pension — setClassTuition                                                             */
 /* ------------------------------------------------------------------------------------------ */
 
@@ -427,4 +447,47 @@ export const confirmAndStoreBulletins = (input: {
   httpsCallable<typeof input, { classId: string; periodId: string; studentCount: number; classBulletinStoragePath: string }>(
     functions,
     "confirmAndStoreBulletins"
+  )(input);
+
+/* ------------------------------------------------------------------------------------------ */
+/* Module Présences (rôle surveillant_general, + censeur/admin_ecole en override)               */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface ScanAttendanceSheetInput {
+  schoolId: string;
+  classId: string;
+  date: string;
+  storagePath: string;
+  mimeType?: string;
+}
+
+export interface ScanAttendanceSheetResult {
+  validated: { studentId: string; fullName: string; value: "present" | "absent"; confidence: number }[];
+  lowConfidence: { studentId: string; fullName: string; value: "present" | "absent" | null; confidence: number }[];
+  studentsWithoutMark: { studentId: string; fullName: string }[];
+  unresolvedRows: { rawName: string; value: string | null }[];
+  sourceImageStoragePath: string;
+  classId: string;
+  date: string;
+}
+
+export const scanAttendanceSheet = (input: ScanAttendanceSheetInput) =>
+  httpsCallable<ScanAttendanceSheetInput, ScanAttendanceSheetResult>(functions, "scanAttendanceSheet")(input);
+
+export interface SubmitAttendanceInput {
+  schoolId: string;
+  classId: string;
+  date: string;
+  entries: { studentId: string; status: "present" | "absent" }[];
+  enteredVia?: "manuel" | "scan";
+  sourceImageStoragePath?: string;
+}
+
+export const submitAttendance = (input: SubmitAttendanceInput) =>
+  httpsCallable<SubmitAttendanceInput, { attendanceId: string; count: number }>(functions, "submitAttendance")(input);
+
+export const configureAttendanceSettings = (input: { schoolId: string; alertThreshold: number }) =>
+  httpsCallable<typeof input, { schoolId: string; alertThreshold: number }>(
+    functions,
+    "configureAttendanceSettings"
   )(input);
