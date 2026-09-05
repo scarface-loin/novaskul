@@ -19,7 +19,17 @@ function generateTempPassword() {
 exports.createStaffAccount = onCall({ region: REGION }, async (request) => {
   const { schoolId, role, nom, prenom, telephone, email, password } = request.data || {};
   requireAdminEcole(request.auth, schoolId);
-  await loadActiveSchoolOrThrow(schoolId);
+  const { data: school } = await loadActiveSchoolOrThrow(schoolId);
+
+  // Censeur et surveillant général sont des postes MINESEC (secondaire/lycée) - un établissement
+  // primaire (structure MINEDUB) n'a qu'un directeur/une directrice (ce compte admin_ecole) et
+  // des enseignants, chacun titulaire d'une classe unique (cf. requireAttendanceAccess pour
+  // l'appel, géré directement par l'enseignant dans ce cas).
+  if (school.type === 'primaire') {
+    invalidArgument(
+      "Les rôles censeur et surveillant général n'existent pas dans un établissement primaire : le directeur/la directrice (ce compte) et les enseignants suffisent."
+    );
+  }
 
   if (!CREATABLE_ROLES.includes(role)) {
     invalidArgument(`role doit être l'un de : ${CREATABLE_ROLES.join(', ')}.`);

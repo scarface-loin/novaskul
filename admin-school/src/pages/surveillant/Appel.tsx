@@ -14,10 +14,16 @@ import {
   useToast,
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
+import { useAssignments } from "../../lib/useAssignments";
 import { storage } from "../../lib/firebase";
-import { listenClasses, listenStudentsByClass } from "../../lib/firestore";
+import { listenClasses, listenSchool, listenStudentsByClass } from "../../lib/firestore";
 import { scanAttendanceSheet, submitAttendance, type ScanAttendanceSheetResult } from "../../lib/callables";
-import type { SchoolClass, Student } from "../../lib/types";
+import type { School, Student } from "../../lib/types";
+
+interface ClassOption {
+  id: string;
+  name: string;
+}
 
 type Step = "select" | "capture" | "preview" | "uploading" | "analyzing" | "roster" | "done";
 type RowSource = "manuel" | "scanne" | "a-verifier" | "sans-marque";
@@ -39,18 +45,22 @@ function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** Écran surveillant général (+ censeur/proviseur en override) : choix classe + date, puis
- * saisie manuelle (tout coché présent par défaut, on décoche les absents) OU photo d'une fiche
- * d'appel papier — sans QR cette fois, la classe/date sont déjà choisies ici avant la photo
- * (contrairement au scanner de notes enseignant, qui doit vérifier via QR car un enseignant a
- * plusieurs classes/matières assignées). Les deux méthodes convergent vers le même écran de
- * liste éditable avant `submitAttendance`. */
+/** Écran surveillant général (+ censeur/proviseur en override), ou l'enseignant titulaire de sa
+ * classe au primaire où le poste de SG n'existe pas (structure MINEDUB) : choix classe + date,
+ * puis saisie manuelle (tout coché présent par défaut, on décoche les absents) OU photo d'une
+ * fiche d'appel papier — sans QR cette fois, la classe/date sont déjà choisies ici avant la
+ * photo (contrairement au scanner de notes enseignant, qui doit vérifier via QR car un
+ * enseignant a plusieurs classes/matières assignées). Les deux méthodes convergent vers le même
+ * écran de liste éditable avant `submitAttendance`. */
 export function Appel() {
-  const { schoolId, user } = useAuth();
+  const { schoolId, user, role } = useAuth();
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isEnseignant = role === "enseignant";
+  const { rows: assignmentRows } = useAssignments();
 
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
+  const [schoolType, setSchoolType] = useState<School["type"] | null>(null);
+  const [classes, setClasses] = useState<ClassOption[]>([]);
   const [classId, setClassId] = useState("");
   const [date, setDate] = useState(todayIso());
   const [students, setStudents] = useState<Student[] | null>(null);
@@ -65,8 +75,27 @@ export function Appel() {
 
   useEffect(() => {
     if (!schoolId) return;
-    return listenClasses(schoolId, setClasses, () => {});
+    return listenSchool(schoolId, (school) => setSchoolType(school?.type ?? null), () => {});
   }, [schoolId]);
+
+  // L'enseignant (primaire uniquement) ne voit que sa/ses propre(s) classe(s) assignée(s) — pas
+  // toutes les classes de l'établissement comme le SG/censeur/proviseur.
+  useEffect(() => {
+    if (isEnseignant) {
+      const seen = new Set<string>();
+      const own: ClassOption[] = [];
+      for (const a of assignmentRows ?? []) {
+        if (!seen.has(a.classId)) {
+          seen.add(a.classId);
+          own.push({ id: a.classId, name: a.className });
+        }
+      }
+      setClasses(own);
+      return;
+    }
+    if (!schoolId) return;
+    return listenClasses(schoolId, setClasses, () => {});
+  }, [schoolId, isEnseignant, assignmentRows]);
 
   useEffect(() => {
     if (!schoolId || !classId) {
@@ -181,6 +210,18 @@ export function Appel() {
 
   const className = classes.find((c) => c.id === classId)?.name ?? "";
   const absentCount = rows.filter((r) => r.status === "absent").length;
+
+  // Au secondaire, l'appel revient au surveillant général (+ censeur/proviseur en override) -
+  // pas à l'enseignant. schoolType === null tant que /schools/{id} n'a pas encore répondu.
+  if (isEnseignant && schoolType && schoolType !== "primaire") {
+    return (
+      <EmptyState
+        icon={<ClipboardCheckIcon className="h-10 w-10" />}
+        title="Appel non disponible"
+        description="Dans cet établissement, l'appel est géré par le surveillant général. Contactez l'administration si besoin."
+      />
+    );
+  }
 
   if (step === "select") {
     return (

@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, CheckIcon, Field, classifyCallableError } from "@nova-school/ui";
+import { Button, Card, CheckIcon, EmptyState, Field, UsersIcon, classifyCallableError } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
+import { listenSchool } from "../../lib/firestore";
 import { createStaffAccount, type CreateStaffAccountInput } from "../../lib/callables";
+import type { School } from "../../lib/types";
 
 const ROLE_LABELS: Record<CreateStaffAccountInput["role"], string> = {
   censeur: "Censeur",
@@ -15,6 +17,7 @@ export function NewStaff() {
   const navigate = useNavigate();
   const { schoolId } = useAuth();
 
+  const [schoolType, setSchoolType] = useState<School["type"] | null>(null);
   const [role, setRole] = useState<CreateStaffAccountInput["role"]>("censeur");
   const [nom, setNom] = useState("");
   const [prenom, setPrenom] = useState("");
@@ -26,6 +29,11 @@ export function NewStaff() {
   const [result, setResult] = useState<{ staffId: string; role: string; email: string; temporaryPassword?: string } | null>(
     null
   );
+
+  useEffect(() => {
+    if (!schoolId) return;
+    return listenSchool(schoolId, (school) => setSchoolType(school?.type ?? null), () => {});
+  }, [schoolId]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -48,6 +56,18 @@ export function NewStaff() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  // Censeur et surveillant général sont des postes secondaire/lycée (MINESEC) - inexistants au
+  // primaire (structure MINEDUB), cf. createStaffAccount.js côté fonctions.
+  if (schoolType === "primaire") {
+    return (
+      <EmptyState
+        icon={<UsersIcon className="h-10 w-10" />}
+        title="Non applicable au primaire"
+        description="Un établissement primaire n'a pas de censeur ni de surveillant général : le directeur/la directrice (ce compte) et les enseignants suffisent."
+      />
+    );
   }
 
   if (result) {

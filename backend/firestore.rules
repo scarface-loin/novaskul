@@ -125,9 +125,10 @@ service cloud.firestore {
       }
 
       match /attendance/{attendanceId} {
-        // Lecture ouverte aussi à l'enseignant pour sa propre classe (contexte utile, même s'il
-        // ne peut pas écrire l'appel - seul le SG/censeur/proviseur le peuvent, en écriture
-        // exclusivement via submitAttendance).
+        // Lecture ouverte aussi à l'enseignant pour sa propre classe. Écriture exclusivement via
+        // submitAttendance (Cloud Function) - SG/censeur/proviseur partout, ou l'enseignant
+        // titulaire de sa classe au primaire où le poste de SG n'existe pas
+        // (cf. requireAttendanceAccess côté fonctions).
         allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
           isSurveillantGeneral(schoolId) || isAssignedToClass(schoolId, resource.data.classId);
         allow write: if false;

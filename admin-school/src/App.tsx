@@ -72,11 +72,13 @@ export function App() {
         <Route path="/scanner" element={<RequireRole role="enseignant"><Scanner /></RequireRole>} />
         <Route path="/notes" element={<RequireRole role="enseignant"><Notes /></RequireRole>} />
 
-        {/* surveillant général (+ proviseur/censeur en override) */}
+        {/* surveillant général (+ proviseur/censeur en override), ou l'enseignant titulaire de
+            sa classe au primaire où le poste de SG n'existe pas - Appel.tsx affiche le bon
+            écran selon le rôle et le type d'établissement. */}
         <Route
           path="/appel"
           element={
-            <RequireRole role={["admin_ecole", "censeur", "surveillant_general"]}>
+            <RequireRole role={["admin_ecole", "censeur", "surveillant_general", "enseignant"]}>
               <Appel />
             </RequireRole>
           }

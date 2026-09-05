@@ -60,9 +60,12 @@ service firebase.storage {
     // Photos de fiche d'appel (module Présences) - pas de restriction QR ici, le contexte
     // classe/date est choisi dans l'app avant la photo (cf. scanAttendanceSheet.js).
     match /schools/{schoolId}/attendanceScans/{uploaderUid}/{fileName} {
+      // isEnseignant() couvre aussi le cas primaire (appel par l'enseignant titulaire) - la
+      // vérification fine classe/schoolType reste dans scanAttendanceSheet.js
+      // (requireAttendanceAccess), comme pour gradeSheetScans/requireAssignment.
       allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
-        (isSurveillantGeneral(schoolId) && request.auth.uid == uploaderUid);
-      allow write: if (isPedagogicalStaff(schoolId) || isSurveillantGeneral(schoolId)) &&
+        ((isSurveillantGeneral(schoolId) || isEnseignant(schoolId)) && request.auth.uid == uploaderUid);
+      allow write: if (isPedagogicalStaff(schoolId) || isSurveillantGeneral(schoolId) || isEnseignant(schoolId)) &&
         request.auth.uid == uploaderUid && isValidImage();
     }
 

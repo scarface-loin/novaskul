@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AppShell, Button, LogOutIcon, NovaMark } from "@nova-school/ui";
 import { useAuth } from "../lib/auth";
+import { listenSchool } from "../lib/firestore";
+import type { School } from "../lib/types";
 import { getNavItems } from "./nav";
 
 const titles: Record<string, string> = {
@@ -20,9 +23,16 @@ const titles: Record<string, string> = {
 };
 
 export function Layout() {
-  const { user, role, signOut } = useAuth();
+  const { user, role, schoolId, signOut } = useAuth();
   const location = useLocation();
-  const navItems = getNavItems(role);
+  const [schoolType, setSchoolType] = useState<School["type"] | null>(null);
+
+  useEffect(() => {
+    if (!schoolId) return;
+    return listenSchool(schoolId, (school) => setSchoolType(school?.type ?? null), () => {});
+  }, [schoolId]);
+
+  const navItems = getNavItems(role, schoolType);
   const pageTitle =
     titles[location.pathname] ?? (location.pathname.startsWith("/paiements/") ? "Enregistrer un paiement" : "Nova School");
 
