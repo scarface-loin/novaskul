@@ -1,0 +1,233 @@
+# Backend ERP — Gestion d'établissements scolaires
+
+Implémentation du backend décrit dans `cahier-des-charges-backend-erp-etablissement.md` :
+Firebase Cloud Functions (Node 20, 2nd Gen) + Firestore + Firebase Storage.
+
+## Structure
+
+```
+backend/
+  firebase.json, .firebaserc, firestore.rules, firestore.indexes.json, storage.rules
+  functions/
+    index.js                 -> src/index.js (exports toutes les Cloud Functions)
+    src/
+      config/                 init Admin SDK, constantes, en-têtes ministériels, config bulletin par défaut
+      lib/                    helpers : auth/rôles, garde école active, garde assignation enseignant,
+                               matricule/reçu (compteurs atomiques), calculs de moyennes/rangs,
+                               rapprochement flou (fuse.js), génération PDF (pdf-lib + Puppeteer)
+      services/visionAI.js    proxy serveur vers Gemini (jamais de clé côté client) - modèle
+                               `gemini-3.7-flash` via le SDK `@google/genai` (voir note ci-dessous)
+      modules/                une Cloud Function par fichier, groupées par domaine
+                               (superadmin, academic, teachers, students, payments, accounting,
+                               grades, bulletins)
+      triggers/                onStudentWritten : effectif de classe + décrément du quota école
+```
+
+## Principe de sécurité central
+
+Toutes les **mutations** passent par des Cloud Functions `onCall` (Admin SDK), qui revérifient
+systématiquement le rôle, le `schoolId` (via les Custom Claims du token, jamais une valeur
+envoyée par le client) et le statut actif de l'établissement. `firestore.rules` n'autorise donc
+que la **lecture** directe côté client (scope par rôle/école) et refuse toute écriture directe
+(`allow write: if false` partout) — cf. section 11 du cahier des charges. `storage.rules` autorise
+en plus l'upload direct des images brutes (pièces d'inscription, scans de fiches de notes) avant
+leur traitement IA, mais pas l'écriture des PDF générés (bulletins, etc.), qui restent
+exclusivement écrits par les Cloud Functions.
+
+## Installation
+
+```bash
+cd functions
+npm install
+```
+
+Le projet Firebase cible est `nova-aura`, configuré dans `.firebaserc` (résout le point ouvert
+de la section 15 du cahier des charges : projet dédié, plutôt que le partage avec un projet
+interne existant).
+
+Définir les secrets (jamais en clair dans le code, jamais commit) :
+
+```bash
+firebase functions:secrets:set GEMINI_API_KEY
+firebase functions:secrets:set BULLETIN_SIGNING_SECRET
+```
+
+`BULLETIN_SIGNING_SECRET` sert à signer le jeton encodé dans le QR code de chaque bulletin
+(voir "Bulletins : logo, gabarit par établissement et QR code" ci-dessous) ; n'importe quelle
+chaîne aléatoire longue convient (ex. `openssl rand -hex 32`).
+
+`firebase functions:secrets:set` est interactif : il demande la valeur au clavier (elle ne
+s'affiche pas) puis la stocke dans Google Cloud Secret Manager, sous le projet `nova-aura` -
+jamais dans un fichier du repo. Elle est ensuite automatiquement injectée dans les fonctions qui
+la déclarent via `secrets: [...]` (déjà fait pour `GEMINI_API_KEY` sur
+`extractRegistrationDocument`/`processScannedGradeSheet`, et pour `BULLETIN_SIGNING_SECRET` sur
+`generateBulletinPDF`/`confirmAndStoreBulletins`/`verifyBulletin`).
+
+**Où obtenir une clé Gemini** : [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+(choisir le projet Google Cloud `nova-aura` existant plutôt que d'en créer un nouveau, pour que
+la clé/le quota/la facturation restent rattachés au même projet Firebase).
+
+**En local (émulateurs)**, Secret Manager n'est pas utilisé : créer un fichier
+`functions/.secret.local` (déjà dans `.gitignore` - ne jamais le committer) :
+
+```
+GEMINI_API_KEY=la_cle_recuperee_sur_aistudio
+BULLETIN_SIGNING_SECRET=une_chaine_aleatoire_quelconque
+```
+
+## Émulateurs / développement local
+
+```bash
+firebase emulators:start --only functions,firestore,auth,storage
+```
+
+## Premier compte superadmin
+
+Aucune Cloud Function ne peut créer un superadmin (aucun rôle n'est habilité à le faire). Voir
+`scripts/bootstrapSuperadmin.js` : script one-shot à exécuter une seule fois par environnement,
+avec une clé de compte de service téléchargée depuis la console Firebase (instructions en tête
+du fichier).
+
+```bash
+cd scripts
+npm install
+node bootstrapSuperadmin.js --email=admin@nova-aura.app --password=UnMotDePasseSolide123!
+```
+
+## Déploiement
+
+```bash
+firebase deploy --only firestore:rules,storage:rules,functions
+```
+
+## Modèle et SDK Gemini
+
+`services/visionAI.js` utilise le SDK **`@google/genai`** (`ai.models.generateContent(...)`) et
+le modèle **`gemini-3.7-flash`** par défaut (configurable sans redéploiement via la variable
+d'environnement `GEMINI_MODEL`, ex. pour basculer vers `gemini-2.5-flash` si le coût prime sur
+la capacité). Ce choix a été vérifié le 2026-09-02 directement sur la documentation officielle
+([ai.google.dev/gemini-api/docs/models](https://ai.google.dev/gemini-api/docs/models),
+[/gemini-3.7-flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.7-flash),
+[guide de migration](https://ai.google.dev/gemini-api/docs/migrate)) :
+
+- `gemini-2.0-flash` (un temps envisagé) est **retiré** (shutdown) ; `gemini-3.7-flash` est le
+  modèle flash multimodal stable/GA courant (mise à jour août 2026), avec entrée image + sortie
+  JSON structurée (`responseMimeType: "application/json"`), ce qui correspond exactement à
+  l'usage fait ici (extraction OCR de pièces d'inscription et de fiches de notes scannées).
+- L'ancien SDK `@google/generative-ai` est **déprécié depuis le 30/11/2025** au profit de
+  `@google/genai`, en disponibilité générale (GA) et activement maintenu - c'est celui utilisé
+  ici (`new GoogleGenAI({apiKey}); await ai.models.generateContent({model, contents, config})`).
+
+Comme toute recommandation de modèle IA évolue vite, revérifier
+[ai.google.dev/gemini-api/docs/models](https://ai.google.dev/gemini-api/docs/models) avant un
+prochain déploiement si beaucoup de temps s'est écoulé depuis cette implémentation.
+
+## Bulletins : logo, gabarit par établissement et QR code
+
+`lib/pdf/bulletinHtml.js` reproduit d'assez près la structure des deux modèles fournis par le
+client :
+
+- **`renderPrimaireBulletin`** (modèle École publique de Biyem-assi) : trimestriel, matières
+  regroupées par domaine avec sous-totaux ("TOTAL SCIENCES", "TOTAL LANGUES"...), appréciation
+  qualitative par matière, et 4 encarts de synthèse (résultat de l'élève / profil de classe /
+  travail de l'élève / conduite).
+- **`renderSecondaireBulletin`** (modèle Lycée Bilingue de Deido) : annuel, matières à plat,
+  6 séquences regroupées visuellement par trimestre (SEQ1/SEQ2 → Trim.1, etc.), récapitulatif
+  Moyenne/Rang/Profil de classe par trimestre puis annuel (calculé par
+  `computeGeneralForIndices` dans `lib/gradeCalculations.js`, qui restreint le calcul habituel
+  à un sous-ensemble d'indices de séquences), section Discipline, décision du conseil de classe.
+
+Le gabarit utilisé est choisi automatiquement via `config.regroupementParDomaine` (déjà la
+donnée structurante du modèle - section 10.2), donc personnalisable établissement par
+établissement sans changement de code : un établissement peut avoir son propre
+`bulletinTemplateConfig` (labels de domaines, seuils d'appréciation, champs de discipline...)
+tout en réutilisant l'un des deux gabarits.
+
+**Logo de l'établissement** : `setSchoolLogo` (superadmin) associe un fichier déjà déposé par
+le client dans Storage (`schools/{schoolId}/logo/...`, autorisé par `storage.rules`) à l'école,
+en renseignant `logoStoragePath` (source de vérité, téléchargé via Admin SDK puis encodé en
+data URI par `lib/pdf/assets.js` avant d'être injecté dans le HTML - plus fiable qu'un `<img>`
+réseau pendant le rendu Puppeteer) et `logoUrl` (URL signée longue durée, pour un éventuel
+aperçu côté frontend uniquement). Un établissement sans logo affiche un espace réservé neutre
+plutôt que de faire échouer la génération du bulletin.
+
+**QR code de vérification** (nouvelle demande) : chaque bulletin généré (aperçu ou définitif)
+embarque un QR encodant un jeton signé (HMAC-SHA256, secret `BULLETIN_SIGNING_SECRET`,
+`lib/bulletinVerification.js`) contenant juste assez d'identifiants (`schoolId`, `studentId`,
+`periodId`, `bulletinId`) pour retrouver le bulletin. Le QR pointe vers la fonction HTTPS
+publique `verifyBulletin` (`onRequest`, sans authentification - elle doit être accessible à
+quiconque scanne un bulletin papier ou PDF), qui revérifie la signature PUIS l'état réel du
+bulletin en base (`status === 'confirme'`) avant d'afficher une page de confirmation minimale
+(établissement, élève, matricule, moyenne, rang - rien que le document papier n'affiche déjà).
+Un bulletin encore en brouillon, falsifié, ou dont le jeton est invalide affiche "NON
+AUTHENTIFIÉ". L'URL est construite dynamiquement (`lib/functionsUrl.js`) à partir de
+`https://{REGION}-{GCLOUD_PROJECT}.cloudfunctions.net/verifyBulletin` - alias stable que
+Firebase maintient pour les fonctions HTTPS 2nd Gen déployées via la CLI.
+
+## Choix d'implémentation notables (au-delà du texte littéral du cahier des charges)
+
+- **Timestamps normalisés en ISO 8601 dans les réponses des Cloud Functions** (`lib/timestamps.js`) :
+  un `Timestamp` Admin SDK renvoyé tel quel dans le résultat d'un callable traverserait en JSON
+  comme `{_seconds, _nanoseconds}`, peu exploitable côté frontend. Concerne `listSchools`
+  (`createdAt`) et `getStudentStatement` (`paidAt` de chaque paiement). Ne concerne PAS les
+  lectures Firestore faites directement par le frontend via le SDK client : celles-ci reçoivent
+  de vrais objets `Timestamp` (avec `.toDate()`), comme d'habitude.
+- **`code` sur `/schools/{schoolId}`** : champ ajouté (non listé en 3.1) car requis par le
+  format de matricule `{codeEcole}-{anneeScolaire}-{compteur}` (section 5.3). Défini à la
+  création de l'établissement (`createSchool`).
+- **`adminUid` sur `/schools/{schoolId}`** : UID Firebase Auth du compte admin école, nécessaire
+  pour réinitialiser son mot de passe et le désactiver en cas de suspension.
+- **ID des documents `/teachers/{teacherId}` = UID Firebase Auth** de l'enseignant : simplifie
+  la vérification de ses assignations à la fois dans les règles Firestore et dans les Cloud
+  Functions (`teacherGuard.js`).
+- **`assignedClassIds` sur `/teachers/{teacherId}`** : liste dénormalisée des `classId` dérivée
+  de `assignments`, maintenue par `createTeacherAccount`/`updateTeacherAssignments`. Nécessaire
+  car le langage des règles de sécurité Firestore ne permet pas de filtrer un tableau de maps
+  par une lambda (`assignments.filter(a => a.classId == ...)` n'est pas supporté) ; seul
+  l'opérateur `in` sur un tableau de scalaires l'est.
+- **`updateTeacherAssignments`** : ajoutée bien qu'absente de la section 12, car
+  `createTeacherAccount` seule ne permettrait jamais de faire évoluer les assignations d'un
+  enseignant en cours d'année (remplacement, changement de matière...).
+- **Contrôle de quota élèves** : effectué de façon strictement atomique DANS la transaction
+  Firestore de `registerStudent` (lecture + incrément de `currentStudentCount` + incrément du
+  compteur de matricule + création de l'élève), pour éliminer tout risque de dépassement en cas
+  d'inscriptions simultanées. Le **décrément** lors d'une désinscription, lui, est géré par un
+  trigger (`onStudentWritten`), conformément à la mention "trigger" du cahier des charges — un
+  décrément n'a pas le même besoin d'atomicité stricte qu'un contrôle de plafond.
+- **`pendingStudentId` en entrée de `registerStudent`** : les règles Storage exigent le
+  `studentId` dans le chemin des pièces d'inscription (`.../students/{studentId}/documents/...`),
+  qui doit donc être connu du client avant l'upload — donc avant que `registerStudent` ne crée
+  le document élève. Le client génère cet ID côté SDK (`doc().id`, sans écriture), l'utilise
+  comme dossier d'upload, puis le transmet à `registerStudent` qui l'utilise comme ID définitif
+  au lieu d'un ID auto-généré. Sans cela, le parcours "capture de documents" n'aurait pas pu
+  associer les pièces jointes à l'élève au moment de l'upload.
+- **`classId`/`subjectId` ajoutés aux documents `/grades`** (en plus de l'ID composite
+  `studentId_subjectId_periodId_sequenceKey`) : nécessaires pour que les règles Firestore et les
+  requêtes de calcul de bulletin puissent filtrer par classe/période sans lecture supplémentaire.
+- **Regroupement par domaine** (bulletin primaire) : piloté par le champ `category` de chaque
+  matière (section 3.3), `bulletinTemplateConfig.domaines` ne servant qu'à fournir le libellé
+  d'affichage et l'ordre de chaque domaine.
+- **Règle de traitement des absences/notes manquantes** (section 10.3) : une séquence sans note
+  est exclue de la moyenne (plutôt que comptée 0). Volontairement simple et centralisé dans
+  `lib/gradeCalculations.js` — le cahier des charges indique explicitement que la règle définitive
+  doit être reconfirmée avec l'équipe pédagogique de chaque établissement.
+- **`updateStudentStatus` et `resetTeacherPassword`** : ajoutées bien que absentes du tableau
+  récapitulatif de la section 12, car explicitement nécessaires au texte des sections 3.4 et 9.1.
+- **Gabarit HTML des bulletins** (`lib/pdf/bulletinHtml.js`) : structure générique couvrant les
+  deux logiques décrites (primaire à domaines / secondaire annuel à plat), mais l'habillage
+  graphique fin (logos, mise en page pixel-perfect des deux modèles papier fournis) est à
+  affiner avec l'équipe frontend/design lors de l'intégration — ces images sources n'étaient pas
+  disponibles pour cette implémentation backend.
+
+## Points de la section 15 encore ouverts
+
+Ce backend implémente les valeurs par défaut proposées dans le cahier des charges (seuils
+d'appréciation, format du matricule, reçus non persistés, etc.). Ils restent configurables sans
+redéploiement via `bulletinTemplateConfig` (`configureAcademicPeriods` avec
+`action: "updateBulletinTemplateConfig"`) ou directement en base pour les autres. Restent à
+trancher avec le client avant mise en production :
+
+- ~~Choix définitif du projet Firebase~~ : tranché — projet dédié `nova-aura`.
+- Le modèle de tarification/l'éventuelle facturation SaaS n'est pas couvert (hors périmètre).
+- Portail parent/élève lecture seule (V2, non implémenté ici mais compatible avec l'architecture
+  de rôles en place).

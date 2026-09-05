@@ -1,0 +1,78 @@
+const { onCall } = require('firebase-functions/v2/https');
+const crypto = require('crypto');
+const { db, auth, FieldValue } = require('../../config/admin');
+const { REGION, ROLES, SCHOOL_TYPES, MINISTRY_HEADERS, defaultBulletinTemplateConfig } = require('../../config/constants');
+const { requireSuperadmin, invalidArgument } = require('../../lib/errors');
+
+function generateTempPassword() {
+  return crypto.randomBytes(9).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) + 'Aa1!';
+}
+
+// superadmin - Crée l'établissement + le compte admin école (Admin SDK uniquement, jamais
+// d'auto-inscription - section 4 / 11).
+exports.createSchool = onCall({ region: REGION }, async (request) => {
+  requireSuperadmin(request.auth);
+  const { name, type, code, address, phone, maxStudents, academicYear, adminEmail, adminPassword, ministryHeader } = request.data || {};
+
+  if (!name || !type || !SCHOOL_TYPES.includes(type)) {
+    invalidArgument("Nom et type d'établissement (primaire, secondaire, superieur) requis.");
+  }
+  if (!code || typeof code !== 'string') {
+    invalidArgument("Un code établissement (utilisé pour les matricules) est requis, ex. 'LBD'.");
+  }
+  if (!maxStudents || maxStudents <= 0) {
+    invalidArgument('Un quota maxStudents positif est requis.');
+  }
+  if (!academicYear) {
+    invalidArgument("L'année scolaire active (ex. '2026-2027') est requise.");
+  }
+  if (!adminEmail) {
+    invalidArgument("L'email du compte admin école est requis.");
+  }
+
+  const password = adminPassword || generateTempPassword();
+
+  const userRecord = await auth.createUser({
+    email: adminEmail,
+    password,
+    displayName: `Admin - ${name}`,
+  });
+
+  const schoolRef = db.collection('schools').doc();
+
+  try {
+    await auth.setCustomUserClaims(userRecord.uid, {
+      role: ROLES.ADMIN_ECOLE,
+      schoolId: schoolRef.id,
+    });
+
+    await schoolRef.set({
+      name,
+      type,
+      code: code.toUpperCase(),
+      ministryHeader: ministryHeader || MINISTRY_HEADERS[type],
+      address: address || '',
+      phone: phone || '',
+      logoUrl: null,
+      logoStoragePath: null,
+      maxStudents,
+      currentStudentCount: 0,
+      adminEmail,
+      adminUid: userRecord.uid,
+      status: 'active',
+      academicYear,
+      bulletinTemplateConfig: defaultBulletinTemplateConfig(type),
+      createdBy: request.auth.uid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (err) {
+    await auth.deleteUser(userRecord.uid).catch(() => {});
+    throw err;
+  }
+
+  return {
+    schoolId: schoolRef.id,
+    adminEmail,
+    temporaryPassword: adminPassword ? undefined : password,
+  };
+});

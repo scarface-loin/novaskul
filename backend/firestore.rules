@@ -1,0 +1,127 @@
+rules_version = '2';
+
+// Toutes les mutations passent par des Cloud Functions (Admin SDK, qui ignore ces règles)
+// afin que quotas, transactions et validations métier soient systématiquement appliqués
+// côté serveur. Ces règles ne gèrent donc que les LECTURES directes du client ; toute
+// écriture directe est refusée (cf. section 11 et 12 du cahier des charges).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function role() {
+      return request.auth.token.role;
+    }
+    function tokenSchoolId() {
+      return request.auth.token.schoolId;
+    }
+    function isSuperadmin() {
+      return isSignedIn() && role() == 'superadmin';
+    }
+    function isSchoolMember(sid) {
+      return isSignedIn() && tokenSchoolId() == sid;
+    }
+    function isAdminEcole(sid) {
+      return isSchoolMember(sid) && role() == 'admin_ecole';
+    }
+    function isEnseignant(sid) {
+      return isSchoolMember(sid) && role() == 'enseignant';
+    }
+    function isStaff(sid) {
+      return isAdminEcole(sid) || isEnseignant(sid);
+    }
+    // Le langage des règles Firestore ne permet pas de filtrer un tableau de maps par une
+    // lambda arbitraire (pas de `.filter(a => ...)`) : on s'appuie donc sur le champ
+    // dénormalisé `assignedClassIds` (tableau de scalaires) maintenu par les Cloud Functions
+    // (createTeacherAccount / updateTeacherAssignments), avec l'opérateur `in` supporté nativement.
+    function assignedClassIds(sid) {
+      return get(/databases/$(database)/documents/schools/$(sid)/teachers/$(request.auth.uid)).data.assignedClassIds;
+    }
+    function isAssignedToClass(sid, classId) {
+      return isEnseignant(sid) && classId in assignedClassIds(sid);
+    }
+
+    match /schools/{schoolId} {
+      allow read: if isSuperadmin() || isSchoolMember(schoolId);
+      allow write: if false;
+
+      match /classes/{classId} {
+        allow read: if isSuperadmin() || isStaff(schoolId);
+        allow write: if false;
+
+        match /subjects/{subjectId} {
+          allow read: if isSuperadmin() || isStaff(schoolId);
+          allow write: if false;
+        }
+      }
+
+      match /students/{studentId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+          isAssignedToClass(schoolId, resource.data.classId);
+        allow write: if false;
+
+        match /documents/{documentId} {
+          allow read: if isSuperadmin() || isAdminEcole(schoolId);
+          allow write: if false;
+        }
+        match /payments/{paymentId} {
+          allow read: if isSuperadmin() || isAdminEcole(schoolId);
+          allow write: if false;
+        }
+      }
+
+      match /teachers/{teacherId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+          (isEnseignant(schoolId) && request.auth.uid == teacherId);
+        allow write: if false;
+      }
+
+      match /staff/{staffId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow write: if false;
+      }
+
+      match /salaryPayments/{salaryPaymentId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow write: if false;
+      }
+
+      match /accountingEntries/{entryId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow write: if false;
+      }
+
+      match /academicPeriods/{periodId} {
+        allow read: if isSuperadmin() || isStaff(schoolId);
+        allow write: if false;
+      }
+
+      match /grades/{gradeId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+          isAssignedToClass(schoolId, resource.data.classId);
+        allow write: if false;
+      }
+
+      match /gradeCorrectionRequests/{requestId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+          (isEnseignant(schoolId) && resource.data.requestedBy == request.auth.uid);
+        allow write: if false;
+      }
+
+      match /bulletins/{bulletinId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow write: if false;
+      }
+
+      match /classBulletins/{classBulletinId} {
+        allow read: if isSuperadmin() || isAdminEcole(schoolId);
+        allow write: if false;
+      }
+
+      match /counters/{counterId} {
+        allow read, write: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+const { GoogleGenAI } = require('@google/genai');
+const { defineSecret } = require('firebase-functions/params');
+const { HttpsError } = require('firebase-functions/v2/https');
+
+const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
+// gemini-2.0-flash a été retiré (shutdown) et le SDK @google/generative-ai est déprécié depuis
+// le 30/11/2025 - cf. https://ai.google.dev/gemini-api/docs/migrate. gemini-3.7-flash (GA,
+// stable) est le modèle flash multimodal courant recommandé par la documentation officielle au
+// 09/2026 ; conservé configurable via GEMINI_MODEL pour bascule facile (ex. gemini-2.5-flash
+// pour réduire les coûts) sans redéploiement de code.
+const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.7-flash';
+
+function getClient() {
+  return new GoogleGenAI({ apiKey: GEMINI_API_KEY.value() });
+}
+
+function filePart(buffer, mimeType) {
+  return { inlineData: { data: buffer.toString('base64'), mimeType } };
+}
+
+async function callGemini(prompt, buffer, mimeType) {
+  try {
+    const ai = getClient();
+    const response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: [{ role: 'user', parts: [{ text: prompt }, filePart(buffer, mimeType)] }],
+      config: { responseMimeType: 'application/json' },
+    });
+    return JSON.parse(response.text);
+  } catch (err) {
+    throw new HttpsError('internal', `Échec de l'extraction IA : ${err.message}`);
+  }
+}
+
+// Extraction d'un acte de naissance / pièce d'inscription (section 5.1)
+async function extractRegistrationDocument(buffer, mimeType) {
+  const prompt = `Tu analyses une photo d'un acte de naissance ou d'une pièce d'état civil
+camerounaise pour une inscription scolaire. Extrais les informations suivantes et réponds
+UNIQUEMENT avec un objet JSON de cette forme, sans texte additionnel :
+{
+  "nom": string ou null,
+  "prenom": string ou null,
+  "dateNaissance": string ou null (format YYYY-MM-DD si déductible),
+  "lieuNaissance": string ou null,
+  "sexe": "M" ou "F" ou null,
+  "nomPere": string ou null,
+  "nomMere": string ou null,
+  "confidenceScore": number entre 0 et 1
+}`;
+  return callGemini(prompt, buffer, mimeType);
+}
+
+// Extraction d'une fiche de notes manuscrite scannée (section 9.2)
+async function extractGradeSheet(buffer, mimeType) {
+  const prompt = `Tu analyses la photo d'une fiche de notes scolaire remplie à la main.
+Chaque ligne contient un nom d'élève et une note sur 20. Extrais chaque ligne lisible et
+réponds UNIQUEMENT avec un objet JSON de cette forme, sans texte additionnel :
+{
+  "rows": [
+    { "rawName": string, "value": number ou null si illisible/absent, "confidenceScore": number entre 0 et 1 }
+  ]
+}
+Si une case indique explicitement "absent" ou "ABS", mets "value": null et précise-le dans rawName tel quel.`;
+  const parsed = await callGemini(prompt, buffer, mimeType);
+  return Array.isArray(parsed.rows) ? parsed.rows : [];
+}
+
+module.exports = { extractRegistrationDocument, extractGradeSheet, GEMINI_API_KEY };

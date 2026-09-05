@@ -7,9 +7,6 @@ dist-ssr/
 !.env.example
 *.tsbuildinfo
 
-# backend a son propre dépôt Git séparé (backend/.git)
-backend/
-
 # Editor / OS
 .vscode/*
 !.vscode/extensions.json

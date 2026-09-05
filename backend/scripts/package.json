@@ -1,0 +1,8 @@
+{
+  "name": "nova-aura-scripts",
+  "description": "Scripts d'administration one-shot (hors périmètre Cloud Functions) - jamais déployés",
+  "private": true,
+  "dependencies": {
+    "firebase-admin": "^12.6.0"
+  }
+}

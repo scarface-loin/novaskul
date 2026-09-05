@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// Les PDF (reçus, bulletins) sont générés et stockés exclusivement par les Cloud Functions
+// (Admin SDK). Le client n'a besoin d'écrire directement dans Storage que pour déposer les
+// images brutes (pièces d'inscription, fiches de notes scannées) avant leur traitement IA.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function role() {
+      return request.auth.token.role;
+    }
+    function tokenSchoolId() {
+      return request.auth.token.schoolId;
+    }
+    function isSuperadmin() {
+      return isSignedIn() && role() == 'superadmin';
+    }
+    function isSchoolMember(sid) {
+      return isSignedIn() && tokenSchoolId() == sid;
+    }
+    function isAdminEcole(sid) {
+      return isSchoolMember(sid) && role() == 'admin_ecole';
+    }
+    function isEnseignant(sid) {
+      return isSchoolMember(sid) && role() == 'enseignant';
+    }
+    function isValidImage() {
+      return request.resource.size < 10 * 1024 * 1024 &&
+             request.resource.contentType.matches('image/.*');
+    }
+
+    match /schools/{schoolId}/logo/{fileName} {
+      allow read: if true;
+      allow write: if isSuperadmin();
+    }
+
+    match /schools/{schoolId}/students/{studentId}/documents/{fileName} {
+      allow read: if isSuperadmin() || isAdminEcole(schoolId);
+      allow write: if isAdminEcole(schoolId) && isValidImage();
+    }
+
+    match /schools/{schoolId}/gradeSheetScans/{teacherUid}/{fileName} {
+      allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
+        (isEnseignant(schoolId) && request.auth.uid == teacherUid);
+      allow write: if isEnseignant(schoolId) && request.auth.uid == teacherUid && isValidImage();
+    }
+
+    match /schools/{schoolId}/bulletins/{allPaths=**} {
+      allow read: if isSuperadmin() || isAdminEcole(schoolId);
+      allow write: if false;
+    }
+
+    match /schools/{schoolId}/classBulletins/{allPaths=**} {
+      allow read: if isSuperadmin() || isAdminEcole(schoolId);
+      allow write: if false;
+    }
+  }
+}

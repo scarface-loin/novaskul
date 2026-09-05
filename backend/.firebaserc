@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "nova-aura"
+  },
+  "targets": {
+    "nova-aura": {
+      "hosting": {
+        "admin-school": [
+          "nova-aura"
+        ],
+        "super-admin": [
+          "nova-aura-admin"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
