@@ -1,0 +1,272 @@
+---
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import Icon from "../icons/Icon.astro";
+import type { IconName } from "../icons/paths";
+import SectionHeading from "./SectionHeading.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const section = t(locale).home.features;
+
+/**
+ * Motif de QR code décoratif (21 × 21 modules, non lisible) : trois repères d'angle et des
+ * modules pseudo-aléatoires à graine fixe, regroupés en segments horizontaux pour un SVG léger.
+ */
+function qrPatternPath(size = 21, seed = 7): string {
+  // mulberry32 : générateur 32 bits déterministe (le motif est identique à chaque build).
+  let state = seed;
+  const random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+  const finderOrigin = (x: number, y: number): [number, number] | null => {
+    const fx = x < 8 ? 0 : x >= size - 8 ? size - 7 : -1;
+    const fy = y < 8 ? 0 : y >= size - 8 ? size - 7 : -1;
+    if (fx === -1 || fy === -1 || (fx > 0 && fy > 0)) return null;
+    return [fx, fy];
+  };
+  const isDark = (x: number, y: number): boolean => {
+    const origin = finderOrigin(x, y);
+    if (origin === null) return random() > 0.5;
+    const dx = x - origin[0];
+    const dy = y - origin[1];
+    if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return false; // séparateur clair
+    const ring = dx === 0 || dx === 6 || dy === 0 || dy === 6;
+    const core = dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4;
+    return ring || core;
+  };
+  let path = "";
+  for (let y = 0; y < size; y++) {
+    let run = 0;
+    for (let x = 0; x <= size; x++) {
+      if (x < size && isDark(x, y)) {
+        run++;
+      } else if (run > 0) {
+        path += `M${x - run} ${y}h${run}v1h-${run}z`;
+        run = 0;
+      }
+    }
+  }
+  return path;
+}
+
+const qrPath = qrPatternPath();
+// Lignes de la fiche de notes illustrée : largeur du nom (en %) et note sur 20.
+const sheetRows = [
+  { width: 70, grade: "14" },
+  { width: 52, grade: "12" },
+  { width: 78, grade: "16" },
+  { width: 60, grade: "9" },
+  { width: 66, grade: "15" },
+];
+
+const small: { icon: IconName; title: string; text: string; class: string }[] = [
+  { icon: "camera", ...section.inscription, class: "" },
+  { icon: "receipt", ...section.impayes, class: "" },
+  { icon: "phone", ...section.mobile, class: "sm:col-span-2 lg:col-span-2" },
+];
+const cardClass = "flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm";
+const visualClass =
+  "relative m-2 h-60 overflow-hidden rounded-xl border border-neutral-100 bg-neutral-50 sm:h-64";
+---
+
+<section aria-labelledby="features-title" class="bg-neutral-50 py-20 sm:py-24 lg:py-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <SectionHeading
+      id="features-title"
+      eyebrow={section.eyebrow}
+      title={section.title}
+      lead={section.lead}
+    />
+
+    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:mt-16 lg:grid-cols-6 lg:gap-6">
+      <article class:list={[cardClass, "sm:col-span-2 lg:col-span-3"]}>
+        {/* Illustration : une fiche papier photographiée, puis les notes reconnues. */}
+        <div aria-hidden="true" class={visualClass}>
+          <div
+            class="absolute left-5 top-5 w-[64%] max-w-[17rem] -rotate-2 rounded-lg border border-neutral-200 bg-white p-4 shadow-md"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-caption font-semibold text-neutral-900">{section.scanner.sheet}</p>
+                <span class="mt-1.5 block h-1 w-14 rounded-full bg-neutral-200"></span>
+              </div>
+              <svg
+                viewBox="0 0 21 21"
+                width="22"
+                height="22"
+                shape-rendering="crispEdges"
+                class="shrink-0 text-neutral-800"
+              >
+                <path d={qrPath} fill="currentColor"></path>
+              </svg>
+            </div>
+            <ul class="mt-3 space-y-2">
+              {
+                sheetRows.map((row) => (
+                  <li class="flex items-center justify-between gap-3 border-b border-dashed border-neutral-200 pb-1.5">
+                    <span class="h-1.5 rounded-full bg-neutral-200" style={`width:${row.width}%`} />
+                    <span class="text-[0.8125rem] font-semibold italic text-neutral-700">
+                      {row.grade}
+                    </span>
+                  </li>
+                ))
+              }
+            </ul>
+            <span class="scan-line absolute inset-x-2 top-10 h-0.5 rounded-full bg-jade-500"></span>
+          </div>
+
+          <div
+            class="absolute bottom-4 right-4 w-[48%] max-w-[13rem] rounded-lg border border-neutral-200 bg-white p-3 shadow-lg"
+          >
+            <p class="flex items-center gap-1.5 text-caption font-semibold text-jade-700">
+              <Icon name="check" size={14} />
+              {section.scanner.recognized}
+            </p>
+            <ul class="mt-2.5 space-y-1.5">
+              {
+                sheetRows.slice(0, 3).map((row) => (
+                  <li class="flex items-center justify-between gap-2">
+                    <span class="h-1 rounded-full bg-neutral-200" style={`width:${row.width - 10}%`} />
+                    <span class="rounded bg-jade-50 px-1.5 text-caption font-semibold text-jade-800 ring-1 ring-jade-100">
+                      {row.grade}
+                    </span>
+                  </li>
+                ))
+              }
+            </ul>
+            <p class="mt-2.5 flex items-center gap-1.5 text-caption font-semibold text-amber-700">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+              {section.scanner.toCheck}
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-1 flex-col p-6 sm:p-8">
+          <span class="flex items-center gap-2 text-jade-700">
+            <Icon name="scan" size={20} />
+          </span>
+          <h3 class="mt-3 text-title-lg text-neutral-900">{section.scanner.title}</h3>
+          <p class="mt-2 text-body text-neutral-600">{section.scanner.text}</p>
+        </div>
+      </article>
+
+      <article class:list={[cardClass, "sm:col-span-2 lg:col-span-3"]}>
+        {/* Illustration : un bulletin avec son QR, vérifié sur un téléphone. */}
+        <div aria-hidden="true" class={visualClass}>
+          <div
+            class="absolute left-5 top-5 w-[60%] max-w-[16rem] rounded-lg border border-neutral-200 bg-white p-4 shadow-md"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="space-y-1">
+                <span class="block h-1 w-12 rounded-full bg-neutral-200"></span>
+                <span class="block h-1 w-9 rounded-full bg-neutral-200"></span>
+              </div>
+              <span class="h-5 w-5 rounded-full bg-neutral-100 ring-1 ring-neutral-200"></span>
+              <div class="flex flex-col items-end space-y-1">
+                <span class="block h-1 w-12 rounded-full bg-neutral-200"></span>
+                <span class="block h-1 w-9 rounded-full bg-neutral-200"></span>
+              </div>
+            </div>
+            <p class="mt-3 text-center text-caption font-semibold text-neutral-900">
+              {section.bulletins.document}
+            </p>
+            <div class="mt-3 space-y-1.5">
+              {
+                [80, 64, 72, 56].map((width) => (
+                  <div class="flex items-center justify-between gap-3">
+                    <span class="h-1 rounded-full bg-neutral-200" style={`width:${width}%`} />
+                    <span class="h-1 w-5 rounded-full bg-neutral-300" />
+                  </div>
+                ))
+              }
+            </div>
+            <div class="mt-4 flex items-end justify-between gap-3">
+              <svg
+                viewBox="0 0 21 21"
+                width="44"
+                height="44"
+                shape-rendering="crispEdges"
+                class="text-neutral-900"
+              >
+                <path d={qrPath} fill="currentColor"></path>
+              </svg>
+              <span class="mb-1 h-1 w-14 rounded-full bg-neutral-200"></span>
+            </div>
+          </div>
+
+          <div
+            class="absolute -bottom-6 right-5 w-[40%] max-w-[10.5rem] rounded-[1.5rem] border-[5px] border-neutral-900 bg-white px-3 pb-8 pt-2.5 shadow-lg"
+          >
+            <span class="mx-auto block h-1 w-8 rounded-full bg-neutral-200"></span>
+            <div class="mt-4 flex flex-col items-center text-center">
+              <span
+                class="grid h-10 w-10 place-items-center rounded-full bg-jade-50 text-jade-700 ring-1 ring-jade-100"
+              >
+                <Icon name="shield" size={20} />
+              </span>
+              <p class="mt-2 text-caption font-semibold leading-tight text-jade-800">
+                {section.bulletins.verified}
+              </p>
+              <div class="mt-3 w-full space-y-1.5">
+                <span class="mx-auto block h-1 w-4/5 rounded-full bg-neutral-200"></span>
+                <span class="mx-auto block h-1 w-3/5 rounded-full bg-neutral-200"></span>
+                <span class="mx-auto block h-1 w-2/3 rounded-full bg-neutral-200"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-1 flex-col p-6 sm:p-8">
+          <span class="flex items-center gap-2 text-jade-700">
+            <Icon name="qr" size={20} />
+          </span>
+          <h3 class="mt-3 text-title-lg text-neutral-900">{section.bulletins.title}</h3>
+          <p class="mt-2 text-body text-neutral-600">{section.bulletins.text}</p>
+        </div>
+      </article>
+
+      {
+        small.map((feature) => (
+          <article class:list={[cardClass, "p-6 sm:p-8 lg:col-span-2", feature.class]}>
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-jade-50 text-jade-700 ring-1 ring-jade-100">
+              <Icon name={feature.icon} size={22} />
+            </span>
+            <h3 class="mt-5 text-title text-neutral-900">{feature.title}</h3>
+            <p class="mt-2 text-body text-neutral-600">{feature.text}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Ligne de lecture du scanner : balayage lent de la fiche, coupé sous reduced-motion. */
+  .scan-line {
+    box-shadow: 0 0 12px 2px rgb(18 183 106 / 0.35);
+    animation: scan 3.6s ease-in-out infinite;
+  }
+
+  @keyframes scan {
+    0%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.85;
+    }
+    50% {
+      transform: translateY(7.5rem);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scan-line {
+      animation: none;
+    }
+  }
+</style>

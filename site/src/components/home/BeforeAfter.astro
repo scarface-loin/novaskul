@@ -1,0 +1,63 @@
+---
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import Icon from "../icons/Icon.astro";
+import type { IconName } from "../icons/paths";
+import SectionHeading from "./SectionHeading.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const section = t(locale).home.beforeAfter;
+
+const pairs: { icon: IconName; item: (typeof section.items)[keyof typeof section.items] }[] = [
+  { icon: "file", item: section.items.bulletins },
+  { icon: "wallet", item: section.items.caisse },
+  { icon: "user-plus", item: section.items.inscriptions },
+  { icon: "clipboard", item: section.items.fiches },
+];
+---
+
+<section aria-labelledby="before-after-title" class="bg-neutral-50 py-20 sm:py-24 lg:py-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <SectionHeading
+      id="before-after-title"
+      eyebrow={section.eyebrow}
+      title={section.title}
+      lead={section.lead}
+    />
+
+    <div class="mt-12 grid gap-5 md:grid-cols-2 lg:mt-16 lg:gap-6">
+      {
+        pairs.map(({ icon, item }) => (
+          <article class="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+            <div class="flex items-center gap-3">
+              <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-neutral-100 text-neutral-700 ring-1 ring-neutral-200">
+                <Icon name={icon} size={20} />
+              </span>
+              <h3 class="text-title text-neutral-900">{item.topic}</h3>
+            </div>
+            <dl class="mt-5 grid gap-3">
+              <div class="rounded-xl bg-neutral-50 p-4">
+                <dt class="flex items-center gap-2 text-caption font-semibold uppercase tracking-wider text-neutral-600">
+                  <Icon name="x" size={14} class="text-neutral-400" />
+                  {section.beforeLabel}
+                </dt>
+                <dd class="mt-2 text-body text-neutral-600">{item.before}</dd>
+              </div>
+              <div class="rounded-xl bg-jade-25 p-4 ring-1 ring-jade-100">
+                <dt class="flex items-center gap-2 text-caption font-semibold uppercase tracking-wider text-jade-700">
+                  <Icon name="check" size={14} class="text-jade-600" />
+                  {section.afterLabel}
+                </dt>
+                <dd class="mt-2 text-body font-medium text-neutral-900">{item.after}</dd>
+              </div>
+            </dl>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

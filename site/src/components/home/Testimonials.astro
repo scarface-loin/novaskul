@@ -1,0 +1,46 @@
+---
+import { site } from "../../config/site";
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import SectionHeading from "./SectionHeading.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const section = t(locale).home.testimonials;
+// Uniquement de vrais témoignages, avec l'accord écrit de l'école (spec §5) : rien ne s'affiche
+// tant que `site.testimonials` est vide.
+const testimonials = site.testimonials;
+---
+
+{
+  testimonials.length > 0 && (
+    <section
+      aria-labelledby="testimonials-title"
+      class="border-t border-neutral-200 bg-white py-20 sm:py-24 lg:py-28"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <SectionHeading id="testimonials-title" eyebrow={section.eyebrow} title={section.title} />
+        <ul class="mt-12 grid gap-5 md:grid-cols-2 lg:mt-16 lg:grid-cols-3 lg:gap-6">
+          {testimonials.map((testimonial) => (
+            <li>
+              <figure class="flex h-full flex-col rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+                <blockquote class="flex-1 text-base leading-relaxed text-neutral-800">
+                  <p>{testimonial.quote[locale]}</p>
+                </blockquote>
+                <figcaption class="mt-6 border-t border-neutral-100 pt-4 text-body">
+                  <span class="block font-semibold text-neutral-900">{testimonial.name}</span>
+                  <span class="block text-neutral-600">
+                    {testimonial.role} · {testimonial.school}
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}

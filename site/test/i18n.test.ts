@@ -39,6 +39,13 @@ describe("dictionnaires", () => {
     expect(t("en")).toBe(en);
   });
 
+  it("accueil : FAQ d'au moins 6 questions, et pas de « relances » (seul le suivi des impayés existe)", () => {
+    expect(fr.home.faq.items.length).toBeGreaterThanOrEqual(6);
+    expect(en.home.faq.items).toHaveLength(fr.home.faq.items.length);
+    expect(JSON.stringify(fr.home)).not.toMatch(/relance/i);
+    expect(JSON.stringify(en.home)).not.toMatch(/reminder/i);
+  });
+
   it("libellés de boutons et message WhatsApp de référence", () => {
     expect(fr.common).toEqual({
       ctaDemo: "Demander une démo",

@@ -1,0 +1,45 @@
+---
+import Base from "../layouts/Base.astro";
+import { t } from "../i18n";
+import type { Locale } from "../i18n/routes";
+import { faqJsonLd, softwareApplicationJsonLd } from "../lib/jsonld";
+import BeforeAfter from "./home/BeforeAfter.astro";
+import Espaces from "./home/Espaces.astro";
+import Faq from "./home/Faq.astro";
+import Features from "./home/Features.astro";
+import FinalCta from "./home/FinalCta.astro";
+import Hero from "./home/Hero.astro";
+import HowItWorks from "./home/HowItWorks.astro";
+import PricingPreview from "./home/PricingPreview.astro";
+import Security from "./home/Security.astro";
+import Testimonials from "./home/Testimonials.astro";
+import TrustBand from "./home/TrustBand.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+---
+
+{/* Accueil, sections dans l'ordre de la spec §5 (barre de navigation et pied de page : Base). */}
+<Base
+  locale={locale}
+  routeId="home"
+  title={dict.meta.defaultTitle}
+  description={dict.meta.defaultDescription}
+  jsonLd={[softwareApplicationJsonLd(locale), faqJsonLd(dict.home.faq.items)]}
+>
+  <Hero locale={locale} />
+  <TrustBand locale={locale} />
+  <BeforeAfter locale={locale} />
+  <Espaces locale={locale} />
+  <Features locale={locale} />
+  <HowItWorks locale={locale} />
+  <PricingPreview locale={locale} />
+  <Security locale={locale} />
+  <Testimonials locale={locale} />
+  <Faq locale={locale} />
+  <FinalCta locale={locale} />
+</Base>

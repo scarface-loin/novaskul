@@ -1,0 +1,52 @@
+---
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import Icon from "../icons/Icon.astro";
+import type { IconName } from "../icons/paths";
+import SectionHeading from "./SectionHeading.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const section = t(locale).home.security;
+
+const items: { icon: IconName; title: string; text: string }[] = [
+  { icon: "users", ...section.roles },
+  { icon: "shield", ...section.verify },
+  { icon: "cloud", ...section.hosting },
+];
+---
+
+<section aria-labelledby="security-title" class="bg-white py-20 sm:py-24 lg:py-28">
+  <div
+    class="mx-auto grid max-w-6xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8"
+  >
+    <div class="lg:sticky lg:top-28 lg:col-span-5">
+      <SectionHeading
+        id="security-title"
+        align="left"
+        eyebrow={section.eyebrow}
+        title={section.title}
+        lead={section.lead}
+      />
+    </div>
+
+    <ul class="grid gap-5 lg:col-span-7">
+      {
+        items.map((item) => (
+          <li class="flex gap-5 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-jade-50 text-jade-700 ring-1 ring-jade-100">
+              <Icon name={item.icon} />
+            </span>
+            <div>
+              <h3 class="text-title text-neutral-900">{item.title}</h3>
+              <p class="mt-2 text-body text-neutral-600">{item.text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

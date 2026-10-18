@@ -1,0 +1,68 @@
+---
+import { logoIconSvg } from "@nova-school/ui/brand";
+import { site } from "../../config/site";
+import { t } from "../../i18n";
+import { pathFor, type Locale } from "../../i18n/routes";
+import { whatsappUrl } from "../../lib/whatsapp";
+import Icon from "../icons/Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+const section = dict.home.finalCta;
+const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessage);
+---
+
+<section aria-labelledby="final-cta-title" class="bg-white py-20 sm:py-24 lg:py-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div
+      class="relative isolate overflow-hidden rounded-3xl border border-jade-100 bg-jade-25 px-6 py-14 text-center sm:px-12 sm:py-16 lg:py-20"
+    >
+      <div aria-hidden="true" class="cta-grid pointer-events-none absolute inset-0 -z-10"></div>
+
+      <span class="inline-flex rounded-2xl bg-white p-3 shadow-sm ring-1 ring-jade-100">
+        <Fragment set:html={logoIconSvg({ size: 40 })} />
+      </span>
+      <h2
+        id="final-cta-title"
+        class="mx-auto mt-6 max-w-2xl text-balance text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.02em] text-neutral-900 sm:text-[2.25rem] lg:text-[2.75rem]"
+      >
+        {section.title}
+      </h2>
+      <p class="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-neutral-600">
+        {section.text}
+      </p>
+      <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href={pathFor("demo", locale)} class="btn-primary h-12 px-6 text-base shadow-sm">
+          {dict.common.ctaDemo}
+          <Icon name="arrow-right" size={18} />
+        </a>
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary h-12 px-6 text-base"
+        >
+          <Icon name="message" size={18} />
+          {dict.whatsapp.label}
+        </a>
+      </div>
+
+      {/* Tâche 12 : le formulaire de démo (DemoForm) s'insère ici, sous les deux boutons. */}
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta-grid {
+    background-image:
+      linear-gradient(to right, rgb(2 122 72 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(2 122 72 / 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-position: center;
+    mask-image: radial-gradient(ellipse 60% 70% at 50% 40%, #000 20%, transparent 100%);
+  }
+</style>

@@ -1,0 +1,63 @@
+---
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import Icon from "../icons/Icon.astro";
+import type { IconName } from "../icons/paths";
+import SectionHeading from "./SectionHeading.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const section = t(locale).home.howItWorks;
+
+const steps: { icon: IconName; title: string; text: string }[] = [
+  { icon: "message", ...section.steps.demo },
+  { icon: "school", ...section.steps.setup },
+  { icon: "file", ...section.steps.bulletins },
+];
+---
+
+<section aria-labelledby="how-title" class="bg-white py-20 sm:py-24 lg:py-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <SectionHeading
+      id="how-title"
+      eyebrow={section.eyebrow}
+      title={section.title}
+      lead={section.lead}
+    />
+
+    <ol class="mx-auto mt-12 grid max-w-xl gap-10 lg:mt-16 lg:max-w-none lg:grid-cols-3 lg:gap-8">
+      {
+        steps.map((step, index) => {
+          const last = index === steps.length - 1;
+          return (
+            <li class="relative flex items-start gap-5 lg:block">
+              {/* Fil reliant les étapes : vertical sur mobile, horizontal sur desktop. */}
+              {!last && (
+                <span
+                  aria-hidden="true"
+                  class="absolute -bottom-10 left-6 top-14 w-px bg-neutral-200 lg:hidden"
+                />
+              )}
+              <div class="flex items-center lg:gap-4">
+                <span class="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-jade-700 text-white shadow-sm ring-8 ring-jade-50">
+                  <Icon name={step.icon} size={22} />
+                </span>
+                {!last && <span aria-hidden="true" class="hidden h-px flex-1 bg-neutral-200 lg:block" />}
+              </div>
+              <div class="lg:mt-7">
+                <p class="text-caption font-semibold uppercase tracking-wider text-jade-700">
+                  {section.stepLabel} {index + 1}
+                </p>
+                <h3 class="mt-1.5 text-title text-neutral-900">{step.title}</h3>
+                <p class="mt-2 text-body text-neutral-600 lg:pr-6">{step.text}</p>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+</section>

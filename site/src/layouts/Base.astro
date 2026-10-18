@@ -6,6 +6,7 @@ import WhatsAppFab from "../components/WhatsAppFab.astro";
 import { site } from "../config/site";
 import { t } from "../i18n";
 import { pathFor, type Locale, type RouteId } from "../i18n/routes";
+import { organizationJsonLd } from "../lib/jsonld";
 import "../styles/global.css";
 
 interface Props {
@@ -34,14 +35,6 @@ const alternates =
       ];
 
 const ogImage = absolute("/og.png");
-const organization = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: site.name,
-  url: site.url,
-  logo: absolute("/apple-touch-icon.png"),
-  email: site.contactEmail,
-};
 // `<` échappé : un texte contenant « </script> » ne peut pas fermer la balise.
 const serialize = (data: object) => JSON.stringify(data).replace(/</g, "\\u003c");
 ---
@@ -81,7 +74,7 @@ const serialize = (data: object) => JSON.stringify(data).replace(/</g, "\\u003c"
 
     <link rel="preload" href={interFont} as="font" type="font/woff2" crossorigin />
 
-    <script type="application/ld+json" set:html={serialize(organization)} />
+    <script type="application/ld+json" set:html={serialize(organizationJsonLd())} />
     {jsonLd.map((data) => <script type="application/ld+json" set:html={serialize(data)} />)}
   </head>
   <body class="flex min-h-screen flex-col">

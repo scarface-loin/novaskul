@@ -1,0 +1,38 @@
+---
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import Icon from "../icons/Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const trust = t(locale).home.trust;
+---
+
+{/* Bandeau « Pensé pour vous » : ce que Novaskul prend en charge, pas des logos de clients. */}
+<section aria-labelledby="trust-title" class="border-y border-neutral-200 bg-white">
+  <div
+    class="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-7 sm:px-6 lg:flex-row lg:justify-center lg:gap-10 lg:px-8"
+  >
+    <h2
+      id="trust-title"
+      class="text-caption font-semibold uppercase tracking-[0.14em] text-neutral-500"
+    >
+      {trust.label}
+    </h2>
+    <ul
+      class="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-base font-semibold tracking-tight text-neutral-800"
+    >
+      {
+        trust.items.map((item) => (
+          <li class="inline-flex items-center gap-2">
+            <Icon name="check" size={16} class="text-jade-600" />
+            {item}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

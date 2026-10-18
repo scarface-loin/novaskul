@@ -1,0 +1,25 @@
+---
+/** En-tête commun des sections de l'accueil : surtitre, titre H2 et chapeau. */
+interface Props {
+  /** `id` du H2, référencé par l'`aria-labelledby` de la section. */
+  id: string;
+  eyebrow?: string;
+  title: string;
+  lead?: string;
+  align?: "center" | "left";
+  class?: string;
+}
+
+const { id, eyebrow, title, lead, align = "center", class: className } = Astro.props;
+---
+
+<div class:list={[align === "center" ? "mx-auto max-w-3xl text-center" : "max-w-xl", className]}>
+  {eyebrow && <p class="text-body font-semibold text-jade-700">{eyebrow}</p>}
+  <h2
+    id={id}
+    class="mt-3 text-balance text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.02em] text-neutral-900 sm:text-[2.25rem] lg:text-[2.5rem]"
+  >
+    {title}
+  </h2>
+  {lead && <p class="mt-4 text-pretty text-lg leading-relaxed text-neutral-600">{lead}</p>}
+</div>
