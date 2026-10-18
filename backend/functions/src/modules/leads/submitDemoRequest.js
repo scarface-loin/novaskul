@@ -5,7 +5,13 @@ const logger = require('firebase-functions/logger');
 const { db, FieldValue } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
 const { handleDemoRequest, corsHeaders, isAllowedOrigin } = require('../../lib/demoRequestHandler');
-const { rateLimitKey, consumeRateLimit } = require('../../lib/rateLimit');
+const { clientIp } = require('../../lib/clientIp');
+const {
+  GLOBAL_RATE_LIMIT_PER_HOUR,
+  rateLimitKey,
+  globalRateLimitKey,
+  consumeRateLimit,
+} = require('../../lib/rateLimit');
 const { buildLeadEmail } = require('../../lib/leadEmail');
 const { sendEmail } = require('../../services/email');
 
@@ -31,13 +37,6 @@ function parseOrigins(raw) {
     .filter(Boolean);
 }
 
-// Meilleur effort : derrière le proxy Google, `req.ip` est l'IP du client ; à défaut, première
-// adresse de X-Forwarded-For. Une IP falsifiée ou partagée (NAT) limite la protection, c'est assumé.
-function clientIp(req) {
-  const forwarded = (req.get('x-forwarded-for') || '').split(',')[0].trim();
-  return req.ip || forwarded || 'unknown';
-}
-
 // Taille déclarée par le client, ou à défaut taille réelle du corps reçu : on retient la plus
 // grande des deux, un en-tête Content-Length mensonger ne doit pas contourner la limite.
 function contentLength(req) {
@@ -58,6 +57,8 @@ function buildDeps(allowedOrigins) {
     now: () => Date.now(),
     hashIp,
     consumeRateLimit: (ipHash, nowMs) => consumeRateLimit(db, rateLimitKey(ipHash, nowMs), nowMs),
+    consumeGlobalRateLimit: (nowMs) =>
+      consumeRateLimit(db, globalRateLimitKey(nowMs), nowMs, GLOBAL_RATE_LIMIT_PER_HOUR),
     async createLead(leadId, data) {
       try {
         await db.doc(`leads/${leadId}`).create({

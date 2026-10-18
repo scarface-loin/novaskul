@@ -1,7 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { RATE_LIMIT_PER_HOUR, rateLimitKey, consumeRateLimit } = require('../src/lib/rateLimit');
+const {
+  RATE_LIMIT_PER_HOUR,
+  GLOBAL_RATE_LIMIT_PER_HOUR,
+  rateLimitKey,
+  globalRateLimitKey,
+  consumeRateLimit,
+} = require('../src/lib/rateLimit');
 
 test('rateLimitKey : une clé par empreinte et par heure UTC', () => {
   assert.equal(rateLimitKey('abc', Date.UTC(2026, 9, 18, 7, 59)), 'lead_abc_2026101807');
@@ -10,8 +16,15 @@ test('rateLimitKey : une clé par empreinte et par heure UTC', () => {
   assert.equal(rateLimitKey('xyz', Date.UTC(2026, 9, 18, 7, 59)), 'lead_xyz_2026101807');
 });
 
-test('limite de 5 demandes par heure', () => {
+test('globalRateLimitKey : un compteur global par heure UTC', () => {
+  assert.equal(globalRateLimitKey(Date.UTC(2026, 9, 18, 7, 59)), 'global_2026101807');
+  assert.equal(globalRateLimitKey(Date.UTC(2026, 9, 18, 8, 0)), 'global_2026101808');
+  assert.equal(globalRateLimitKey(Date.UTC(2026, 0, 2, 3, 4)), 'global_2026010203');
+});
+
+test('limites : 5 demandes par heure et par IP, 60 par heure au total', () => {
   assert.equal(RATE_LIMIT_PER_HOUR, 5);
+  assert.equal(GLOBAL_RATE_LIMIT_PER_HOUR, 60);
 });
 
 // Faux Firestore en mémoire : juste ce qu'utilise consumeRateLimit (collection/doc, transaction
@@ -76,6 +89,18 @@ test("consumeRateLimit : écrit en merge une expiration (TTL) à +2 h", async ()
   // Le SDK Admin convertit une `Date` en Timestamp Firestore.
   assert.ok(data.expiresAt instanceof Date);
   assert.equal(data.expiresAt.getTime(), nowMs + 2 * 60 * 60 * 1000);
+});
+
+test('consumeRateLimit : limite personnalisée (plafond global de 60)', async () => {
+  const nowMs = Date.UTC(2026, 9, 18, 7, 30);
+  const key = globalRateLimitKey(nowMs);
+  const db = makeFakeDb({ [`rateLimits/${key}`]: { count: GLOBAL_RATE_LIMIT_PER_HOUR - 1 } });
+
+  assert.equal(await consumeRateLimit(db, key, nowMs, GLOBAL_RATE_LIMIT_PER_HOUR), true);
+  assert.equal(db.store.get(`rateLimits/${key}`).count, GLOBAL_RATE_LIMIT_PER_HOUR);
+  assert.equal(await consumeRateLimit(db, key, nowMs, GLOBAL_RATE_LIMIT_PER_HOUR), false);
+  // Sans limite explicite, la limite par défaut (5) s'applique toujours.
+  assert.equal(await consumeRateLimit(db, key, nowMs), false);
 });
 
 test('consumeRateLimit : un refus n\'écrit rien', async () => {

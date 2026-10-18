@@ -32,11 +32,11 @@ const reply = (status, body) => ({ status, body });
 
 // Traite une demande de démo.
 //   req  = { method, origin, contentLength, body, ip }
-//   deps = { allowedOrigins, now, hashIp, consumeRateLimit, createLead, notify,
-//            recordNotification, log }   (cf. plan, Tâche 3)
+//   deps = { allowedOrigins, now, hashIp, consumeRateLimit, consumeGlobalRateLimit, createLead,
+//            notify, recordNotification, log }   (cf. plan, Tâche 3)
 //   → { status, body }
-// Ordre : méthode → origine → taille → corps → anti-spam → validation → limite de débit →
-// création → notification. Les rejets précoces n'écrivent jamais rien.
+// Ordre : méthode → origine → taille → corps → anti-spam → validation → limite de débit par IP
+// → plafond global → création → notification. Les rejets précoces n'écrivent jamais rien.
 async function handleDemoRequest(req, deps) {
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
   if (!isAllowedOrigin(req.origin, deps.allowedOrigins)) return reply(403, { error: 'forbidden' });
@@ -59,7 +59,9 @@ async function handleDemoRequest(req, deps) {
   let created;
   try {
     const ipHash = deps.hashIp(req.ip);
+    // Seau par IP d'abord : une demande refusée pour cette IP ne consomme pas le plafond global.
     if (!(await deps.consumeRateLimit(ipHash, nowMs))) return reply(429, { error: 'rate_limited' });
+    if (!(await deps.consumeGlobalRateLimit(nowMs))) return reply(429, { error: 'rate_limited' });
 
     created = await deps.createLead(leadId, {
       ...lead,

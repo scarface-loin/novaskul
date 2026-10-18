@@ -41,10 +41,19 @@ const makeReq = (patch = {}) => ({
 });
 
 // Faux `deps` qui enregistrent leurs appels. `behavior` pilote les cas d'échec :
-//   rateLimit  true | false | Error      createLead 'created' | 'exists' | Error
+//   rateLimit  true | false | Error      globalRateLimit true | false | Error
+//   createLead 'created' | 'exists' | Error
 //   notify     undefined | Error         recordNotification undefined | Error
 function makeDeps(behavior = {}) {
-  const calls = { hashIp: [], consumeRateLimit: [], createLead: [], notify: [], recordNotification: [], log: [] };
+  const calls = {
+    hashIp: [],
+    consumeRateLimit: [],
+    consumeGlobalRateLimit: [],
+    createLead: [],
+    notify: [],
+    recordNotification: [],
+    log: [],
+  };
   const settle = (value) => (value instanceof Error ? Promise.reject(value) : Promise.resolve(value));
   const deps = {
     allowedOrigins: ALLOWED,
@@ -56,6 +65,10 @@ function makeDeps(behavior = {}) {
     consumeRateLimit: (ipHash, nowMs) => {
       calls.consumeRateLimit.push([ipHash, nowMs]);
       return settle(behavior.rateLimit ?? true);
+    },
+    consumeGlobalRateLimit: (nowMs) => {
+      calls.consumeGlobalRateLimit.push([nowMs]);
+      return settle(behavior.globalRateLimit ?? true);
     },
     createLead: (id, data) => {
       calls.createLead.push([id, data]);
@@ -78,6 +91,7 @@ function makeDeps(behavior = {}) {
 
 const assertNothingWritten = (calls) => {
   assert.equal(calls.consumeRateLimit.length, 0);
+  assert.equal(calls.consumeGlobalRateLimit.length, 0);
   assert.equal(calls.createLead.length, 0);
   assert.equal(calls.notify.length, 0);
   assert.equal(calls.recordNotification.length, 0);
@@ -160,14 +174,36 @@ test('champ invalide → 400 validation avec le code du champ, sans limite de d�
   assertNothingWritten(calls);
 });
 
-test('limite de débit atteinte → 429, aucune création', async () => {
+test('limite de débit par IP atteinte → 429, aucune création, plafond global non consommé', async () => {
   const { deps, calls } = makeDeps({ rateLimit: false });
   const r = await handleDemoRequest(makeReq(), deps);
   assert.equal(r.status, 429);
   assert.deepEqual(r.body, { error: 'rate_limited' });
   assert.deepEqual(calls.consumeRateLimit, [['h', NOW]]);
+  assert.equal(calls.consumeGlobalRateLimit.length, 0);
   assert.equal(calls.createLead.length, 0);
   assert.equal(calls.notify.length, 0);
+});
+
+test('plafond global atteint → 429, aucune création ni notification', async () => {
+  const { deps, calls } = makeDeps({ globalRateLimit: false });
+  const r = await handleDemoRequest(makeReq(), deps);
+  assert.equal(r.status, 429);
+  assert.deepEqual(r.body, { error: 'rate_limited' });
+  assert.deepEqual(calls.consumeRateLimit, [['h', NOW]]);
+  assert.deepEqual(calls.consumeGlobalRateLimit, [[NOW]]);
+  assert.equal(calls.createLead.length, 0);
+  assert.equal(calls.notify.length, 0);
+  assert.equal(calls.recordNotification.length, 0);
+});
+
+test('cas nominal : le seau par IP puis le plafond global sont consommés avant la création', async () => {
+  const { deps, calls } = makeDeps();
+  const r = await handleDemoRequest(makeReq(), deps);
+  assert.equal(r.status, 201);
+  assert.deepEqual(calls.consumeRateLimit, [['h', NOW]]);
+  assert.deepEqual(calls.consumeGlobalRateLimit, [[NOW]]);
+  assert.equal(calls.createLead.length, 1);
 });
 
 // ---------------------------------------------------------------------------------------
@@ -250,6 +286,15 @@ test('échec de la création → 500 internal, détail uniquement dans les logs'
 
 test('échec de la limite de débit (erreur technique) → 500 internal', async () => {
   const { deps, calls } = makeDeps({ rateLimit: new Error('tx aborted') });
+  const r = await handleDemoRequest(makeReq(), deps);
+  assert.equal(r.status, 500);
+  assert.deepEqual(r.body, { error: 'internal' });
+  assert.ok(calls.log.some((l) => l.level === 'error'));
+  assert.equal(calls.createLead.length, 0);
+});
+
+test('échec du plafond global (erreur technique) → 500 internal', async () => {
+  const { deps, calls } = makeDeps({ globalRateLimit: new Error('tx aborted') });
   const r = await handleDemoRequest(makeReq(), deps);
   assert.equal(r.status, 500);
   assert.deepEqual(r.body, { error: 'internal' });
