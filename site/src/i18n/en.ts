@@ -1,4 +1,4 @@
-import type { Dict } from "./fr";
+import type { Dict, EspaceContent, LegalContent } from "./fr";
 
 export const en: Dict = {
   meta: {
@@ -297,6 +297,387 @@ export const en: Dict = {
       title: "Ready to simplify how you run your school?",
       text: "Book a demo: we show you Novaskul and set up your school with you. Free for up to 50 students.",
     },
+  },
+  // Space pages (spec §5). Same rules as the home page: only the "available" features of the truth
+  // table (plan, task 10) are claimed, the others are marked `bientot`. The app is in French for
+  // now: only the official header and the verification notice of the report cards are bilingual.
+  // No automatic reminders: only arrears tracking exists. No Mobile Money mention until
+  // `site.mobileMoneyLive` is true.
+  espaces: {
+    ui: {
+      featuresTitle: "What you can do",
+      soon: "Coming soon",
+      included: {
+        title: "Included in every space",
+        text: "Whichever space you switch on, the core is there: students, classes and teachers are entered once.",
+      },
+      connected: {
+        title: "Connected to the other spaces",
+      },
+      cta: {
+        title: "See the {name} space in a demo",
+        text: "We walk you through Novaskul and set up your school with you. Free for up to 50 students.",
+      },
+    },
+    pedagogie: {
+      eyebrow: "Academics space",
+      name: "Academics",
+      tagline: "From grades to report cards, without retyping a thing.",
+      lead: "Teachers enter or scan their grades, then the administration issues each class’s PDF report cards, every one with its own verification QR code.",
+      seoTitle: "Academics: grades, AI scanning and report cards — Novaskul",
+      seoDescription:
+        "Grade entry, AI grade-sheet scanner and PDF report cards for primary and secondary schools, with a verification QR code: the Academics space of Novaskul.",
+      connected:
+        "Students, classes and teachers are the same in all three spaces: the grades entered here feed the class results in Insights, and each student’s school fees are tracked in Finance.",
+      features: [
+        {
+          title: "Grade entry",
+          text: "Each teacher enters the grades for the classes and subjects assigned to them, from a phone or a computer.",
+          status: "disponible",
+        },
+        {
+          title: "AI grade-sheet scanner",
+          text: "Photograph the completed paper sheet: AI reads every grade, matches it to the right student and flags anything to check before it is confirmed.",
+          status: "disponible",
+        },
+        {
+          title: "Blank sheets with a QR code",
+          text: "Print a blank grade sheet for each class and subject, with the list of students. Its QR code identifies the sheet when it is scanned, so grades don’t end up in the wrong class.",
+          status: "disponible",
+        },
+        {
+          title: "Validated grade corrections",
+          text: "A confirmed grade can only be changed through a correction request, which the school administration approves or rejects.",
+          status: "disponible",
+        },
+        {
+          title: "PDF report cards, primary and secondary",
+          text: "Averages and ranks calculated for the whole class, then one PDF report card per student, in the primary or secondary layout, with the official header in French and English.",
+          status: "disponible",
+        },
+        {
+          title: "Public verification QR code",
+          text: "Every report card carries a signed QR code. It leads to a public page that confirms the document is genuine and shows the school, the student, their student ID, average and rank.",
+          status: "disponible",
+        },
+        {
+          title: "Report card settings",
+          text: "Adapt the report card to your school: the sequences in each period, the pass mark, the discipline fields and the class council decisions.",
+          status: "disponible",
+        },
+      ],
+    } satisfies EspaceContent,
+    finances: {
+      eyebrow: "Finance space",
+      name: "Finance",
+      tagline: "School fees and the cash desk, finally clear.",
+      lead: "Set the fees for each class, collect every payment with its receipt, and keep accounting and salaries in one place. Each teacher only sees the students and grades of their own classes; payments, accounting and salaries are reserved for school management.",
+      seoTitle: "Finance: school fees, cash desk and accounting — Novaskul",
+      seoDescription:
+        "School fees per class, payments with receipts, arrears tracking, accounting, salaries and financial report: the Finance space of Novaskul.",
+      connected:
+        "Students and classes are shared with Academics, and Insights picks up arrears in its overview. One record per student, no double entry.",
+      features: [
+        {
+          title: "School fees per class",
+          text: "Set the tuition for each class, then split it into instalments with due dates.",
+          status: "disponible",
+        },
+        {
+          title: "Payments with receipts",
+          text: "Each payment is recorded with a sequential receipt number and a PDF receipt, and the student’s balance is updated straight away.",
+          status: "disponible",
+        },
+        {
+          title: "Statement per student",
+          text: "A student’s payment history, total paid and remaining balance, always up to date.",
+          status: "disponible",
+        },
+        {
+          title: "Arrears tracking",
+          text: "The list of students who are behind on payment, with their class, their balance and the latest instalment due.",
+          status: "disponible",
+        },
+        {
+          title: "Accounting entries",
+          text: "Tuition payments and salaries paid feed the accounting journal; you add your other income and expenses.",
+          status: "disponible",
+        },
+        {
+          title: "Staff salaries",
+          text: "Record your paid staff and their salary, then each salary payment, which is entered as an expense in the accounting.",
+          status: "disponible",
+        },
+        {
+          title: "Financial report",
+          text: "Income, expenses and balance over the period of your choice, broken down by category.",
+          status: "disponible",
+        },
+      ],
+    } satisfies EspaceContent,
+    pilotage: {
+      eyebrow: "Insights space",
+      name: "Insights",
+      tagline: "Your school’s key figures at a glance.",
+      lead: "Headcount, class results and arrears in one place, so you can decide without digging through registers. More indicators are coming soon.",
+      seoTitle: "Insights: headcount, results and arrears — Novaskul",
+      seoDescription:
+        "Live headcount and quota, class averages and ranks, an overview of arrears: the Insights space of Novaskul for running your school.",
+      connected:
+        "Insights draws on the grades entered in Academics for class results, and on the payments recorded in Finance for the arrears overview.",
+      features: [
+        {
+          title: "Live headcount and quota",
+          text: "Follow the number of enrolled students against your school’s quota, in real time.",
+          status: "disponible",
+        },
+        {
+          title: "Class results",
+          text: "Averages and ranks for each class, to see how your students are doing in every period.",
+          status: "disponible",
+        },
+        {
+          title: "Arrears overview",
+          text: "Students who are behind on payment and their balances, gathered in one overview.",
+          status: "disponible",
+        },
+        {
+          title: "Year-on-year trends",
+          text: "Follow how your school evolves from one school year to the next.",
+          status: "bientot",
+        },
+        {
+          title: "Comparative statistics",
+          text: "Compare results across classes and subjects to spot what is improving and what is struggling.",
+          status: "bientot",
+        },
+        {
+          title: "Custom dashboards",
+          text: "Build your own dashboard with the indicators that matter to your management team.",
+          status: "bientot",
+        },
+      ],
+    } satisfies EspaceContent,
+  },
+  // Legal pages (spec §5, §12). Templates to be reviewed by a lawyer before going live. Unknown
+  // identity fields are `[À COMPLÉTER : …]` markers (kept in French on purpose: the launch check
+  // looks for them); `{email}`, `{privacy}`, `{mentions}`, `{terms}` and `{pricing}` become links.
+  legal: {
+    // À VALIDER : relecture juridique avant mise en ligne
+    lastUpdatedLabel: "Last updated:",
+    lastUpdated: "October 2026",
+    relatedTitle: "See also",
+    mentions: {
+      // À VALIDER : relecture juridique avant mise en ligne
+      // À VALIDER : coordonnées complètes de l’hébergeur (Google Firebase Hosting)
+      seoTitle: "Legal notice — Novaskul",
+      seoDescription: "Novaskul legal notice: site publisher, host and contact.",
+      title: "Legal notice",
+      intro:
+        "In line with the applicable Cameroonian regulations, here is the legal information about the Novaskul website.",
+      sections: [
+        {
+          heading: "Site publisher",
+          paragraphs: ["The Novaskul website is published by:"],
+          items: [
+            "Company name: [À COMPLÉTER : raison sociale]",
+            "RCCM (trade and personal property credit register): [À COMPLÉTER : RCCM]",
+            "NIU (unique identification number): [À COMPLÉTER : NIU]",
+            "Address: [À COMPLÉTER : adresse]",
+            "Email: {email}",
+          ],
+        },
+        {
+          heading: "Hosting",
+          paragraphs: ["The site is hosted by Google Firebase Hosting, a Google Cloud service."],
+        },
+        {
+          heading: "Intellectual property",
+          paragraphs: [
+            "The texts, visuals, logos and other elements of the site are protected. Unless stated otherwise, any reproduction or reuse without the publisher’s prior written consent is prohibited.",
+          ],
+        },
+        {
+          heading: "Liability",
+          paragraphs: [
+            "The publisher strives to publish accurate, up-to-date information but cannot guarantee that it is free of errors or omissions.",
+            "Features marked “Coming soon” are not yet available: their content and timing may change.",
+          ],
+        },
+        {
+          heading: "Personal data",
+          paragraphs: [
+            "The collection and processing of personal data are described on the {privacy} page.",
+          ],
+        },
+        {
+          heading: "Contact",
+          paragraphs: ["For any question about the site or this legal notice: {email}."],
+        },
+      ],
+    } satisfies LegalContent,
+    confidentialite: {
+      // À VALIDER : relecture juridique avant mise en ligne
+      // À VALIDER : purge des demandes de démo sans suite après 12 mois (procédure à mettre en place)
+      seoTitle: "Privacy policy — Novaskul",
+      seoDescription:
+        "Data collected by the Novaskul demo form, purpose, retention, your rights and service providers: this site uses no cookies.",
+      title: "Privacy policy",
+      intro:
+        "This page explains which personal data Novaskul collects when you request a demo, why, how long it is kept and how to exercise your rights. It sits within the applicable Cameroonian regulations on the protection of personal data.",
+      sections: [
+        {
+          heading: "Data controller",
+          paragraphs: [
+            "The data controller is the site publisher, whose identity is given in the {mentions}.",
+            "For any question about your data: {email}.",
+          ],
+        },
+        {
+          heading: "Data we collect",
+          paragraphs: [
+            "Novaskul only collects personal data through the demo request form. When you submit it, the following information is recorded:",
+          ],
+          items: [
+            "your full name and your role (founder, principal, vice-principal, bursar or other)",
+            "your school’s name, city and type (primary, secondary or higher education)",
+            "the number of students, as a range, and the spaces you are interested in",
+            "your phone number",
+            "your email address and your message, if you choose to provide them",
+            "if you came from the pricing calculator, the settings of your simulation (number of students, spaces, period)",
+            "the language of the site and the page you sent the request from",
+            "the date of the request and a record of your consent",
+            "a hashed fingerprint of your IP address, used against abusive submissions: your IP address itself is never stored in clear in our database",
+          ],
+        },
+        {
+          heading: "Why we use it",
+          paragraphs: [
+            "This data is used only to handle your request: to get back to you (by phone, message or email) to introduce Novaskul and arrange the demo. The IP address fingerprint is used only to limit abusive submissions of the form.",
+            "It is never sold or passed on for advertising.",
+          ],
+        },
+        {
+          heading: "Legal basis",
+          paragraphs: [
+            "Processing is based on your consent, which you give by ticking the box provided before submitting the form. You can withdraw it at any time by writing to {email}.",
+          ],
+        },
+        {
+          heading: "Retention",
+          paragraphs: [
+            "If your request leads to no follow-up, your data is deleted after 12 months.",
+            "If you become a customer, this information is kept with your school’s file for the duration of the business relationship (see the {terms}).",
+          ],
+        },
+        {
+          heading: "Your rights",
+          paragraphs: [
+            "You can ask at any time for access to your data, for its correction or erasure, and withdraw your consent, by writing to {email}. We reply as soon as possible.",
+            "You can also lodge a complaint with the authority responsible for personal data protection.",
+          ],
+        },
+        {
+          heading: "Service providers",
+          paragraphs: [
+            "To run the site and handle requests, Novaskul relies on the following providers, which act on its behalf and may process data outside Cameroon:",
+          ],
+          items: [
+            "Google Cloud (Firebase): hosting of the site, running of the form and storage of demo requests",
+            "Resend: sending of the email that notifies us of your request",
+            "Cloudflare: audience measurement for the site (Cloudflare Web Analytics), without cookies",
+          ],
+        },
+        {
+          heading: "WhatsApp messaging",
+          paragraphs: [
+            "If you write to us with the WhatsApp button, your message is handled by WhatsApp under its own terms, outside this site.",
+          ],
+        },
+        {
+          heading: "Cookies",
+          paragraphs: [
+            "This site does not use any cookies, so it shows no consent banner. Cloudflare’s audience measurement works without cookies.",
+          ],
+        },
+      ],
+    } satisfies LegalContent,
+    cgv: {
+      // À VALIDER : relecture juridique avant mise en ligne
+      // À VALIDER : TVA et régime fiscal applicable aux prix
+      seoTitle: "Terms of sale — Novaskul",
+      seoDescription:
+        "Novaskul terms of sale: subscription by tier and by space, one-quarter or one-year term, manual renewal, prices in FCFA.",
+      title: "Terms of sale",
+      intro:
+        "These terms describe how a school subscribes to Novaskul and what the subscription includes.",
+      sections: [
+        {
+          heading: "Purpose",
+          paragraphs: [
+            "These general terms of sale (the “Terms”) apply to any subscription to Novaskul, an online school management software, taken out by an educational institution (the “Customer”) with the site publisher, identified in the {mentions} (the “Publisher”).",
+          ],
+        },
+        {
+          heading: "The service",
+          paragraphs: [
+            "Novaskul consists of a core (enrolment, classes and subjects, teacher accounts and assignments), always included, and three spaces that can be switched on separately or together: Academics, Finance and Insights.",
+            "Features marked “Coming soon” are not yet available and are not part of the subscription until they are released.",
+          ],
+        },
+        {
+          heading: "Subscription by tier and by space",
+          paragraphs: [
+            "The subscription is taken out per space. Its price depends on the tier matching the school’s number of students: the price grid is published on the {pricing} page.",
+            "Up to 50 students, Novaskul is free, with all three spaces included. Beyond the last tier of the grid, the price is set by quote.",
+            "A discount applies when all three spaces are taken together (bundle), and for annual payment. The current discounts are shown on the {pricing} page.",
+          ],
+        },
+        {
+          heading: "Term and renewal",
+          paragraphs: [
+            "The subscription is taken out for one quarter or one year, at the Customer’s choice.",
+            "It does not renew automatically: renewal is manual and is the Customer’s responsibility. Without renewal, the subscription ends when the current period ends.",
+          ],
+        },
+        {
+          heading: "Prices and payment",
+          paragraphs: [
+            "All prices are in FCFA, excluding any transaction fees.",
+            "The applicable price is the one in the grid in force on the date of subscription or, failing that, the one in the quote accepted by the Customer. Payment is made under the terms agreed at subscription.",
+          ],
+        },
+        {
+          heading: "Subscription and setup",
+          paragraphs: [
+            "After a demo, the subscription is confirmed by a written agreement accepted by the Customer (quote, email or message). The Publisher then creates the Customer’s school on Novaskul and sets it up with them: classes, subjects, teachers.",
+          ],
+        },
+        {
+          heading: "Customer data",
+          paragraphs: [
+            "The Customer remains responsible for the data it records in Novaskul (students, parents, staff, grades, payments) and for the accuracy of its content. The Publisher hosts and processes it on the Customer’s behalf, only to provide the service.",
+            "The personal data collected on this site when a demo is requested is described on the {privacy} page.",
+          ],
+        },
+        {
+          heading: "Liability",
+          paragraphs: [
+            "The Publisher strives to keep the service available but cannot guarantee that it will be free of interruptions or errors. The Customer is responsible for the use of its accounts and for keeping its credentials confidential.",
+          ],
+        },
+        {
+          heading: "Governing law and disputes",
+          paragraphs: [
+            "These Terms are governed by Cameroonian law. In the event of a dispute, the parties first seek an amicable solution; failing that, the competent Cameroonian courts will hear the case.",
+          ],
+        },
+        {
+          heading: "Contact",
+          paragraphs: ["For any question about these terms: {email}."],
+        },
+      ],
+    } satisfies LegalContent,
   },
   notFound: {
     title: "Page not found",

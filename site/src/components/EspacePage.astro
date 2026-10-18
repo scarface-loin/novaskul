@@ -1,0 +1,242 @@
+---
+import Base from "../layouts/Base.astro";
+import { t } from "../i18n";
+import type { EspaceFeature } from "../i18n/fr";
+import { pathFor, type Locale } from "../i18n/routes";
+import { espaceStyle, featureIcons } from "./home/espaceStyle";
+import FinalCta from "./home/FinalCta.astro";
+import SectionHeading from "./home/SectionHeading.astro";
+import Icon from "./icons/Icon.astro";
+
+type EspaceId = "pedagogie" | "finances" | "pilotage";
+
+interface Props {
+  locale: Locale;
+  espace: EspaceId;
+}
+
+const { locale, espace } = Astro.props;
+const dict = t(locale);
+const ui = dict.espaces.ui;
+const content = dict.espaces[espace];
+const style = espaceStyle[espace];
+const icons = featureIcons[espace];
+const socle = dict.home.espaces.socle;
+
+// Fonctionnalités disponibles d'abord, celles « bientôt » ensuite (tri stable : l'ordre du
+// dictionnaire est conservé dans chaque groupe).
+const sourceFeatures: EspaceFeature[] = content.features;
+const features = sourceFeatures
+  .map((feature, index) => ({
+    ...feature,
+    icon: icons[index] ?? style.icon,
+    soon: feature.status === "bientot",
+  }))
+  .sort((a, b) => Number(a.soon) - Number(b.soon));
+
+// Les deux autres espaces, avec leur nom, leur accroche et le lien déjà traduit de l'accueil.
+const others = (["pedagogie", "finances", "pilotage"] as const)
+  .filter((id) => id !== espace)
+  .map((id) => ({
+    id,
+    style: espaceStyle[id],
+    href: pathFor(id, locale),
+    name: dict.espaces[id].name,
+    tagline: dict.espaces[id].tagline,
+    link: dict.home.espaces[id].link,
+  }));
+
+const ctaTitle = ui.cta.title.replace("{name}", content.name);
+---
+
+<Base
+  locale={locale}
+  routeId={espace}
+  title={content.seoTitle}
+  description={content.seoDescription}
+>
+  {/* En-tête : nom, accroche et appel à la démo. */}
+  <section aria-labelledby="espace-title" class="relative isolate overflow-hidden bg-white">
+    <div aria-hidden="true" class="espace-grid pointer-events-none absolute inset-0 -z-10"></div>
+
+    <div
+      class="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-20 lg:px-8 lg:pb-24 lg:pt-24"
+    >
+      <div class="max-w-3xl">
+        <span
+          class:list={["grid h-14 w-14 place-items-center rounded-2xl ring-1", style.tile]}
+        >
+          <Icon name={style.icon} size={28} />
+        </span>
+        <p class="mt-6 text-body font-semibold text-jade-700">{content.eyebrow}</p>
+        <h1
+          id="espace-title"
+          class="mt-3 text-balance text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.03em] text-neutral-900 sm:text-[3rem] lg:text-[3.5rem] lg:leading-[1.05]"
+        >
+          {content.tagline}
+        </h1>
+        <p
+          class="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-neutral-600 sm:text-xl sm:leading-relaxed"
+        >
+          {content.lead}
+        </p>
+        <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+          <a href={pathFor("demo", locale)} class="btn-primary h-12 px-6 text-base shadow-sm">
+            {dict.common.ctaDemo}
+            <Icon name="arrow-right" size={18} />
+          </a>
+          <a href={pathFor("tarifs", locale)} class="btn-secondary h-12 px-6 text-base">
+            {dict.common.ctaPricing}
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* Fonctionnalités : celles à venir sont atténuées et portent un badge « Bientôt ». */}
+  <section aria-labelledby="features-title" class="bg-neutral-50 py-20 sm:py-24 lg:py-28">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <SectionHeading id="features-title" title={ui.featuresTitle} />
+
+      <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3 lg:gap-6">
+        {
+          features.map((feature) => (
+            <li
+              class:list={[
+                "flex flex-col rounded-2xl border p-6 sm:p-8",
+                feature.soon
+                  ? "border-dashed border-neutral-300 bg-neutral-100"
+                  : "border-neutral-200 bg-white shadow-sm",
+              ]}
+            >
+              <div class="flex items-start justify-between gap-3">
+                <span
+                  class:list={[
+                    "grid h-11 w-11 place-items-center rounded-xl ring-1",
+                    feature.soon ? "bg-white text-neutral-600 ring-neutral-200" : style.tile,
+                  ]}
+                >
+                  <Icon name={feature.icon} size={22} />
+                </span>
+                {feature.soon && (
+                  <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-star/15 px-2.5 py-1 text-caption font-semibold text-neutral-900 ring-1 ring-star/50">
+                    {/* Étoile du logo : décorative. */}
+                    <svg width="12" height="12" viewBox="30 2 24 24" aria-hidden="true" focusable="false">
+                      <path
+                        d="M42 2Q44 12 54 14Q44 16 42 26Q40 16 30 14Q40 12 42 2Z"
+                        class="fill-star"
+                      />
+                    </svg>
+                    {ui.soon}
+                  </span>
+                )}
+              </div>
+              <h3
+                class:list={["mt-5 text-title", feature.soon ? "text-neutral-700" : "text-neutral-900"]}
+              >
+                {feature.title}
+              </h3>
+              <p class="mt-2 text-body text-neutral-600">{feature.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {/* Le socle, présent dans chaque espace. */}
+  <section aria-labelledby="included-title" class="bg-white py-20 sm:py-24 lg:py-28">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div class="rounded-2xl border border-dashed border-jade-300 bg-jade-25 p-6 sm:p-8">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-10">
+          <div class="flex items-start gap-4 lg:w-96 lg:shrink-0">
+            <span
+              class:list={[
+                "grid h-12 w-12 shrink-0 place-items-center rounded-xl ring-1",
+                espaceStyle.socle.tile,
+              ]}
+            >
+              <Icon name={espaceStyle.socle.icon} />
+            </span>
+            <div>
+              <h2 id="included-title" class="text-title text-neutral-900">{ui.included.title}</h2>
+              <p class="mt-1 text-body text-neutral-600">{ui.included.text}</p>
+            </div>
+          </div>
+          <ul class="flex flex-wrap gap-2">
+            {
+              socle.features.map((feature) => (
+                <li class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-body text-neutral-800 ring-1 ring-jade-200">
+                  <Icon name="check" size={16} class="shrink-0 text-jade-600" />
+                  {feature}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* Les deux autres espaces. */}
+  <section aria-labelledby="connected-title" class="bg-neutral-50 py-20 sm:py-24 lg:py-28">
+    <div
+      class="mx-auto grid max-w-6xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8"
+    >
+      <div class="lg:col-span-5">
+        <SectionHeading
+          id="connected-title"
+          align="left"
+          title={ui.connected.title}
+          lead={content.connected}
+        />
+      </div>
+
+      <ul class="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+        {
+          others.map((other) => (
+            <li>
+              <a
+                href={other.href}
+                class="group flex h-full flex-col rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm transition hover:border-neutral-300 hover:shadow-md sm:p-8"
+              >
+                <span
+                  class:list={[
+                    "grid h-12 w-12 place-items-center rounded-xl ring-1",
+                    other.style.tile,
+                  ]}
+                >
+                  <Icon name={other.style.icon} />
+                </span>
+                <h3 class="mt-5 text-title text-neutral-900">{other.name}</h3>
+                <p class="mt-2 text-body text-neutral-600">{other.tagline}</p>
+                <span class="mt-auto inline-flex min-h-touch items-center gap-2 pt-4 font-semibold text-jade-700 underline-offset-4 group-hover:text-jade-800 group-hover:underline">
+                  {other.link}
+                  <Icon
+                    name="arrow-right"
+                    size={18}
+                    class="transition-transform group-hover:translate-x-0.5"
+                  />
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <FinalCta locale={locale} title={ctaTitle} text={ui.cta.text} />
+</Base>
+
+<style>
+  /* Quadrillage discret, estompé vers le bas (même motif que l'en-tête de l'accueil). */
+  .espace-grid {
+    background-image:
+      linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center top;
+    mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 100%);
+  }
+</style>

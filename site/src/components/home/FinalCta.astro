@@ -8,9 +8,12 @@ import Icon from "../icons/Icon.astro";
 
 interface Props {
   locale: Locale;
+  /** Titre et texte propres à la page ; par défaut ceux de l'accueil. */
+  title?: string;
+  text?: string;
 }
 
-const { locale } = Astro.props;
+const { locale, title, text } = Astro.props;
 const dict = t(locale);
 const section = dict.home.finalCta;
 const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessage);
@@ -30,10 +33,10 @@ const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessa
         id="final-cta-title"
         class="mx-auto mt-6 max-w-2xl text-balance text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.02em] text-neutral-900 sm:text-[2.25rem] lg:text-[2.75rem]"
       >
-        {section.title}
+        {title ?? section.title}
       </h2>
       <p class="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-neutral-600">
-        {section.text}
+        {text ?? section.text}
       </p>
       <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
         <a href={pathFor("demo", locale)} class="btn-primary h-12 px-6 text-base shadow-sm">
@@ -51,7 +54,9 @@ const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessa
         </a>
       </div>
 
-      {/* Tâche 12 : le formulaire de démo (DemoForm) s'insère ici, sous les deux boutons. */}
+      {/* Tâche 12 : HomePage passe ici le formulaire de démo (DemoForm), sous les deux boutons ; les
+          pages espaces n'y mettent rien et gardent le seul appel à l'action. */}
+      <slot />
     </div>
   </div>
 </section>

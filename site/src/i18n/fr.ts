@@ -3,6 +3,45 @@
  * trop dans l'anglais fait échouer `astro check`. Les tâches suivantes ajoutent leurs sections ici
  * et dans `en.ts`.
  */
+
+/** Statut d'une fonctionnalité sur les pages espaces (table de vérité du plan, tâche 10). */
+export type FeatureStatus = "disponible" | "bientot";
+
+export interface EspaceFeature {
+  title: string;
+  text: string;
+  status: FeatureStatus;
+}
+
+export interface EspaceContent {
+  /** Surtitre de la page (« Espace Pédagogie »). */
+  eyebrow: string;
+  name: string;
+  tagline: string;
+  /** Paragraphe d'introduction sous le titre. */
+  lead: string;
+  seoTitle: string;
+  seoDescription: string;
+  /** Ce qui relie cet espace aux deux autres. */
+  connected: string;
+  features: EspaceFeature[];
+}
+
+/** Section d'une page légale : `{email}`, `{privacy}`, `{mentions}`, `{terms}` et `{pricing}` deviennent des liens. */
+export interface LegalSection {
+  heading: string;
+  paragraphs: string[];
+  items?: string[];
+}
+
+export interface LegalContent {
+  seoTitle: string;
+  seoDescription: string;
+  title: string;
+  intro: string;
+  sections: LegalSection[];
+}
+
 export const fr = {
   meta: {
     siteName: "Novaskul",
@@ -303,6 +342,388 @@ export const fr = {
       title: "Prêt à simplifier la gestion de votre école\u202f?",
       text: "Demandez une démo\u00a0: nous vous présentons Novaskul et mettons votre établissement en place avec vous. Gratuit jusqu’à 50 élèves.",
     },
+  },
+  // Pages espaces (spec §5). Mêmes règles que l'accueil : seules les fonctionnalités `disponible`
+  // de la table de vérité (plan, tâche 10) sont revendiquées, les autres portent `bientot`.
+  // L'application est en français pour l'instant : seuls l'en-tête officiel et la mention de
+  // vérification des bulletins sont bilingues. Pas de relances automatiques : seul le suivi des
+  // impayés existe. Aucune mention de Mobile Money tant que `site.mobileMoneyLive` est faux.
+  espaces: {
+    ui: {
+      featuresTitle: "Ce que vous pouvez faire",
+      soon: "Bientôt",
+      included: {
+        title: "Inclus dans tous les espaces",
+        text: "Quel que soit l’espace que vous activez, le socle est là : élèves, classes et enseignants sont saisis une seule fois.",
+      },
+      connected: {
+        title: "Connecté aux autres espaces",
+      },
+      cta: {
+        title: "Voyez l’espace {name} en démo",
+        text: "Nous vous présentons Novaskul et mettons votre établissement en place avec vous. Gratuit jusqu’à 50 élèves.",
+      },
+    },
+    pedagogie: {
+      eyebrow: "Espace Pédagogie",
+      name: "Pédagogie",
+      tagline: "Des notes aux bulletins, sans rien recopier.",
+      lead: "Les enseignants saisissent ou scannent leurs notes, puis l’administration édite les bulletins PDF de chaque classe, chacun avec son QR de vérification.",
+      seoTitle: "Pédagogie : notes, scanner IA et bulletins — Novaskul",
+      seoDescription:
+        "Saisie des notes, scanner IA des fiches, bulletins PDF primaire et secondaire avec QR de vérification : l’espace Pédagogie de Novaskul pour les écoles du Cameroun.",
+      connected:
+        "Élèves, classes et enseignants sont les mêmes dans les trois espaces : les notes saisies ici alimentent les résultats de classe de Pilotage, et la scolarité de chaque élève se suit dans Finances.",
+      features: [
+        {
+          title: "Saisie des notes",
+          text: "Chaque enseignant saisit les notes des classes et des matières qui lui sont confiées, depuis un téléphone ou un ordinateur.",
+          status: "disponible",
+        },
+        {
+          title: "Scanner IA des fiches de notes",
+          text: "Photographiez la fiche papier remplie : l’IA lit chaque note, l’associe au bon élève et signale ce qui reste à vérifier avant validation.",
+          status: "disponible",
+        },
+        {
+          title: "Fiches vierges avec QR",
+          text: "Imprimez une fiche de notes vierge par classe et par matière, avec la liste des élèves. Son QR code l’identifie au moment du scan et évite d’enregistrer des notes dans la mauvaise classe.",
+          status: "disponible",
+        },
+        {
+          title: "Corrections de notes validées",
+          text: "Une note validée ne se modifie que par une demande de correction, approuvée ou refusée par l’administration de l’école.",
+          status: "disponible",
+        },
+        {
+          title: "Bulletins PDF primaire et secondaire",
+          text: "Moyennes et rangs calculés pour toute la classe, puis un bulletin PDF par élève, au modèle du primaire ou du secondaire, avec l’en-tête officiel en français et en anglais.",
+          status: "disponible",
+        },
+        {
+          title: "QR de vérification publique",
+          text: "Chaque bulletin porte un QR code signé. Il mène à une page publique qui confirme l’authenticité du document et affiche l’établissement, l’élève, son matricule, sa moyenne et son rang.",
+          status: "disponible",
+        },
+        {
+          title: "Paramétrage du bulletin",
+          text: "Adaptez le bulletin à votre établissement : séquences de chaque période, seuil de réussite, rubriques de discipline, décisions du conseil de classe.",
+          status: "disponible",
+        },
+      ],
+    } satisfies EspaceContent,
+    finances: {
+      eyebrow: "Espace Finances",
+      name: "Finances",
+      tagline: "La scolarité et la caisse, enfin claires.",
+      lead: "Fixez les frais de chaque classe, encaissez chaque versement avec son reçu, et gardez comptabilité et salaires au même endroit. Chaque enseignant ne voit que les élèves et les notes de ses classes ; encaissements, comptabilité et salaires sont réservés à la direction.",
+      seoTitle: "Finances : scolarité, caisse et comptabilité — Novaskul",
+      seoDescription:
+        "Frais de scolarité par classe, encaissements avec reçu, suivi des impayés, comptabilité, salaires et rapport financier : l’espace Finances de Novaskul.",
+      connected:
+        "Les élèves et les classes sont partagés avec Pédagogie, et Pilotage reprend les impayés dans sa vue d’ensemble. Une seule fiche par élève, sans double saisie.",
+      features: [
+        {
+          title: "Frais de scolarité par classe",
+          text: "Définissez le montant de la scolarité de chaque classe, puis découpez-le en tranches avec leurs échéances.",
+          status: "disponible",
+        },
+        {
+          title: "Encaissements avec reçu",
+          text: "Chaque versement est enregistré avec un numéro de reçu séquentiel et un reçu PDF, et le solde de l’élève est mis à jour aussitôt.",
+          status: "disponible",
+        },
+        {
+          title: "Relevé par élève",
+          text: "L’historique des versements d’un élève, le total payé et le solde restant dû, à jour à tout moment.",
+          status: "disponible",
+        },
+        {
+          title: "Suivi des impayés",
+          text: "La liste des élèves en retard de paiement, avec leur classe, leur solde et la dernière tranche échue.",
+          status: "disponible",
+        },
+        {
+          title: "Écritures comptables",
+          text: "Les versements de scolarité et les salaires payés alimentent le journal comptable ; vous y ajoutez vos autres recettes et dépenses.",
+          status: "disponible",
+        },
+        {
+          title: "Salaires du personnel",
+          text: "Enregistrez le personnel rémunéré et son salaire, puis chaque paiement de salaire, qui s’inscrit en dépense dans la comptabilité.",
+          status: "disponible",
+        },
+        {
+          title: "Rapport financier",
+          text: "Recettes, dépenses et solde sur la période de votre choix, avec le détail par catégorie.",
+          status: "disponible",
+        },
+      ],
+    } satisfies EspaceContent,
+    pilotage: {
+      eyebrow: "Espace Pilotage",
+      name: "Pilotage",
+      tagline: "Les chiffres clés de votre établissement, d’un coup d’œil.",
+      lead: "Effectifs, résultats de classe et impayés réunis au même endroit, pour décider sans fouiller dans les registres. D’autres indicateurs arrivent bientôt.",
+      seoTitle: "Pilotage : effectifs, résultats et impayés — Novaskul",
+      seoDescription:
+        "Effectifs et quota en temps réel, moyennes et rangs par classe, vue d’ensemble des impayés : l’espace Pilotage de Novaskul pour piloter votre établissement.",
+      connected:
+        "Pilotage s’appuie sur les notes saisies dans Pédagogie pour les résultats de classe, et sur les versements enregistrés dans Finances pour la vue des impayés.",
+      features: [
+        {
+          title: "Effectifs et quota en temps réel",
+          text: "Suivez le nombre d’élèves inscrits par rapport au quota de votre établissement, en temps réel.",
+          status: "disponible",
+        },
+        {
+          title: "Résultats de classe",
+          text: "Moyennes et rangs de chaque classe, pour voir où en sont vos élèves à chaque période.",
+          status: "disponible",
+        },
+        {
+          title: "Vue des impayés",
+          text: "Les élèves en retard de paiement et leurs soldes, rassemblés dans une vue d’ensemble.",
+          status: "disponible",
+        },
+        {
+          title: "Tendances d’une année sur l’autre",
+          text: "Suivez l’évolution de votre établissement d’une année scolaire à l’autre.",
+          status: "bientot",
+        },
+        {
+          title: "Statistiques comparées",
+          text: "Comparez les résultats entre classes et entre matières pour repérer ce qui progresse et ce qui coince.",
+          status: "bientot",
+        },
+        {
+          title: "Tableaux de bord personnalisés",
+          text: "Composez votre propre tableau de bord avec les indicateurs qui comptent pour votre direction.",
+          status: "bientot",
+        },
+      ],
+    } satisfies EspaceContent,
+  },
+  // Pages légales (spec §5, §12). Modèles à faire relire par un juriste avant la mise en ligne.
+  // Les champs d'identité inconnus sont des marqueurs `[À COMPLÉTER : …]`, repérés par la
+  // vérification de lancement ; `{email}`, `{privacy}`, `{mentions}`, `{terms}` et `{pricing}`
+  // sont remplacés par des liens par `LegalPage.astro`.
+  legal: {
+    // À VALIDER : relecture juridique avant mise en ligne
+    lastUpdatedLabel: "Dernière mise à jour :",
+    lastUpdated: "octobre 2026",
+    relatedTitle: "Voir aussi",
+    mentions: {
+      // À VALIDER : relecture juridique avant mise en ligne
+      // À VALIDER : coordonnées complètes de l’hébergeur (Google Firebase Hosting)
+      seoTitle: "Mentions légales — Novaskul",
+      seoDescription: "Mentions légales de Novaskul : éditeur du site, hébergeur et contact.",
+      title: "Mentions légales",
+      intro:
+        "Conformément à la réglementation camerounaise applicable, voici les informations légales relatives au site Novaskul.",
+      sections: [
+        {
+          heading: "Éditeur du site",
+          paragraphs: ["Le site Novaskul est édité par :"],
+          items: [
+            "Raison sociale : [À COMPLÉTER : raison sociale]",
+            "RCCM (registre du commerce et du crédit mobilier) : [À COMPLÉTER : RCCM]",
+            "NIU (numéro d’identifiant unique) : [À COMPLÉTER : NIU]",
+            "Adresse : [À COMPLÉTER : adresse]",
+            "E-mail : {email}",
+          ],
+        },
+        {
+          heading: "Hébergement",
+          paragraphs: ["Le site est hébergé par Google Firebase Hosting, un service de Google Cloud."],
+        },
+        {
+          heading: "Propriété intellectuelle",
+          paragraphs: [
+            "Les textes, visuels, logos et autres éléments du site sont protégés. Sauf mention contraire, toute reproduction ou réutilisation sans l’accord écrit préalable de l’éditeur est interdite.",
+          ],
+        },
+        {
+          heading: "Responsabilité",
+          paragraphs: [
+            "L’éditeur s’efforce de publier des informations exactes et à jour, sans pouvoir garantir l’absence d’erreur ou d’omission.",
+            "Les fonctionnalités signalées « Bientôt » ne sont pas encore disponibles : leur contenu et leur calendrier peuvent évoluer.",
+          ],
+        },
+        {
+          heading: "Données personnelles",
+          paragraphs: [
+            "La collecte et le traitement des données personnelles sont décrits dans la page {privacy}.",
+          ],
+        },
+        {
+          heading: "Contact",
+          paragraphs: ["Pour toute question sur le site ou sur ces mentions : {email}."],
+        },
+      ],
+    } satisfies LegalContent,
+    confidentialite: {
+      // À VALIDER : relecture juridique avant mise en ligne
+      // À VALIDER : purge des demandes de démo sans suite après 12 mois (procédure à mettre en place)
+      seoTitle: "Politique de confidentialité — Novaskul",
+      seoDescription:
+        "Données collectées par le formulaire de démo Novaskul, finalité, durée de conservation, vos droits et prestataires : aucun cookie sur ce site.",
+      title: "Politique de confidentialité",
+      intro:
+        "Cette page explique quelles données personnelles Novaskul collecte lorsque vous demandez une démo, pourquoi, combien de temps elles sont conservées et comment exercer vos droits. Elle s’inscrit dans le cadre de la réglementation camerounaise applicable en matière de protection des données personnelles.",
+      sections: [
+        {
+          heading: "Responsable du traitement",
+          paragraphs: [
+            "Le responsable du traitement est l’éditeur du site, dont l’identité figure dans les {mentions}.",
+            "Pour toute question sur vos données : {email}.",
+          ],
+        },
+        {
+          heading: "Données collectées",
+          paragraphs: [
+            "Novaskul ne collecte de données personnelles que par le formulaire de demande de démo. Lorsque vous l’envoyez, les informations suivantes sont enregistrées :",
+          ],
+          items: [
+            "votre nom complet et votre fonction (fondateur, directeur, censeur, économe ou autre)",
+            "le nom, la ville et le type de votre établissement (primaire, secondaire ou supérieur)",
+            "le nombre d’élèves, sous forme de tranche, et les espaces qui vous intéressent",
+            "votre numéro de téléphone",
+            "votre adresse e-mail et votre message, si vous choisissez de les renseigner",
+            "si vous venez du calculateur de tarifs, les paramètres de votre simulation (nombre d’élèves, espaces, période)",
+            "la langue du site et la page depuis laquelle vous avez envoyé la demande",
+            "la date de la demande et la trace de votre consentement",
+            "une empreinte chiffrée de votre adresse IP, utilisée contre les envois abusifs : votre adresse IP elle-même n’est jamais stockée en clair dans notre base de données",
+          ],
+        },
+        {
+          heading: "Pourquoi nous les utilisons",
+          paragraphs: [
+            "Ces données servent uniquement à traiter votre demande : vous recontacter (téléphone, message ou e-mail) pour vous présenter Novaskul et organiser la démonstration. L’empreinte de l’adresse IP sert uniquement à limiter les envois abusifs du formulaire.",
+            "Elles ne sont ni vendues ni cédées à des fins publicitaires.",
+          ],
+        },
+        {
+          heading: "Base légale",
+          paragraphs: [
+            "Le traitement repose sur votre consentement, que vous exprimez en cochant la case prévue avant l’envoi du formulaire. Vous pouvez retirer ce consentement à tout moment en écrivant à {email}.",
+          ],
+        },
+        {
+          heading: "Durée de conservation",
+          paragraphs: [
+            "Si votre demande ne donne lieu à aucune suite, vos données sont supprimées au bout de 12 mois.",
+            "Si vous devenez client, ces informations sont conservées avec le dossier de votre établissement pendant la durée de la relation commerciale (voir les {terms}).",
+          ],
+        },
+        {
+          heading: "Vos droits",
+          paragraphs: [
+            "Vous pouvez à tout moment demander l’accès à vos données, leur rectification ou leur effacement, et retirer votre consentement, en écrivant à {email}. Nous répondons dans les meilleurs délais.",
+            "Vous pouvez aussi adresser une réclamation à l’autorité compétente en matière de protection des données personnelles.",
+          ],
+        },
+        {
+          heading: "Prestataires",
+          paragraphs: [
+            "Pour faire fonctionner le site et traiter les demandes, Novaskul s’appuie sur les prestataires suivants, qui interviennent pour son compte et peuvent traiter des données hors du Cameroun :",
+          ],
+          items: [
+            "Google Cloud (Firebase) : hébergement du site, exécution du formulaire et stockage des demandes de démo",
+            "Resend : envoi de l’e-mail qui nous notifie votre demande",
+            "Cloudflare : mesure d’audience du site (Cloudflare Web Analytics), sans cookie",
+          ],
+        },
+        {
+          heading: "Messagerie WhatsApp",
+          paragraphs: [
+            "Si vous nous écrivez avec le bouton WhatsApp, votre message est géré par WhatsApp selon ses propres conditions, en dehors de ce site.",
+          ],
+        },
+        {
+          heading: "Cookies",
+          paragraphs: [
+            "Ce site n’utilise aucun cookie ; il n’affiche donc pas de bandeau de consentement. La mesure d’audience de Cloudflare fonctionne sans cookie.",
+          ],
+        },
+      ],
+    } satisfies LegalContent,
+    cgv: {
+      // À VALIDER : relecture juridique avant mise en ligne
+      // À VALIDER : TVA et régime fiscal applicable aux prix
+      seoTitle: "Conditions générales de vente — Novaskul",
+      seoDescription:
+        "Conditions générales de vente de Novaskul : abonnement par palier et par espace, durée d’un trimestre ou d’un an, renouvellement manuel, prix en FCFA.",
+      title: "Conditions générales de vente",
+      intro:
+        "Ces conditions décrivent comment un établissement souscrit à Novaskul et ce que comprend l’abonnement.",
+      sections: [
+        {
+          heading: "Objet",
+          paragraphs: [
+            "Les présentes conditions générales de vente (CGV) s’appliquent à tout abonnement à Novaskul, logiciel de gestion scolaire en ligne, souscrit par un établissement d’enseignement (le « Client ») auprès de l’éditeur du site, identifié dans les {mentions} (l’« Éditeur »).",
+          ],
+        },
+        {
+          heading: "Le service",
+          paragraphs: [
+            "Novaskul se compose d’un socle (inscriptions, classes et matières, comptes enseignants et affectations), toujours inclus, et de trois espaces qui s’activent séparément ou ensemble : Pédagogie, Finances et Pilotage.",
+            "Les fonctionnalités signalées « Bientôt » ne sont pas encore disponibles et ne font pas partie de l’abonnement tant qu’elles ne sont pas publiées.",
+          ],
+        },
+        {
+          heading: "Abonnement par palier et par espace",
+          paragraphs: [
+            "L’abonnement se souscrit par espace. Son prix dépend du palier correspondant au nombre d’élèves de l’établissement : la grille est publiée sur la page {pricing}.",
+            "Jusqu’à 50 élèves, Novaskul est gratuit, avec les trois espaces inclus. Au-delà du dernier palier de la grille, le prix est établi sur devis.",
+            "Une remise s’applique lorsque les trois espaces sont souscrits ensemble (pack), ainsi qu’en cas de paiement annuel. Les remises en vigueur sont indiquées sur la page {pricing}.",
+          ],
+        },
+        {
+          heading: "Durée et renouvellement",
+          paragraphs: [
+            "L’abonnement est souscrit pour un trimestre ou pour une année, au choix du Client.",
+            "Il n’est pas reconduit automatiquement : le renouvellement est manuel et relève du Client. Sans renouvellement, l’abonnement prend fin à l’issue de la période en cours.",
+          ],
+        },
+        {
+          heading: "Prix et paiement",
+          paragraphs: [
+            "Tous les prix sont indiqués en FCFA, hors frais de transaction éventuels.",
+            "Le prix applicable est celui de la grille en vigueur à la date de souscription ou, à défaut, celui du devis accepté par le Client. Le paiement s’effectue selon les modalités convenues lors de la souscription.",
+          ],
+        },
+        {
+          heading: "Souscription et mise en service",
+          paragraphs: [
+            "Après une démo, la souscription est confirmée par un écrit accepté par le Client (devis, e-mail ou message). L’Éditeur crée ensuite l’établissement du Client sur Novaskul et le configure avec lui : classes, matières, enseignants.",
+          ],
+        },
+        {
+          heading: "Données du Client",
+          paragraphs: [
+            "Le Client reste responsable des données qu’il enregistre dans Novaskul (élèves, parents, personnels, notes, paiements) et de l’exactitude de leur contenu. L’Éditeur les héberge et les traite pour le compte du Client, uniquement pour fournir le service.",
+            "Les données personnelles collectées sur ce site lors d’une demande de démo sont décrites dans la page {privacy}.",
+          ],
+        },
+        {
+          heading: "Responsabilité",
+          paragraphs: [
+            "L’Éditeur s’efforce d’assurer la disponibilité du service, sans pouvoir garantir l’absence d’interruption ou d’erreur. Le Client est responsable de l’usage de ses comptes et de la confidentialité de ses identifiants.",
+          ],
+        },
+        {
+          heading: "Droit applicable et litiges",
+          paragraphs: [
+            "Les présentes CGV sont régies par le droit camerounais. En cas de litige, les parties recherchent d’abord une solution amiable ; à défaut, les juridictions camerounaises compétentes sont saisies.",
+          ],
+        },
+        {
+          heading: "Contact",
+          paragraphs: ["Pour toute question sur ces conditions : {email}."],
+        },
+      ],
+    } satisfies LegalContent,
   },
   notFound: {
     title: "Page introuvable",

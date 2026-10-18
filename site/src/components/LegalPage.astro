@@ -1,0 +1,150 @@
+---
+import Base from "../layouts/Base.astro";
+import { site } from "../config/site";
+import { t } from "../i18n";
+import type { LegalContent } from "../i18n/fr";
+import { pathFor, type Locale } from "../i18n/routes";
+
+type LegalPageId = "mentions" | "confidentialite" | "cgv";
+
+interface Props {
+  locale: Locale;
+  page: LegalPageId;
+}
+
+const { locale, page } = Astro.props;
+const dict = t(locale);
+const legal = dict.legal;
+const content: LegalContent = legal[page];
+
+// Jetons `{…}` des textes juridiques, remplacés par des liens (le dictionnaire reste du texte brut).
+const links: Record<string, { href: string; label: string }> = {
+  email: { href: `mailto:${site.contactEmail}`, label: site.contactEmail },
+  privacy: { href: pathFor("confidentialite", locale), label: dict.footer.privacy },
+  mentions: { href: pathFor("mentions", locale), label: dict.footer.mentions },
+  terms: { href: pathFor("cgv", locale), label: dict.footer.terms },
+  pricing: { href: pathFor("tarifs", locale), label: dict.nav.tarifs },
+};
+
+type Segment =
+  | { kind: "text"; text: string }
+  | { kind: "link"; href: string; label: string }
+  | { kind: "todo"; text: string };
+
+/** Découpe un texte en morceaux : texte brut, lien (`{jeton}`) ou marqueur `[À COMPLÉTER : …]`. */
+function segments(text: string): Segment[] {
+  return text
+    .split(/(\{\w+\}|\[À COMPLÉTER[^\]]*\])/)
+    .filter((part) => part !== "")
+    .map((part): Segment => {
+      if (part.startsWith("{")) {
+        const link = links[part.slice(1, -1)];
+        if (!link) throw new Error(`Jeton inconnu ${part} dans la page légale « ${page} »`);
+        return { kind: "link", ...link };
+      }
+      if (part.startsWith("[À COMPLÉTER")) return { kind: "todo", text: part };
+      return { kind: "text", text: part };
+    });
+}
+
+const others = (["mentions", "confidentialite", "cgv"] as const)
+  .filter((id) => id !== page)
+  .map((id) => ({
+    href: pathFor(id, locale),
+    label: id === "mentions" ? dict.footer.mentions : id === "confidentialite" ? dict.footer.privacy : dict.footer.terms,
+  }));
+
+const linkClass = "font-medium text-jade-700 underline underline-offset-4 hover:text-jade-800";
+const todoClass = "whitespace-nowrap rounded bg-amber-100 px-1 text-amber-900";
+// Les marqueurs « À COMPLÉTER » sont volontairement en français, y compris sur les pages anglaises.
+const todoLang = locale === "fr" ? undefined : "fr";
+---
+
+<Base
+  locale={locale}
+  routeId={page}
+  title={content.seoTitle}
+  description={content.seoDescription}
+>
+  <article class="mx-auto max-w-prose px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
+    <header>
+      <h1
+        class="text-balance text-[2rem] font-semibold leading-[1.15] tracking-[-0.02em] text-neutral-900 sm:text-[2.5rem]"
+      >
+        {content.title}
+      </h1>
+      <p class="mt-3 text-body text-neutral-600">{legal.lastUpdatedLabel} {legal.lastUpdated}</p>
+      <p class="mt-6 text-pretty text-lg leading-relaxed text-neutral-700">{content.intro}</p>
+    </header>
+
+    <div class="mt-12 space-y-10">
+      {
+        content.sections.map((section, index) => (
+          <section aria-labelledby={`${page}-section-${index}`}>
+            <h2 id={`${page}-section-${index}`} class="text-title-lg text-neutral-900">
+              {section.heading}
+            </h2>
+            {section.paragraphs.map((paragraph) => (
+              <p class="mt-3 break-words text-base leading-relaxed text-neutral-700">
+                {segments(paragraph).map((part) =>
+                  part.kind === "link" ? (
+                    <a href={part.href} class={linkClass}>
+                      {part.label}
+                    </a>
+                  ) : part.kind === "todo" ? (
+                    <mark lang={todoLang} class={todoClass}>
+                      {part.text}
+                    </mark>
+                  ) : (
+                    part.text
+                  ),
+                )}
+              </p>
+            ))}
+            {section.items && (
+              <ul class="mt-3 list-disc space-y-2 pl-6 text-base leading-relaxed text-neutral-700 marker:text-jade-600">
+                {section.items.map((item) => (
+                  <li class="break-words pl-1">
+                    {segments(item).map((part) =>
+                      part.kind === "link" ? (
+                        <a href={part.href} class={linkClass}>
+                          {part.label}
+                        </a>
+                      ) : part.kind === "todo" ? (
+                        <mark lang={todoLang} class={todoClass}>
+                          {part.text}
+                        </mark>
+                      ) : (
+                        part.text
+                      ),
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))
+      }
+    </div>
+
+    <nav aria-labelledby="legal-related" class="mt-14 border-t border-neutral-200 pt-8">
+      <h2 id="legal-related" class="text-body font-semibold text-neutral-900">
+        {legal.relatedTitle}
+      </h2>
+      <ul class="mt-2 flex flex-col">
+        {
+          others.map((other) => (
+            <li>
+              <a
+                href={other.href}
+                class="inline-flex min-h-touch items-center text-body text-neutral-700 underline-offset-4 hover:text-neutral-900 hover:underline"
+              >
+                {other.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </article>
+</Base>
