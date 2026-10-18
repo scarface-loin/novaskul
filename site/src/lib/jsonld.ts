@@ -75,7 +75,7 @@ export function softwareApplicationJsonLd(locale: Locale): SoftwareApplicationJs
     return [
       {
         "@type": "Offer",
-        name: `${site.name} ${dict.home.pricing.tiers[tier.id].name}`,
+        name: `${site.name} ${dict.pricing.tiers[tier.id].name}`,
         price,
         priceCurrency: defaultPricing.currency,
         url: pricingUrl,

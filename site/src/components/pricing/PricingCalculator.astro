@@ -1,0 +1,360 @@
+---
+/**
+ * Calculateur de devis. Le formulaire est masqué (`hidden`) jusqu'à ce que le script l'active :
+ * sans JavaScript, la grille tarifaire reste la source de tous les prix et un message l'indique.
+ * Les textes viennent du dictionnaire, transmis au script par l'attribut `data-config`.
+ */
+import { defaultPricing, ESPACES } from "@nova-school/pricing";
+import { t } from "../../i18n";
+import { pathFor, type Locale } from "../../i18n/routes";
+import { fillTemplate, type CalculatorConfig } from "../../lib/calculator";
+import { buildCalculatorCopy } from "../../lib/calculatorCopy";
+import SectionHeading from "../home/SectionHeading.astro";
+import { espaceStyle } from "../home/espaceStyle";
+import Icon from "../icons/Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+const calc = dict.pricing.calculator;
+
+const config: CalculatorConfig = { locale, copy: buildCalculatorCopy(locale) };
+
+const annualPercent = String(Math.round(defaultPricing.annualDiscount * 100));
+const periods = [
+  { value: "trimestre", label: calc.periodTrimestre },
+  { value: "annee", label: fillTemplate(calc.periodAnnee, { annual: annualPercent }) },
+] as const;
+
+const espaces = ESPACES.map((id) => ({
+  id,
+  name: dict.espaces[id].name,
+  tagline: dict.espaces[id].tagline,
+  style: espaceStyle[id],
+}));
+
+/** Nombre d'élèves proposé au départ. */
+const INITIAL_STUDENTS = 120;
+---
+
+<section
+  id="calculateur"
+  aria-labelledby="calculator-title"
+  class="scroll-mt-20 bg-white py-20 sm:py-24 lg:py-28"
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <SectionHeading id="calculator-title" title={calc.title} lead={calc.lead} />
+
+    <noscript>
+      <p
+        class="mx-auto mt-10 max-w-3xl rounded-2xl border border-neutral-200 bg-neutral-50 p-6 text-body text-neutral-700"
+      >
+        {calc.noscript}
+      </p>
+    </noscript>
+
+    <div
+      data-calculator
+      data-config={JSON.stringify(config)}
+      hidden
+      class="mt-12 grid gap-6 lg:mt-16 lg:grid-cols-12 lg:gap-8"
+    >
+      <form
+        data-calc-form
+        novalidate
+        autocomplete="off"
+        class="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-7"
+      >
+        <div>
+          <label for="calc-students" class="text-body font-semibold text-neutral-900">
+            {calc.studentsLabel}
+          </label>
+          <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <input
+              id="calc-students"
+              data-calc-students
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              value={INITIAL_STUDENTS}
+              aria-describedby="calc-students-hint calc-tier-line"
+              class="block h-12 w-full rounded-lg border border-neutral-300 bg-white px-4 text-lg text-neutral-900 aria-[invalid=true]:border-danger-600 sm:w-44 sm:shrink-0"
+            />
+            <p id="calc-tier-line" data-calc-tier-line class="min-w-0 text-body text-neutral-700"></p>
+          </div>
+          <p
+            id="calc-students-hint"
+            data-calc-hint
+            aria-live="polite"
+            class="mt-2 min-h-6 text-body font-medium text-danger-700"
+          >
+          </p>
+        </div>
+
+        <fieldset class="mt-4">
+          <legend class="text-body font-semibold text-neutral-900">{calc.espacesLegend}</legend>
+          <div class="mt-3 space-y-2">
+            {
+              espaces.map((espace) => (
+                <label
+                  class="flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border border-neutral-300 bg-white p-3 transition-colors has-[:checked]:border-jade-600 has-[:checked]:bg-jade-25 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-jade-600"
+                >
+                  <input
+                    type="checkbox"
+                    name="espaces"
+                    value={espace.id}
+                    data-calc-espace={espace.id}
+                    checked={espace.id === "pedagogie"}
+                    aria-labelledby={`calc-espace-${espace.id}-name`}
+                    aria-describedby={`calc-espace-${espace.id}-tagline`}
+                    class="h-5 w-5 shrink-0 accent-jade-700"
+                  />
+                  <span
+                    aria-hidden="true"
+                    class:list={[
+                      "grid h-10 w-10 shrink-0 place-items-center rounded-lg ring-1",
+                      espace.style.tile,
+                    ]}
+                  >
+                    <Icon name={espace.style.icon} size={20} />
+                  </span>
+                  <span class="min-w-0">
+                    <span
+                      id={`calc-espace-${espace.id}-name`}
+                      class="block text-body font-semibold text-neutral-900"
+                    >
+                      {espace.name}
+                    </span>
+                    <span
+                      id={`calc-espace-${espace.id}-tagline`}
+                      class="block text-caption text-neutral-600"
+                    >
+                      {espace.tagline}
+                    </span>
+                  </span>
+                </label>
+              ))
+            }
+          </div>
+          <p
+            data-calc-espaces-message
+            aria-live="polite"
+            class="mt-2 min-h-6 text-body font-medium text-danger-700"
+          >
+          </p>
+        </fieldset>
+
+        <fieldset class="mt-2">
+          <legend class="text-body font-semibold text-neutral-900">{calc.periodLegend}</legend>
+          <div class="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+            {
+              periods.map((period) => (
+                <div class="relative">
+                  <input
+                    type="radio"
+                    name="period"
+                    id={`calc-period-${period.value}`}
+                    value={period.value}
+                    checked={period.value === "trimestre"}
+                    class="peer sr-only"
+                  />
+                  <label
+                    for={`calc-period-${period.value}`}
+                    class="flex min-h-touch cursor-pointer items-center justify-center rounded-lg px-3 py-2 text-center text-body font-medium text-neutral-800 transition-colors peer-checked:bg-jade-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-jade-600 peer-focus-visible:ring-offset-2"
+                  >
+                    {period.label}
+                  </label>
+                </div>
+              ))
+            }
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="lg:col-span-5">
+        <div
+          class="rounded-2xl border border-jade-200 bg-jade-25 p-6 sm:p-8 lg:sticky lg:top-24"
+        >
+          <h3 class="text-body font-semibold text-jade-700">{calc.resultTitle}</h3>
+
+          {/* Région vocale : tout ce qui change avec le devis est annoncé d'un bloc. */}
+          <div data-calc-result aria-live="polite" aria-atomic="true" class="mt-3">
+            <div data-calc-filled hidden>
+              <p data-calc-tier class="text-body font-medium text-neutral-700"></p>
+              <p class="mt-1 text-neutral-900">
+                <span
+                  data-calc-total
+                  class="whitespace-nowrap text-[1.875rem] font-semibold leading-tight tracking-tight tabular-nums sm:text-[2.25rem]"
+                ></span>{" "}
+                <span data-calc-suffix class="whitespace-nowrap text-body text-neutral-700"></span>
+              </p>
+              <p data-calc-note class="mt-2 text-body text-neutral-700"></p>
+              <p
+                data-calc-savings
+                class="mt-3 inline-flex rounded-full bg-jade-100 px-3 py-1.5 text-body font-semibold text-jade-900"
+              >
+              </p>
+              <p data-calc-fees class="mt-3 text-body text-neutral-600"></p>
+            </div>
+          </div>
+
+          <p data-calc-empty class="text-body text-neutral-700">{calc.emptyResult}</p>
+
+          <a
+            data-calc-demo
+            href={pathFor("demo", locale)}
+            hidden
+            class="btn-primary mt-6 w-full px-6 py-3 text-base shadow-sm"
+          >
+            {calc.demo}
+            <Icon name="arrow-right" size={18} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Les classes d'affichage (`grid`, `inline-flex`…) l'emportent sur l'attribut `hidden` du
+     navigateur : on le rétablit pour les éléments que le script affiche et masque. */
+  [hidden] {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { ESPACES, type EspaceId } from "@nova-school/pricing";
+  import {
+    demoUrlFromQuote,
+    describeQuote,
+    evaluateInput,
+    normalizePeriod,
+    type CalculatorConfig,
+  } from "../../lib/calculator";
+
+  /** Délai avant de recalculer pendant la frappe (évite d'annoncer chaque chiffre au lecteur d'écran). */
+  const TYPING_DELAY_MS = 250;
+
+  function init(root: HTMLElement) {
+    const config = JSON.parse(root.dataset.config ?? "null") as CalculatorConfig | null;
+    if (config === null) return;
+    const { locale, copy } = config;
+
+    const find = <T extends HTMLElement>(selector: string): T => {
+      const element = root.querySelector<T>(selector);
+      if (element === null) throw new Error(`Calculateur : « ${selector} » introuvable`);
+      return element;
+    };
+
+    const form = find<HTMLFormElement>("[data-calc-form]");
+    const students = find<HTMLInputElement>("[data-calc-students]");
+    const hint = find("[data-calc-hint]");
+    const tierLine = find("[data-calc-tier-line]");
+    const espacesMessage = find("[data-calc-espaces-message]");
+    const filled = find("[data-calc-filled]");
+    const empty = find("[data-calc-empty]");
+    const tierName = find("[data-calc-tier]");
+    const total = find("[data-calc-total]");
+    const suffix = find("[data-calc-suffix]");
+    const note = find("[data-calc-note]");
+    const savings = find("[data-calc-savings]");
+    const fees = find("[data-calc-fees]");
+    const demo = find<HTMLAnchorElement>("[data-calc-demo]");
+
+    const boxes = Object.fromEntries(
+      ESPACES.map((id) => [id, find<HTMLInputElement>(`[data-calc-espace="${id}"]`)]),
+    ) as Record<EspaceId, HTMLInputElement>;
+
+    const checkedEspaces = () => ESPACES.filter((id) => boxes[id].checked);
+    const selectedPeriod = () =>
+      normalizePeriod(form.querySelector<HTMLInputElement>('input[name="period"]:checked')?.value);
+
+    /** Une ligne optionnelle : vide, elle disparaît. */
+    const setLine = (element: HTMLElement, text: string) => {
+      element.textContent = text;
+      element.hidden = text === "";
+    };
+
+    let messageTimer: number | undefined;
+
+    const render = () => {
+      window.clearTimeout(messageTimer);
+      espacesMessage.textContent = "";
+      const espaces = checkedEspaces();
+      const period = selectedPeriod();
+      const result = evaluateInput(students.value, espaces, period);
+
+      const invalid = result.status === "invalid";
+      hint.textContent = invalid ? copy.studentsInvalid : "";
+      students.setAttribute("aria-invalid", String(invalid));
+
+      if (result.status !== "ok") {
+        tierLine.textContent = "";
+        filled.hidden = true;
+        empty.hidden = false;
+        demo.hidden = true;
+        return;
+      }
+
+      const view = describeQuote(result.quote, copy, locale);
+      tierLine.textContent = view.tierLine;
+      setLine(tierName, view.tierName);
+      total.textContent = view.total;
+      suffix.textContent = view.suffix;
+      setLine(note, view.note);
+      setLine(savings, view.savings);
+      setLine(fees, view.fees);
+      filled.hidden = false;
+      empty.hidden = true;
+
+      demo.href = demoUrlFromQuote(locale, { students: result.students, espaces, period });
+      demo.hidden = false;
+    };
+
+    // Au moins un espace : décocher le dernier est annulé, avec un message annoncé.
+    for (const id of ESPACES) {
+      boxes[id].addEventListener("change", () => {
+        if (checkedEspaces().length === 0) {
+          boxes[id].checked = true;
+          espacesMessage.textContent = "";
+          // Le vider avant de le remplir fait annoncer le message même à la deuxième tentative.
+          window.clearTimeout(messageTimer);
+          messageTimer = window.setTimeout(() => {
+            espacesMessage.textContent = copy.espacesMin;
+          }, 50);
+          return;
+        }
+        render();
+      });
+    }
+
+    let typing: number | undefined;
+    const renderNow = () => {
+      window.clearTimeout(typing);
+      render();
+    };
+    students.addEventListener("input", () => {
+      window.clearTimeout(typing);
+      typing = window.setTimeout(render, TYPING_DELAY_MS);
+    });
+    students.addEventListener("change", renderNow);
+    students.addEventListener("blur", renderNow);
+    for (const radio of form.querySelectorAll<HTMLInputElement>('input[name="period"]')) {
+      radio.addEventListener("change", renderNow);
+    }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      renderNow();
+    });
+
+    render();
+    root.hidden = false;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-calculator]")) init(root);
+</script>

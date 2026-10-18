@@ -260,21 +260,10 @@ export const fr = {
       lead: "Vous payez par espace et par trimestre, selon votre nombre d’élèves. Gratuit jusqu’à 50 élèves.",
       from: "dès",
       perTerm: "FCFA / trimestre",
-      free: "Gratuit",
       perEspace: "par espace",
-      tiers: {
-        decouverte: { name: "Découverte", note: "Les 3 espaces inclus" },
-        essentiel: { name: "Essentiel" },
-        etablissement: { name: "Établissement" },
-        grand: { name: "Grand établissement" },
-      },
-      upTo: "Jusqu’à {max} élèves",
-      range: "{min} à {max} élèves",
-      beyond: "Au-delà de {max} élèves\u00a0: sur devis",
-      discounts: "Pack des 3 espaces\u00a0: −{pack}\u00a0% · Paiement annuel\u00a0: −{annual}\u00a0%",
+      // Noms des paliers, « Gratuit », fourchettes d'effectif, remises et mention des frais :
+      // partagés avec la page tarifs, dans `pricing` (plus bas).
       note: "Prix par espace et par trimestre.",
-      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
-      mobileMoneyFees: "Hors frais de transaction Mobile Money.",
       cta: "Voir les tarifs détaillés",
     },
     security: {
@@ -341,6 +330,98 @@ export const fr = {
     finalCta: {
       title: "Prêt à simplifier la gestion de votre école\u202f?",
       text: "Demandez une démo\u00a0: nous vous présentons Novaskul et mettons votre établissement en place avec vous. Gratuit jusqu’à 50 élèves.",
+    },
+  },
+  // Page tarifs et calculateur (spec §5). Les montants, les paliers et les remises viennent de
+  // `@nova-school/pricing` (valeurs d'exemple) : aucun prix n'est écrit ici. Les noms de paliers
+  // et les libellés ci-dessous sont aussi lus par l'accueil (`PricingPreview`) et par le JSON-LD.
+  // L'application est en français pour l'instant : on ne prétend pas le contraire ici. Aucune
+  // mention de Mobile Money tant que `site.mobileMoneyLive` est faux. Typographie : espace
+  // insécable (\u00a0) avant « : » et « % », espace fine insécable (\u202f) avant « ? ».
+  pricing: {
+    seoTitle: "Tarifs : gratuit jusqu’à 50 élèves — Novaskul",
+    seoDescription:
+      "Les tarifs de Novaskul par espace et par trimestre, selon le nombre d’élèves de votre établissement. Gratuit jusqu’à 50 élèves\u00a0: calculez votre devis en ligne.",
+    hero: {
+      eyebrow: "Tarifs",
+      title: "Un prix qui suit la taille de votre établissement",
+      lead: "Vous payez chaque espace séparément, par trimestre ou pour l’année scolaire, selon votre nombre d’élèves. Gratuit jusqu’à 50 élèves, les trois espaces inclus.",
+    },
+    // Libellés partagés avec l'accueil et le JSON-LD.
+    tiers: {
+      decouverte: { name: "Découverte", note: "Les 3 espaces inclus" },
+      essentiel: { name: "Essentiel" },
+      etablissement: { name: "Établissement" },
+      grand: { name: "Grand établissement" },
+      sur_devis: { name: "Sur devis" },
+    },
+    free: "Gratuit",
+    upTo: "Jusqu’à {max} élèves",
+    range: "{min} à {max} élèves",
+    moreThan: "Plus de {max} élèves",
+    beyond: "Au-delà de {max} élèves\u00a0: sur devis",
+    discounts: "Pack des 3 espaces\u00a0: −{pack}\u00a0% · Paiement annuel\u00a0: −{annual}\u00a0%",
+    perTrimestre: "/ trimestre",
+    perAnnee: "/ année scolaire",
+    fees: {
+      neutral: "Hors frais de transaction éventuels.",
+      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
+      mobileMoney: "Hors frais de transaction Mobile Money.",
+    },
+    grid: {
+      title: "Les prix par palier",
+      lead: "Votre palier dépend du nombre d’élèves de votre établissement. Chaque espace se souscrit séparément.",
+      caption: "Prix par espace et par trimestre, en FCFA, selon le nombre d’élèves",
+      tierColumn: "Nombre d’élèves",
+      note: "Prix par espace et par trimestre, hors frais de transaction éventuels.",
+      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
+      noteMobileMoney: "Prix par espace et par trimestre, hors frais de transaction Mobile Money.",
+    },
+    calculator: {
+      title: "Calculez votre devis",
+      lead: "Indiquez votre nombre d’élèves et les espaces souhaités\u00a0: le prix s’affiche en direct.",
+      noscript:
+        "Le calculateur a besoin de JavaScript. La grille ci-dessus donne tous les prix\u00a0; vous pouvez aussi demander une démo, nous établissons votre devis avec vous.",
+      studentsLabel: "Nombre d’élèves",
+      studentsInvalid: "Indiquez un nombre d’élèves entre 1 et {max}",
+      tierLine: "Palier\u00a0: {name} · {range}",
+      espacesLegend: "Espaces souhaités",
+      espacesMin: "Choisissez au moins un espace",
+      periodLegend: "Période de paiement",
+      periodTrimestre: "Trimestre",
+      periodAnnee: "Année scolaire (−{annual}\u00a0%)",
+      resultTitle: "Votre estimation",
+      savings: "Vous économisez {amount}",
+      freeNote: "Jusqu’à {max} élèves, les 3 espaces inclus",
+      devisNote:
+        "Au-delà de {max} élèves, nous établissons un devis adapté à votre établissement.",
+      demo: "Demander une démo avec cette offre",
+      emptyResult: "Le prix s’affiche dès que le nombre d’élèves est valide.",
+    },
+    notes: {
+      title: "Bon à savoir",
+      items: [
+        {
+          q: "Comment fonctionne le paiement\u202f?",
+          a: "Vous payez chaque espace séparément, pour un trimestre ou pour l’année scolaire ({terms} trimestres), au choix. Le paiement à l’année scolaire donne droit à une remise, visible dans le calculateur.",
+        },
+        {
+          q: "Que se passe-t-il à la fin de la période\u202f?",
+          a: "Le renouvellement est manuel\u00a0: rien n’est reconduit automatiquement. À la fin du trimestre ou de l’année scolaire, vous décidez de renouveler votre abonnement.",
+        },
+        {
+          q: "Puis-je ajouter un espace plus tard\u202f?",
+          a: "Oui. Commencez par l’espace qui vous est le plus utile et ajoutez les autres plus tard\u00a0: ils partagent les mêmes élèves, classes et enseignants.",
+        },
+        {
+          q: "Et si mon établissement dépasse {max} élèves\u202f?",
+          a: "Au-delà de {max} élèves, le prix est établi sur devis. Demandez une démo\u00a0: nous étudions votre situation avec vous.",
+        },
+      ],
+    },
+    finalCta: {
+      title: "Besoin d’aide pour choisir vos espaces\u202f?",
+      text: "Demandez une démo\u00a0: nous vous aidons à choisir les espaces utiles à votre établissement et à mettre votre école en place. Gratuit jusqu’à 50 élèves.",
     },
   },
   // Pages espaces (spec §5). Mêmes règles que l'accueil : seules les fonctionnalités `disponible`

@@ -215,21 +215,10 @@ export const en: Dict = {
       lead: "You pay per space and per term, based on your number of students. Free for up to 50 students.",
       from: "from",
       perTerm: "FCFA / term",
-      free: "Free",
       perEspace: "per space",
-      tiers: {
-        decouverte: { name: "Discovery", note: "All 3 spaces included" },
-        essentiel: { name: "Essential" },
-        etablissement: { name: "School" },
-        grand: { name: "Large school" },
-      },
-      upTo: "Up to {max} students",
-      range: "{min} to {max} students",
-      beyond: "Over {max} students: custom quote",
-      discounts: "3-space bundle: −{pack}% · Annual payment: −{annual}%",
+      // Tier names, « Free », student ranges, discounts and the fees mention are shared with the
+      // pricing page, in `pricing` (below).
       note: "Prices per space and per term.",
-      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
-      mobileMoneyFees: "Mobile Money transaction fees not included.",
       cta: "See full pricing",
     },
     security: {
@@ -296,6 +285,96 @@ export const en: Dict = {
     finalCta: {
       title: "Ready to simplify how you run your school?",
       text: "Book a demo: we show you Novaskul and set up your school with you. Free for up to 50 students.",
+    },
+  },
+  // Pricing page and calculator (spec §5). Amounts, tiers and discounts come from
+  // `@nova-school/pricing` (example values): no price is written here. The tier names and labels
+  // below are also read by the home page (`PricingPreview`) and by the JSON-LD. The app is in
+  // French for now: this page does not claim otherwise. No Mobile Money mention until
+  // `site.mobileMoneyLive` is true.
+  pricing: {
+    seoTitle: "Pricing: free for up to 50 students — Novaskul",
+    seoDescription:
+      "Novaskul pricing per space and per term, based on your school’s number of students. Free for up to 50 students: work out your quote online.",
+    hero: {
+      eyebrow: "Pricing",
+      title: "Pricing that grows with your school",
+      lead: "You pay for each space separately, per term or for the school year, based on your number of students. Free for up to 50 students, all three spaces included.",
+    },
+    // Labels shared with the home page and the JSON-LD.
+    tiers: {
+      decouverte: { name: "Discovery", note: "All 3 spaces included" },
+      essentiel: { name: "Essential" },
+      etablissement: { name: "School" },
+      grand: { name: "Large school" },
+      sur_devis: { name: "Custom quote" },
+    },
+    free: "Free",
+    upTo: "Up to {max} students",
+    range: "{min} to {max} students",
+    moreThan: "Over {max} students",
+    beyond: "Over {max} students: custom quote",
+    discounts: "3-space bundle: −{pack}% · Annual payment: −{annual}%",
+    perTrimestre: "/ term",
+    perAnnee: "/ school year",
+    fees: {
+      neutral: "Excluding any transaction fees.",
+      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
+      mobileMoney: "Mobile Money transaction fees not included.",
+    },
+    grid: {
+      title: "Prices by tier",
+      lead: "Your tier depends on your school’s number of students. Each space is subscribed to separately.",
+      caption: "Price per space and per term, in FCFA, by number of students",
+      tierColumn: "Number of students",
+      note: "Prices per space and per term, excluding any transaction fees.",
+      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
+      noteMobileMoney: "Prices per space and per term, Mobile Money transaction fees not included.",
+    },
+    calculator: {
+      title: "Work out your quote",
+      lead: "Enter your number of students and the spaces you want: the price updates as you go.",
+      noscript:
+        "The calculator needs JavaScript. The table above lists every price; you can also book a demo and we will work out your quote with you.",
+      studentsLabel: "Number of students",
+      studentsInvalid: "Enter a number of students between 1 and {max}",
+      tierLine: "Tier: {name} · {range}",
+      espacesLegend: "Spaces you want",
+      espacesMin: "Choose at least one space",
+      periodLegend: "Payment period",
+      periodTrimestre: "Term",
+      periodAnnee: "School year (−{annual}%)",
+      resultTitle: "Your estimate",
+      savings: "You save {amount}",
+      freeNote: "Up to {max} students, all 3 spaces included",
+      devisNote: "Over {max} students, we put together a quote tailored to your school.",
+      demo: "Book a demo with this plan",
+      emptyResult: "The price appears as soon as the number of students is valid.",
+    },
+    notes: {
+      title: "Good to know",
+      items: [
+        {
+          q: "How does payment work?",
+          a: "You pay for each space separately, for one term or for the school year ({terms} terms), as you prefer. Paying for the school year earns a discount, shown in the calculator.",
+        },
+        {
+          q: "What happens at the end of the period?",
+          a: "Renewal is manual: nothing is renewed automatically. At the end of the term or the school year, you decide whether to renew your subscription.",
+        },
+        {
+          q: "Can I add a space later?",
+          a: "Yes. Start with the space that is most useful to you and add the others later: they share the same students, classes and teachers.",
+        },
+        {
+          q: "What if my school has more than {max} students?",
+          a: "Over {max} students, the price is set by custom quote. Book a demo: we will look at your situation with you.",
+        },
+      ],
+    },
+    finalCta: {
+      title: "Need help choosing your spaces?",
+      text: "Book a demo: we help you pick the spaces your school needs and set it up with you. Free for up to 50 students.",
     },
   },
   // Space pages (spec §5). Same rules as the home page: only the "available" features of the truth
