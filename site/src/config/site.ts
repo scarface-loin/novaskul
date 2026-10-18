@@ -18,6 +18,7 @@ export const site = {
   contactEmail: "contact@novaskul.com",
   appUrl: "https://nova-aura.web.app",
   testimonials: [] as Testimonial[],
+  mobileMoneyLive: false, // À VALIDER : passer à true quand le paiement Freemopay est en ligne
   /** Point d'entrée de `submitDemoRequest` : émulateur en dev, fonction déployée en production. */
   leadEndpoint: ((env.PUBLIC_LEAD_ENDPOINT as string | undefined) ||
     (env.DEV

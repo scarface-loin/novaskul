@@ -5,7 +5,7 @@ export const en: Dict = {
     siteName: "Novaskul",
     defaultTitle: "Novaskul — School management software for Cameroon",
     defaultDescription:
-      "Report cards, tuition and school insights in one app, in French and English. Free for up to 50 students.",
+      "Grades, report cards with bilingual official headers, school fees and insights in one app for your school. Free for up to 50 students.",
   },
   nav: {
     espaces: "Spaces",
@@ -51,8 +51,7 @@ export const en: Dict = {
         "Switch on only the spaces you need: Academics, Finance, Insights. Everything stays connected.",
       points: ["Primary and secondary", "On phone or computer", "Nothing to install"],
       mock: {
-        label:
-          "Preview of Novaskul: the home screen with the My school, Academics, Finance and Insights tiles",
+        label: "Illustration of the Novaskul spaces",
         heading: "Your spaces",
         school: { title: "My school", text: "Students, classes, teachers" },
         pedagogie: { title: "Academics", text: "Grades and report cards" },
@@ -62,10 +61,9 @@ export const en: Dict = {
     },
     trust: {
       label: "Built for you",
-      items: [
-        "MINESEC",
-        "MINEDUB",
-        "Bilingual FR/EN",
+      items: ["MINESEC", "MINEDUB", "Bilingual report-card headers"],
+      // Shown only when `site.mobileMoneyLive` is true (config/site.ts).
+      mobileMoney: [
         // À VALIDER : seulement quand le paiement Freemopay est en ligne
         "MTN MoMo",
         // À VALIDER : seulement quand le paiement Freemopay est en ligne
@@ -229,7 +227,9 @@ export const en: Dict = {
       range: "{min} to {max} students",
       beyond: "Over {max} students: custom quote",
       discounts: "3-space bundle: −{pack}% · Annual payment: −{annual}%",
-      note: "Prices per space and per term, excluding Mobile Money transaction fees.",
+      note: "Prices per space and per term.",
+      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
+      mobileMoneyFees: "Mobile Money transaction fees not included.",
       cta: "See full pricing",
     },
     security: {
@@ -238,7 +238,7 @@ export const en: Dict = {
       lead: "Novaskul enforces strict rules on who sees what, and every report card can be checked with a single scan.",
       roles: {
         title: "Role-based access",
-        text: "The administration sees the whole school; each teacher only accesses their own classes and subjects, never the cash desk or salaries.",
+        text: "Each teacher only sees the students and grades of their own classes; payments, accounting and salaries are reserved for the school’s management.",
       },
       verify: {
         title: "Verifiable report cards",
@@ -269,11 +269,15 @@ export const en: Dict = {
         },
         {
           q: "Are report cards bilingual?",
-          a: "Yes. Every PDF report card, primary or secondary, carries the official header in both French and English (Republic of Cameroon, supervising ministry), and the verification notice is written in both languages.",
+          a: "Partly: the official header and the verification notice are bilingual; the rest of the report card is in French for now. This applies to every PDF report card, primary or secondary.",
+        },
+        {
+          q: "Is the app available in English?",
+          a: "The app is in French for now; report cards have a bilingual official header.",
         },
         {
           q: "Is my data secure?",
-          a: "Data is hosted on Google Cloud in Europe. Each user only sees what their role allows: a teacher sees their own classes and subjects, never the cash desk or salaries. Every change goes through the server, which checks these permissions.",
+          a: "Data is hosted on Google Cloud in Europe. Each user only sees what their role allows: each teacher only sees the students and grades of their own classes; payments, accounting and salaries are reserved for the school’s management. Every change goes through the server, which checks these permissions.",
         },
         {
           q: "Does Novaskul work on a phone?",

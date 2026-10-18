@@ -1,5 +1,6 @@
 ---
 import { defaultPricing, startingPrice } from "@nova-school/pricing";
+import { site } from "../../config/site";
 import { t } from "../../i18n";
 import { pathFor, type Locale } from "../../i18n/routes";
 import Icon from "../icons/Icon.astro";
@@ -94,7 +95,10 @@ const discounts = fill(section.discounts, {
       <div class="space-y-1.5">
         <p class="text-body font-semibold text-neutral-900">{beyond}</p>
         <p class="text-body text-neutral-700">{discounts}</p>
-        <p class="text-body text-neutral-600">{section.note}</p>
+        <p class="text-body text-neutral-600">
+          {section.note}
+          {site.mobileMoneyLive && <>{" "}{section.mobileMoneyFees}</>}
+        </p>
       </div>
       <a href={pathFor("tarifs", locale)} class="btn-secondary shrink-0 self-start lg:self-auto">
         {section.cta}

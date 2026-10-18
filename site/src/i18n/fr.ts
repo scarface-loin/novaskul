@@ -8,7 +8,7 @@ export const fr = {
     siteName: "Novaskul",
     defaultTitle: "Novaskul — Logiciel de gestion scolaire au Cameroun",
     defaultDescription:
-      "Bulletins, scolarité et pilotage de votre établissement dans une seule application, en français et en anglais. Gratuit jusqu’à 50 élèves.",
+      "Notes, bulletins à en-tête officiel bilingue, scolarité et pilotage de votre établissement dans une seule application. Gratuit jusqu’à 50 élèves.",
   },
   nav: {
     espaces: "Espaces",
@@ -57,8 +57,7 @@ export const fr = {
         "Activez seulement les espaces dont vous avez besoin\u00a0: Pédagogie, Finances, Pilotage. Tout reste connecté.",
       points: ["Primaire et secondaire", "Sur téléphone ou ordinateur", "Rien à installer"],
       mock: {
-        label:
-          "Aperçu de Novaskul\u00a0: l’écran d’accueil avec les tuiles Mon école, Pédagogie, Finances et Pilotage",
+        label: "Illustration des espaces Novaskul",
         heading: "Vos espaces",
         school: { title: "Mon école", text: "Élèves, classes, enseignants" },
         pedagogie: { title: "Pédagogie", text: "Notes et bulletins" },
@@ -68,10 +67,9 @@ export const fr = {
     },
     trust: {
       label: "Pensé pour vous",
-      items: [
-        "MINESEC",
-        "MINEDUB",
-        "Bilingue FR/EN",
+      items: ["MINESEC", "MINEDUB", "Bulletins à en-tête bilingue"],
+      // Affichés seulement si `site.mobileMoneyLive` (config/site.ts).
+      mobileMoney: [
         // À VALIDER : seulement quand le paiement Freemopay est en ligne
         "MTN MoMo",
         // À VALIDER : seulement quand le paiement Freemopay est en ligne
@@ -235,7 +233,9 @@ export const fr = {
       range: "{min} à {max} élèves",
       beyond: "Au-delà de {max} élèves\u00a0: sur devis",
       discounts: "Pack des 3 espaces\u00a0: −{pack}\u00a0% · Paiement annuel\u00a0: −{annual}\u00a0%",
-      note: "Prix par espace et par trimestre, hors frais de transaction Mobile Money.",
+      note: "Prix par espace et par trimestre.",
+      // À VALIDER : seulement quand le paiement Freemopay est en ligne (affiché si `site.mobileMoneyLive`)
+      mobileMoneyFees: "Hors frais de transaction Mobile Money.",
       cta: "Voir les tarifs détaillés",
     },
     security: {
@@ -244,7 +244,7 @@ export const fr = {
       lead: "Novaskul applique des règles strictes sur qui voit quoi, et chaque bulletin se contrôle d’un simple scan.",
       roles: {
         title: "Accès par rôle",
-        text: "La direction voit tout l’établissement\u00a0; chaque enseignant n’accède qu’à ses classes et à ses matières, jamais à la caisse ni aux salaires.",
+        text: "Chaque enseignant ne voit que les élèves et les notes de ses classes\u00a0; encaissements, comptabilité et salaires sont réservés à la direction.",
       },
       verify: {
         title: "Bulletins vérifiables",
@@ -275,11 +275,15 @@ export const fr = {
         },
         {
           q: "Les bulletins sont-ils bilingues\u202f?",
-          a: "Oui. Chaque bulletin PDF, au primaire comme au secondaire, porte l’en-tête officiel en français et en anglais (République du Cameroun, ministère de tutelle), et la mention de vérification est rédigée dans les deux langues.",
+          a: "En partie\u00a0: l’en-tête officiel et la mention de vérification sont bilingues\u00a0; le reste du bulletin est en français pour l’instant. C’est le cas de chaque bulletin PDF, au primaire comme au secondaire.",
+        },
+        {
+          q: "L’application est-elle disponible en anglais\u202f?",
+          a: "L’application est en français pour l’instant\u00a0; les bulletins ont un en-tête officiel bilingue.",
         },
         {
           q: "Mes données sont-elles en sécurité\u202f?",
-          a: "Les données sont hébergées sur Google Cloud, en Europe. Chaque utilisateur n’accède qu’à ce que son rôle autorise\u00a0: un enseignant voit ses classes et ses matières, jamais la caisse ni les salaires. Toutes les modifications passent par le serveur, qui vérifie ces droits.",
+          a: "Les données sont hébergées sur Google Cloud, en Europe. Chaque utilisateur n’accède qu’à ce que son rôle autorise\u00a0: chaque enseignant ne voit que les élèves et les notes de ses classes\u00a0; encaissements, comptabilité et salaires sont réservés à la direction. Toutes les modifications passent par le serveur, qui vérifie ces droits.",
         },
         {
           q: "Novaskul fonctionne-t-il sur téléphone\u202f?",

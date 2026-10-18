@@ -1,7 +1,7 @@
 ---
+import { site } from "../../config/site";
 import { t } from "../../i18n";
 import type { Locale } from "../../i18n/routes";
-import Icon from "../icons/Icon.astro";
 
 interface Props {
   locale: Locale;
@@ -9,9 +9,11 @@ interface Props {
 
 const { locale } = Astro.props;
 const trust = t(locale).home.trust;
+// MTN MoMo et Orange Money n'apparaissent que lorsque le paiement Mobile Money est en ligne.
+const items = site.mobileMoneyLive ? [...trust.items, ...trust.mobileMoney] : trust.items;
 ---
 
-{/* Bandeau « Pensé pour vous » : ce que Novaskul prend en charge, pas des logos de clients. */}
+{/* Bandeau « Pensé pour vous » : simple liste séparée par « · », ni logos ni coches. */}
 <section aria-labelledby="trust-title" class="border-y border-neutral-200 bg-white">
   <div
     class="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-7 sm:px-6 lg:flex-row lg:justify-center lg:gap-10 lg:px-8"
@@ -22,13 +24,18 @@ const trust = t(locale).home.trust;
     >
       {trust.label}
     </h2>
+    {/* Une ligne par élément sur mobile ; séparateurs « · » dès que tout tient sur une ligne. */}
     <ul
-      class="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 text-base font-semibold tracking-tight text-neutral-800"
+      class="flex flex-col items-center gap-1 text-center text-base font-semibold tracking-tight text-neutral-800 md:flex-row md:flex-wrap md:justify-center md:gap-0"
     >
       {
-        trust.items.map((item) => (
-          <li class="inline-flex items-center gap-2">
-            <Icon name="check" size={16} class="text-jade-600" />
+        items.map((item, index) => (
+          <li>
+            {index > 0 && (
+              <span aria-hidden="true" class="hidden px-3 text-neutral-400 md:inline">
+                ·
+              </span>
+            )}
             {item}
           </li>
         ))
