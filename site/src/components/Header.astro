@@ -1,0 +1,198 @@
+---
+import { site } from "../config/site";
+import { t } from "../i18n";
+import { pathFor, type Locale } from "../i18n/routes";
+import LangSwitch from "./LangSwitch.astro";
+import Logo from "./Logo.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+const home = pathFor("home", locale);
+const links = [
+  { label: dict.nav.espaces, href: `${home}#espaces` },
+  { label: dict.nav.tarifs, href: pathFor("tarifs", locale) },
+  { label: dict.nav.faq, href: `${home}#faq` },
+];
+const demoHref = pathFor("demo", locale);
+---
+
+<header class="sticky top-0 z-40 border-b border-neutral-200 bg-white">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <a
+      href={home}
+      aria-label={dict.nav.homeLabel}
+      class="inline-flex min-h-touch items-center rounded-lg"
+    >
+      <Logo />
+    </a>
+
+    <nav aria-label={dict.nav.mainNav} class="hidden items-center gap-1 lg:flex">
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            class="inline-flex min-h-touch items-center rounded-lg px-3 text-body font-medium text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900"
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="hidden items-center gap-2 lg:flex">
+      <LangSwitch locale={locale} />
+      <a
+        href={site.appUrl}
+        class="inline-flex min-h-touch items-center rounded-lg px-3 text-body font-medium text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-900"
+      >
+        {dict.common.ctaLogin}
+      </a>
+      <a href={demoHref} class="btn-primary text-body">{dict.common.ctaDemo}</a>
+    </div>
+
+    <button
+      type="button"
+      class="inline-flex min-h-touch min-w-touch items-center justify-center rounded-lg text-neutral-900 transition-colors hover:bg-neutral-50 lg:hidden"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+      aria-label={dict.nav.openMenu}
+      data-menu-toggle
+      data-label-open={dict.nav.openMenu}
+      data-label-close={dict.nav.closeMenu}
+    >
+      <svg
+        data-icon-open
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 7h16M4 12h16M4 17h16"></path>
+      </svg>
+      <svg
+        data-icon-close
+        class="hidden"
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </div>
+
+  {/* Menu plein écran (mobile / tablette) : couvre la page sous la barre, qui reste visible. */}
+  <div
+    id="mobile-menu"
+    hidden
+    class="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-neutral-200 bg-white lg:hidden"
+  >
+    <div class="mx-auto flex min-h-full max-w-6xl flex-col px-4 pb-8 pt-4 sm:px-6">
+      <nav aria-label={dict.nav.mainNav}>
+        <ul class="flex flex-col">
+          {
+            links.map((link) => (
+              <li>
+                <a
+                  href={link.href}
+                  class="flex min-h-touch items-center border-b border-neutral-200 py-4 text-title font-semibold text-neutral-900"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <div class="mt-auto flex flex-col gap-3 pt-8">
+        <LangSwitch locale={locale} class="border border-neutral-300" />
+        <a href={site.appUrl} class="btn-secondary">{dict.common.ctaLogin}</a>
+        <a href={demoHref} class="btn-primary">{dict.common.ctaDemo}</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+  const menu = document.getElementById("mobile-menu");
+
+  if (toggle && menu) {
+    const iconOpen = toggle.querySelector("[data-icon-open]");
+    const iconClose = toggle.querySelector("[data-icon-close]");
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const FOCUSABLE = "a[href], button:not([disabled])";
+
+    const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute(
+        "aria-label",
+        (open ? toggle.dataset.labelClose : toggle.dataset.labelOpen) ?? "",
+      );
+      menu.hidden = !open;
+      iconOpen?.classList.toggle("hidden", open);
+      iconClose?.classList.toggle("hidden", !open);
+      // Bloque le défilement de la page derrière le menu (règle dans global.css).
+      document.documentElement.toggleAttribute("data-menu-open", open);
+    };
+
+    // Éléments atteignables au clavier tant que le menu est ouvert : bouton, puis liens du menu.
+    const trapStops = (): HTMLElement[] => [
+      toggle,
+      ...Array.from(menu.querySelectorAll<HTMLElement>(FOCUSABLE)),
+    ];
+
+    toggle.addEventListener("click", () => setOpen(!isOpen()));
+
+    // Un lien d'ancrage vers la page courante ne recharge pas la page : on referme le menu.
+    menu.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a")) setOpen(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (!isOpen()) return;
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggle.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const stops = trapStops();
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!stops.includes(active as HTMLElement)) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    // Le menu n'existe plus au format desktop : on le referme si la fenêtre s'élargit.
+    desktop.addEventListener("change", (event) => {
+      if (event.matches && isOpen()) setOpen(false);
+    });
+  }
+</script>

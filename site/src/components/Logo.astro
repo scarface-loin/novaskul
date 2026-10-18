@@ -1,0 +1,19 @@
+---
+import { BRAND_INK, logoIconSvg } from "@nova-school/ui/brand";
+
+interface Props {
+  /** Côté de l'icône en pixels. */
+  size?: number;
+  class?: string;
+}
+
+const { size = 36, class: className = "" } = Astro.props;
+---
+
+<span class:list={["inline-flex items-center gap-2", className]}>
+  {/* Icône décorative (aria-hidden) : le nom accessible vient du lien parent ou du texte. */}
+  <Fragment set:html={logoIconSvg({ size })} />
+  <span class="text-[1.375rem] font-medium leading-none tracking-[-0.5px]"
+    ><span style={`color:${BRAND_INK}`}>nova</span><span class="text-jade-600">skul</span></span
+  >
+</span>

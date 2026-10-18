@@ -1,0 +1,27 @@
+---
+import Base from "../../layouts/Base.astro";
+import { t } from "../../i18n";
+import { pathFor, type Locale } from "../../i18n/routes";
+
+// Placeholder page: the full home page replaces this file in task 9.
+const locale: Locale = "en";
+const dict = t(locale);
+---
+
+<Base
+  locale={locale}
+  routeId="home"
+  title={dict.meta.defaultTitle}
+  description={dict.meta.defaultDescription}
+>
+  <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+    <h1 class="max-w-3xl text-4xl font-bold tracking-tight text-neutral-900 sm:text-5xl">
+      {dict.home.hero.title}
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg text-neutral-600">{dict.home.hero.subtitle}</p>
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      <a href={pathFor("demo", locale)} class="btn-primary">{dict.common.ctaDemo}</a>
+      <a href={pathFor("tarifs", locale)} class="btn-secondary">{dict.common.ctaPricing}</a>
+    </div>
+  </section>
+</Base>

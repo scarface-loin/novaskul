@@ -1,0 +1,96 @@
+---
+import { site } from "../config/site";
+import { t } from "../i18n";
+import { pathFor, type Locale } from "../i18n/routes";
+import { whatsappUrl } from "../lib/whatsapp";
+import LangSwitch from "./LangSwitch.astro";
+import Logo from "./Logo.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+const home = pathFor("home", locale);
+const year = new Date().getFullYear();
+
+const productLinks = [
+  { label: dict.nav.espaces, href: `${home}#espaces` },
+  { label: dict.nav.tarifs, href: pathFor("tarifs", locale) },
+  { label: dict.nav.faq, href: `${home}#faq` },
+  { label: dict.common.ctaDemo, href: pathFor("demo", locale) },
+];
+const legalLinks = [
+  { label: dict.footer.mentions, href: pathFor("mentions", locale) },
+  { label: dict.footer.privacy, href: pathFor("confidentialite", locale) },
+  { label: dict.footer.terms, href: pathFor("cgv", locale) },
+];
+const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessage);
+const copyright = `© ${year} ${site.name}. ${dict.footer.rights}`;
+const linkClass =
+  "inline-flex min-h-touch items-center text-body text-neutral-700 underline-offset-4 hover:text-neutral-900 hover:underline";
+const headingClass = "text-body font-semibold text-neutral-900";
+---
+
+{/* pb-24 sous lg : le bouton WhatsApp flottant ne doit jamais masquer la fin de la page. */}
+<footer class="border-t border-neutral-200 bg-neutral-50 pb-24 lg:pb-0">
+  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+    <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="flex flex-col items-start gap-4">
+        <a href={home} aria-label={dict.nav.homeLabel} class="inline-flex rounded-lg">
+          <Logo />
+        </a>
+        <p class="max-w-xs text-body text-neutral-600">{dict.footer.tagline}</p>
+      </div>
+
+      <nav aria-labelledby="footer-product">
+        <h2 id="footer-product" class={headingClass}>{dict.footer.product}</h2>
+        <ul class="mt-2 flex flex-col">
+          {
+            productLinks.map((link) => (
+              <li>
+                <a href={link.href} class={linkClass}>
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <nav aria-labelledby="footer-legal">
+        <h2 id="footer-legal" class={headingClass}>{dict.footer.legal}</h2>
+        <ul class="mt-2 flex flex-col">
+          {
+            legalLinks.map((link) => (
+              <li>
+                <a href={link.href} class={linkClass}>
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div>
+        <h2 class={headingClass}>{dict.footer.contact}</h2>
+        <ul class="mt-2 flex flex-col">
+          <li>
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class={linkClass}>
+              {dict.whatsapp.label}
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${site.contactEmail}`} class={linkClass}>{site.contactEmail}</a>
+          </li>
+        </ul>
+        <p class={`${headingClass} mt-6`}>{dict.footer.language}</p>
+        <LangSwitch locale={locale} class="-ml-3 mt-1" />
+      </div>
+    </div>
+
+    <p class="mt-10 border-t border-neutral-200 pt-6 text-caption text-neutral-600">{copyright}</p>
+  </div>
+</footer>

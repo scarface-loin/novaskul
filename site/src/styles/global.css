@@ -1,0 +1,44 @@
+@import "@fontsource-variable/inter";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-white text-neutral-900 antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.jade.600");
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-lg bg-jade-700 px-5 font-medium text-white transition-colors hover:bg-jade-800;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-touch items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-5 font-medium text-neutral-900 transition-colors hover:bg-neutral-50;
+  }
+}
+
+/* Menu mobile ouvert : la page derrière ne défile pas. */
+html[data-menu-open] {
+  overflow: hidden;
+}

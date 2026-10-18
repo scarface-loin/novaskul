@@ -5,13 +5,16 @@
   "workspaces": [
     "packages/*",
     "admin-school",
-    "super-admin"
+    "super-admin",
+    "site"
   ],
   "scripts": {
     "dev:admin-school": "npm run dev --workspace admin-school",
     "dev:super-admin": "npm run dev --workspace super-admin",
+    "dev:site": "npm run dev --workspace site",
     "build:admin-school": "npm run build --workspace admin-school",
     "build:super-admin": "npm run build --workspace super-admin",
+    "build:site": "npm run build --workspace site",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
