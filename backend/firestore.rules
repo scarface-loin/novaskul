@@ -123,5 +123,17 @@ service cloud.firestore {
         allow read, write: if false;
       }
     }
+
+    // Demandes de démo reçues du site vitrine Novaskul (créées par submitDemoRequest,
+    // modifiées par updateLead) : lisibles par le super-admin uniquement.
+    match /leads/{leadId} {
+      allow read: if isSuperadmin();
+      allow write: if false;
+    }
+
+    // Compteurs de limite de débit de submitDemoRequest : strictement internes au serveur.
+    match /rateLimits/{key} {
+      allow read, write: if false;
+    }
   }
 }
