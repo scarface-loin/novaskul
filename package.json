@@ -13,6 +13,7 @@
     "build:admin-school": "npm run build --workspace admin-school",
     "build:super-admin": "npm run build --workspace super-admin",
     "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }
