@@ -6,6 +6,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Schools } from "./pages/Schools";
 import { NewSchool } from "./pages/NewSchool";
 import { SchoolDetail } from "./pages/SchoolDetail";
+import { Prospects } from "./pages/Prospects";
 import { Profile } from "./pages/Profile";
 
 export function App() {
@@ -24,6 +25,7 @@ export function App() {
         <Route path="/etablissements" element={<Schools />} />
         <Route path="/etablissements/nouveau" element={<NewSchool />} />
         <Route path="/etablissements/:schoolId" element={<SchoolDetail />} />
+        <Route path="/prospects" element={<Prospects />} />
         <Route path="/profil" element={<Profile />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,5 +1,6 @@
 import { httpsCallable } from "firebase/functions";
 import { functions } from "./firebase";
+import type { LeadStatus } from "./leads";
 
 /**
  * Wrappers typés du module Superadmin (section 5 de FRONTEND-INTEGRATION-GUIDE.md). `schoolId`
@@ -81,3 +82,14 @@ export const setSchoolLogo = (input: { schoolId: string; storagePath: string }) 
     functions,
     "setSchoolLogo"
   )(input);
+
+export interface UpdateLeadInput {
+  leadId: string;
+  status?: LeadStatus;
+  note?: string;
+  convertedSchoolId?: string;
+}
+
+/** Met à jour un prospect (`/leads/{leadId}`) : statut, note interne ou établissement créé. */
+export const updateLead = (input: UpdateLeadInput) =>
+  httpsCallable<UpdateLeadInput, { ok: true }>(functions, "updateLead")(input);

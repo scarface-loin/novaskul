@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Card, CheckIcon, Field, classifyCallableError } from "@nova-school/ui";
-import { createSchool, type CreateSchoolInput, type CreateSchoolResult, type SchoolType } from "../lib/callables";
+import {
+  createSchool,
+  updateLead,
+  type CreateSchoolInput,
+  type CreateSchoolResult,
+  type SchoolType,
+} from "../lib/callables";
 
 const emptyForm: CreateSchoolInput = {
   name: "",
@@ -24,9 +30,18 @@ const emptyForm: CreateSchoolInput = {
   },
 };
 
+/** État de navigation posé par la page Prospects (« Créer l'établissement »). */
+interface NewSchoolLocationState {
+  prefill?: Partial<CreateSchoolInput>;
+  leadId?: string;
+}
+
 export function NewSchool() {
   const navigate = useNavigate();
-  const [form, setForm] = useState<CreateSchoolInput>(emptyForm);
+  const locationState = useLocation().state as NewSchoolLocationState | null;
+  const leadId = locationState?.leadId;
+  const [form, setForm] = useState<CreateSchoolInput>(() => ({ ...emptyForm, ...locationState?.prefill }));
+  const [leadWarning, setLeadWarning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CreateSchoolResult | null>(null);
@@ -47,6 +62,15 @@ export function NewSchool() {
       const payload: CreateSchoolInput = { ...form };
       if (!payload.adminPassword) delete payload.adminPassword;
       const { data } = await createSchool(payload);
+      // L'établissement est créé : un échec ici ne doit jamais le remettre en cause.
+      if (leadId) {
+        try {
+          await updateLead({ leadId, status: "converti", convertedSchoolId: data.schoolId });
+        } catch (err) {
+          console.warn("Prospect non marqué comme converti", err);
+          setLeadWarning(true);
+        }
+      }
       setResult(data);
     } catch (err) {
       setError(classifyCallableError(err).message);
@@ -72,6 +96,11 @@ export function NewSchool() {
             </p>
             <p className="mt-1 select-all font-mono text-title text-neutral-900">{result.temporaryPassword}</p>
           </div>
+        )}
+        {leadWarning && (
+          <p className="mt-4 text-caption font-medium text-warning-700">
+            Le prospect n'a pas pu être marqué comme converti.
+          </p>
         )}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Button variant="secondary" onClick={() => navigate("/etablissements")}>
