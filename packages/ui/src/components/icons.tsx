@@ -172,3 +172,12 @@ export const TrashIcon = (p: IconProps) =>
 export const XIcon = (p: IconProps) => base(<path d="M18 6 6 18M6 6l12 12" />, p);
 
 export const ChevronRightIcon = (p: IconProps) => base(<path d="m9 6 6 6-6 6" />, p);
+
+export const InboxIcon = (p: IconProps) =>
+  base(
+    <>
+      <path d="M3 13h5l1.5 3h5L16 13h5" />
+      <path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z" />
+    </>,
+    p
+  );

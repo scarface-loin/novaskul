@@ -12,6 +12,8 @@ export interface NavItem {
   icon: React.ReactNode;
   /** Élément secondaire regroupé dans le menu "Plus" sur mobile (section 4). */
   overflow?: boolean;
+  /** Compteur de nouveautés : pastille affichée dans Sidebar et Drawer quand > 0. */
+  badge?: number;
 }
 
 /**

@@ -31,6 +31,12 @@ export function Sidebar({ items, header, footer }: SidebarProps) {
               >
                 <span className="h-5 w-5 shrink-0">{item.icon}</span>
                 {item.label}
+                {typeof item.badge === "number" && item.badge > 0 && (
+                  <span className="ml-auto rounded-full bg-brand-600 px-2 text-caption text-white">
+                    {item.badge > 99 ? "99+" : item.badge}
+                    <span className="sr-only"> nouveaux</span>
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}

@@ -46,6 +46,25 @@ module.exports = {
           800: "#3730a3",
           900: "#312e81",
         },
+        // Gamme de marque Novaskul (spec vitrine §3) : utilisée par le site vitrine ; les apps
+        // gardent `brand` (indigo). Valeurs identiques à `src/brand/colors.ts`.
+        jade: {
+          25: "#F6FEF9",
+          50: "#ECFDF3",
+          100: "#D1FADF",
+          200: "#A6F4C5",
+          300: "#6CE9A6",
+          400: "#32D583",
+          500: "#12B76A",
+          600: "#039855",
+          700: "#027A48",
+          800: "#05603A",
+          900: "#054F31",
+        },
+        // Étoile du logo Novaskul : purement décorative, jamais porteuse d'information.
+        star: {
+          DEFAULT: "#F5B700",
+        },
         // Couleurs sémantiques — réservées strictement au statut (succès/alerte/erreur/info),
         // jamais utilisées par pur effet décoratif (section 12/13).
         success: {
