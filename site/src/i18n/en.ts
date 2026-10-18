@@ -347,7 +347,7 @@ export const en: Dict = {
         },
         {
           title: "Validated grade corrections",
-          text: "A confirmed grade can only be changed through a correction request, which the school administration approves or rejects.",
+          text: "A teacher can request a correction to a validated grade; the school’s administration approves or rejects it.",
           status: "disponible",
         },
         {
@@ -518,7 +518,7 @@ export const en: Dict = {
     } satisfies LegalContent,
     confidentialite: {
       // À VALIDER : relecture juridique avant mise en ligne
-      // À VALIDER : purge des demandes de démo sans suite après 12 mois (procédure à mettre en place)
+      // À VALIDER : suppression automatique des demandes de démo 12 mois après l’envoi (TTL Firestore sur leads.expiresAt) et de leur copie e-mail (à purger dans la boîte de réception)
       seoTitle: "Privacy policy — Novaskul",
       seoDescription:
         "Data collected by the Novaskul demo form, purpose, retention, your rights and service providers: this site uses no cookies.",
@@ -566,7 +566,8 @@ export const en: Dict = {
         {
           heading: "Retention",
           paragraphs: [
-            "If your request leads to no follow-up, your data is deleted after 12 months.",
+            "Your request is automatically deleted 12 months after it is sent, unless it leads to a subscription.",
+            "To process it, a copy of your request is sent by email to the Novaskul team; this copy is deleted within the same period.",
             "If you become a customer, this information is kept with your school’s file for the duration of the business relationship (see the {terms}).",
           ],
         },

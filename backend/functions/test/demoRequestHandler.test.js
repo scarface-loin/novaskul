@@ -1,7 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { handleDemoRequest, corsHeaders, isAllowedOrigin } = require('../src/lib/demoRequestHandler');
+const {
+  handleDemoRequest,
+  corsHeaders,
+  isAllowedOrigin,
+  LEAD_RETENTION_MS,
+} = require('../src/lib/demoRequestHandler');
 const { validateLead } = require('../src/lib/leadValidation');
 
 // Horodatage fixe (ms) : le résultat des tests ne dépend pas de l'horloge.
@@ -232,7 +237,10 @@ test('cas nominal → 201 ; demande enregistrée puis e-mail envoyé et tracé',
     convertedSchoolId: null,
     notifiedAt: null,
     notifyError: null,
+    // Conservation de 12 mois : la demande expire (TTL Firestore) un an après son envoi.
+    expiresAt: new Date(NOW + LEAD_RETENTION_MS),
   });
+  assert.equal(LEAD_RETENTION_MS, 365 * 24 * 60 * 60 * 1000);
   // L'IP en clair n'est jamais stockée.
   assert.ok(!JSON.stringify(data).includes(IP));
   // L'honeypot et l'horodatage de rendu ne sont pas conservés.

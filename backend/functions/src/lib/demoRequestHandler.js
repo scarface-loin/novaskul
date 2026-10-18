@@ -6,6 +6,9 @@ const { isSpam, validateLead } = require('./leadValidation');
 
 const MAX_BODY_BYTES = 10 * 1024;
 const MAX_NOTIFY_ERROR_LENGTH = 500;
+// Durée de conservation d'une demande de démo (politique de confidentialité du site : 12 mois).
+// Le champ `expiresAt` est couvert par une politique TTL Firestore (cf. firestore.indexes.json).
+const LEAD_RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -71,6 +74,8 @@ async function handleDemoRequest(req, deps) {
       convertedSchoolId: null,
       notifiedAt: null,
       notifyError: null,
+      // `Date` : le SDK Admin la convertit en Timestamp Firestore, type requis par la politique TTL.
+      expiresAt: new Date(nowMs + LEAD_RETENTION_MS),
     });
   } catch (err) {
     deps.log('error', 'submitDemoRequest: échec de la création de la demande', {
@@ -105,4 +110,4 @@ async function handleDemoRequest(req, deps) {
   return reply(201, { ok: true });
 }
 
-module.exports = { MAX_BODY_BYTES, isAllowedOrigin, corsHeaders, handleDemoRequest };
+module.exports = { MAX_BODY_BYTES, LEAD_RETENTION_MS, isAllowedOrigin, corsHeaders, handleDemoRequest };

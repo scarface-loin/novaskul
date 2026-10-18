@@ -20,6 +20,9 @@ exports.updateLead = onCall({ region: REGION }, async (request) => {
 
   const changes = { updatedAt: FieldValue.serverTimestamp() };
   if (status !== undefined) changes.status = status;
+  // Un prospect converti devient client : sa demande n'expire plus (la suppression automatique
+  // à 12 mois ne vise que les demandes sans suite).
+  if (status === 'converti') changes.expiresAt = FieldValue.delete();
   if (convertedSchoolId !== undefined) changes.convertedSchoolId = convertedSchoolId;
   // serverTimestamp() est interdit dans arrayUnion : l'horodatage de la note est Timestamp.now().
   if (note !== undefined) {

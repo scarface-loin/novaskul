@@ -392,7 +392,7 @@ export const fr = {
         },
         {
           title: "Corrections de notes validées",
-          text: "Une note validée ne se modifie que par une demande de correction, approuvée ou refusée par l’administration de l’école.",
+          text: "Une note validée peut être corrigée sur demande : l’enseignant la signale, l’administration de l’école approuve ou refuse.",
           status: "disponible",
         },
         {
@@ -564,7 +564,7 @@ export const fr = {
     } satisfies LegalContent,
     confidentialite: {
       // À VALIDER : relecture juridique avant mise en ligne
-      // À VALIDER : purge des demandes de démo sans suite après 12 mois (procédure à mettre en place)
+      // À VALIDER : suppression automatique des demandes de démo 12 mois après l’envoi (TTL Firestore sur leads.expiresAt) et de leur copie e-mail (à purger dans la boîte de réception)
       seoTitle: "Politique de confidentialité — Novaskul",
       seoDescription:
         "Données collectées par le formulaire de démo Novaskul, finalité, durée de conservation, vos droits et prestataires : aucun cookie sur ce site.",
@@ -612,7 +612,8 @@ export const fr = {
         {
           heading: "Durée de conservation",
           paragraphs: [
-            "Si votre demande ne donne lieu à aucune suite, vos données sont supprimées au bout de 12 mois.",
+            "Votre demande est supprimée automatiquement 12 mois après son envoi, sauf si elle aboutit à un abonnement.",
+            "Pour la traiter, une copie de votre demande est envoyée par e-mail à l’équipe Novaskul ; cette copie est supprimée dans le même délai.",
             "Si vous devenez client, ces informations sont conservées avec le dossier de votre établissement pendant la durée de la relation commerciale (voir les {terms}).",
           ],
         },
