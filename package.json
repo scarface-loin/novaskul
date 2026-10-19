@@ -12,11 +12,12 @@
     "dev:admin-school": "npm run dev --workspace admin-school",
     "dev:super-admin": "npm run dev --workspace super-admin",
     "dev:site": "npm run dev --workspace site",
-    "build:admin-school": "npm run build --workspace admin-school",
-    "build:super-admin": "npm run build --workspace super-admin",
+    "build:admin-school": "npm run build --workspace admin-school && node scripts/copy-app-to-hosting.mjs admin-school",
+    "build:super-admin": "npm run build --workspace super-admin && node scripts/copy-app-to-hosting.mjs super-admin",
     "build:site": "npm run build --workspace site && node site/scripts/copy-to-hosting.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build:all": "npm run build:site && npm run build:admin-school && npm run build:super-admin"
   }
 }

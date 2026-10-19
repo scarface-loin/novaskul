@@ -129,9 +129,23 @@ node bootstrapSuperadmin.js --email=admin@nova-aura.app --password=UnMotDePasseS
 
 ## Déploiement
 
+Depuis la racine du dépôt, construire les trois sites Hosting (chacun est copié dans
+`backend/hosting/<cible>`, le dossier que Firebase publie) :
+
 ```bash
-firebase deploy --only firestore:rules,storage:rules,functions
+npm ci
+npm run build:all   # site vitrine, application école, super-admin
 ```
+
+Puis depuis `backend/` :
+
+```bash
+firebase deploy --only firestore:rules,firestore:indexes,storage:rules,functions
+firebase deploy --only hosting            # les trois cibles : site, admin-school, super-admin
+```
+
+Pour vérifier avant de remplacer la version en ligne, publier d'abord sur une adresse de
+prévisualisation temporaire (7 jours) : `firebase hosting:channel:deploy apercu --expires 7d`.
 
 ## Site vitrine et demandes de démo
 
