@@ -2,6 +2,7 @@
 import { t } from "../../i18n";
 import { pathFor, type Locale } from "../../i18n/routes";
 import Icon from "../icons/Icon.astro";
+import EspacesMock from "./EspacesMock.astro";
 import { espaceStyle } from "./espaceStyle";
 import SectionHeading from "./SectionHeading.astro";
 
@@ -21,10 +22,11 @@ const cards = (["pedagogie", "finances", "pilotage"] as const).map((id) => ({
 const socle = section.socle;
 ---
 
+{/* `overflow-hidden` : le halo de la maquette déborde du conteneur sans créer de défilement horizontal. */}
 <section
   id="espaces"
   aria-labelledby="espaces-title"
-  class="bg-white py-20 sm:py-24 lg:py-28"
+  class="overflow-hidden bg-white py-20 sm:py-24 lg:py-28"
 >
   <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
     <SectionHeading
@@ -34,7 +36,10 @@ const socle = section.socle;
       lead={section.lead}
     />
 
-    <div class="mt-12 grid gap-5 lg:mt-16 lg:grid-cols-3 lg:gap-6">
+    {/* Les quatre espaces réunis sur un même écran : l'idée « tout reste connecté » en image. */}
+    <EspacesMock locale={locale} class="mt-12 lg:mt-16" />
+
+    <div class="mt-14 grid gap-5 sm:mt-16 lg:mt-20 lg:grid-cols-3 lg:gap-6">
       {
         cards.map((card) => (
           <article class="group flex flex-col rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm transition hover:border-neutral-300 hover:shadow-md sm:p-8">

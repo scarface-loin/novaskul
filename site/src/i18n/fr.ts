@@ -95,13 +95,13 @@ export const fr = {
       subtitle:
         "Activez seulement les espaces dont vous avez besoin\u00a0: Pédagogie, Finances, Pilotage. Tout reste connecté.",
       points: ["Primaire et secondaire", "Sur téléphone ou ordinateur", "Rien à installer"],
-      mock: {
-        label: "Illustration des espaces Novaskul",
-        heading: "Vos espaces",
-        school: { title: "Mon école", text: "Élèves, classes, enseignants" },
-        pedagogie: { title: "Pédagogie", text: "Notes et bulletins" },
-        finances: { title: "Finances", text: "Scolarité et caisse" },
-        pilotage: { title: "Pilotage", text: "Effectifs et résultats" },
+      // Illustration du scanner IA (colonne droite du héros), décorative : une seule étiquette.
+      scanner: {
+        label:
+          "Illustration : une fiche de notes papier scannée, les notes reconnues automatiquement",
+        sheet: "Fiche de notes",
+        recognized: "Notes reconnues",
+        toCheck: "À vérifier",
       },
     },
     trust: {
@@ -159,6 +159,15 @@ export const fr = {
       eyebrow: "Les espaces",
       title: "Prenez seulement ce qu’il vous faut, tout reste connecté",
       lead: "Chaque espace s’active séparément et partage les mêmes élèves, classes et enseignants. Commencez par un seul, ajoutez les autres quand vous voulez.",
+      // Maquette en CSS de l'écran d'accueil des espaces (entre l'intro et les cartes).
+      mock: {
+        label: "Illustration des espaces Novaskul",
+        heading: "Vos espaces",
+        school: { title: "Mon école", text: "Élèves, classes, enseignants" },
+        pedagogie: { title: "Pédagogie", text: "Notes et bulletins" },
+        finances: { title: "Finances", text: "Scolarité et caisse" },
+        pilotage: { title: "Pilotage", text: "Effectifs et résultats" },
+      },
       socle: {
         badge: "Inclus partout",
         title: "Le socle",
@@ -211,9 +220,6 @@ export const fr = {
       scanner: {
         title: "Scanner IA des fiches de notes",
         text: "L’enseignant photographie la fiche papier remplie. L’IA lit chaque note, l’associe au bon élève et signale ce qui reste à vérifier avant validation.",
-        sheet: "Fiche de notes",
-        recognized: "Notes reconnues",
-        toCheck: "À vérifier",
       },
       bulletins: {
         title: "Bulletins avec QR anti\u2011fraude", // trait d’union insécable

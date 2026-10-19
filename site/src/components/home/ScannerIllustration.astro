@@ -1,0 +1,185 @@
+---
+/**
+ * Illustration du scanner IA des fiches de notes : une fiche papier photographiée, balayée par
+ * une ligne de lecture, puis le panneau des notes reconnues. Décorative : une seule étiquette
+ * (`role="img"`), le contenu interne est masqué aux lecteurs d'écran.
+ *
+ * Toutes les cotes internes sont en `em` et la taille de police suit la largeur du conteneur
+ * (`cqw`) : l'illustration garde ses proportions, du téléphone à la colonne du héros.
+ */
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import Icon from "../icons/Icon.astro";
+import { qrPatternPath } from "./qrPattern";
+
+interface Props {
+  locale: Locale;
+  class?: string;
+}
+
+const { locale, class: className } = Astro.props;
+const scanner = t(locale).home.hero.scanner;
+const qrPath = qrPatternPath();
+
+// Lignes de la fiche illustrée : largeur du nom (en %) et note sur 20.
+const sheetRows = [
+  { width: 70, grade: "14" },
+  { width: 52, grade: "12" },
+  { width: 78, grade: "16" },
+  { width: 60, grade: "9" },
+  { width: 66, grade: "15" },
+];
+// Les trois premières notes apparaissent dans le panneau juste après le passage de la ligne de
+// lecture sur leur rang (1er balayage : 0,4 s → 2,8 s), « À vérifier » à la fin du balayage.
+const recognizedDelays = [0.85, 1.35, 1.85];
+const toCheckDelay = 2.8;
+---
+
+<div role="img" aria-label={scanner.label} class:list={["scanner relative", className]}>
+  <div aria-hidden="true" class="scanner-glow pointer-events-none absolute -inset-[10%]"></div>
+
+  <div
+    aria-hidden="true"
+    class="scanner-stage relative aspect-[6/5] overflow-hidden rounded-[1.75rem] border border-neutral-200 bg-neutral-50 shadow-sm"
+  >
+    {/* La fiche papier photographiée, légèrement de biais. */}
+    <div
+      class="absolute left-[7%] top-[6%] w-[62%] -rotate-2 rounded-[0.75em] border border-neutral-200 bg-white p-[1em] shadow-md"
+    >
+      <div class="flex items-start justify-between gap-[0.75em]">
+        <div>
+          <p class="text-[0.75em] font-semibold leading-[1.34] text-neutral-900">{scanner.sheet}</p>
+          <span class="mt-[0.375em] block h-[0.25em] w-[3.5em] rounded-full bg-neutral-200"></span>
+        </div>
+        <svg
+          viewBox="0 0 21 21"
+          shape-rendering="crispEdges"
+          focusable="false"
+          class="h-[1.375em] w-[1.375em] shrink-0 text-neutral-800"
+        >
+          <path d={qrPath} fill="currentColor"></path>
+        </svg>
+      </div>
+      <ul class="mt-[0.75em] space-y-[0.5em]">
+        {
+          sheetRows.map((row) => (
+            <li class="flex items-center justify-between gap-[0.75em] border-b border-dashed border-neutral-200 pb-[0.375em]">
+              <span class="h-[0.375em] rounded-full bg-neutral-200" style={`width:${row.width}%`} />
+              <span class="text-[0.8125em] font-semibold italic leading-[1.5] text-neutral-700">
+                {row.grade}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <span class="scan-line absolute inset-x-[0.5em] top-[3.125em] rounded-full bg-jade-500"></span>
+    </div>
+
+    {/* Le panneau des notes reconnues, qui chevauche le coin de la fiche. */}
+    <div
+      class="absolute bottom-[6%] right-[4.5%] w-[47%] rounded-[0.75em] border border-neutral-200 bg-white p-[0.75em] shadow-lg"
+    >
+      <p
+        class="flex items-center gap-[0.5em] text-[0.75em] font-semibold leading-[1.34] text-jade-700"
+      >
+        <Icon name="check" size={14} class="h-[1.17em] w-[1.17em] shrink-0" />
+        {scanner.recognized}
+      </p>
+      <ul class="mt-[0.625em] space-y-[0.375em]">
+        {
+          sheetRows.slice(0, 3).map((row, index) => (
+            <li
+              class="scanner-reveal flex items-center justify-between gap-[0.5em]"
+              style={`--reveal-delay:${recognizedDelays[index]}s`}
+            >
+              <span class="h-[0.25em] rounded-full bg-neutral-200" style={`width:${row.width - 10}%`} />
+              <span class="rounded-full bg-jade-50 px-[0.5em] text-[0.75em] font-semibold leading-[1.34] text-jade-800 ring-1 ring-jade-100">
+                {row.grade}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <p
+        class="scanner-reveal mt-[0.833em] flex items-center gap-[0.5em] text-[0.75em] font-semibold leading-[1.34] text-amber-700"
+        style={`--reveal-delay:${toCheckDelay}s`}
+      >
+        <span class="h-[0.5em] w-[0.5em] shrink-0 rounded-full bg-amber-500"></span>
+        {scanner.toCheck}
+      </p>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* La taille de police (donc toutes les cotes en em) suit la largeur de l'illustration. */
+  .scanner {
+    container-type: inline-size;
+  }
+  .scanner-stage {
+    font-size: 15px;
+  }
+  @media (min-width: 1024px) {
+    .scanner-stage {
+      font-size: 22px;
+    }
+  }
+  @supports (width: 1cqw) {
+    .scanner-stage {
+      font-size: clamp(12px, 4.75cqw, 25px);
+    }
+  }
+
+  /* Halo jade très doux derrière l'illustration (dégradé, sans filtre de flou). */
+  .scanner-glow {
+    background: radial-gradient(closest-side, rgb(209 250 223 / 0.75), rgb(209 250 223 / 0));
+  }
+
+  /*
+   * Ligne de lecture : deux balayages de haut en bas de la fiche, puis elle disparaît
+   * (pas de boucle infinie, WCAG 2.2.2). Sous reduced-motion, elle reste immobile en haut.
+   */
+  .scan-line {
+    height: max(2px, 0.125em);
+    box-shadow: 0 0 0.75em 0.125em rgb(18 183 106 / 0.35);
+    animation: scan 2.4s cubic-bezier(0.4, 0, 0.6, 1) 0.4s 2 both;
+  }
+
+  @keyframes scan {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    12%,
+    88% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(10.25em);
+      opacity: 0;
+    }
+  }
+
+  /* Les notes reconnues apparaissent en fondu au fil du premier balayage. */
+  .scanner-reveal {
+    animation: reveal 0.45s ease-out var(--reveal-delay, 0s) both;
+  }
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(0.25em);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scan-line,
+    .scanner-reveal {
+      animation: none;
+    }
+  }
+</style>

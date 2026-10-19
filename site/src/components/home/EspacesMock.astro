@@ -1,0 +1,242 @@
+---
+/**
+ * Maquette en CSS de l'écran d'accueil des espaces (Mon école, Pédagogie, Finances, Pilotage) :
+ * une image pour les lecteurs d'écran. Les tuiles apparaissent l'une après l'autre quand la
+ * maquette entre à l'écran.
+ */
+import { logoIconSvg } from "@nova-school/ui/brand";
+import { t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import Icon from "../icons/Icon.astro";
+import { espaceStyle } from "./espaceStyle";
+
+interface Props {
+  locale: Locale;
+  class?: string;
+}
+
+const { locale, class: className } = Astro.props;
+const mock = t(locale).home.espaces.mock;
+
+const tiles = [
+  { key: "school", style: espaceStyle.socle, ...mock.school },
+  { key: "pedagogie", style: espaceStyle.pedagogie, ...mock.pedagogie },
+  { key: "finances", style: espaceStyle.finances, ...mock.finances },
+  { key: "pilotage", style: espaceStyle.pilotage, ...mock.pilotage },
+] as const;
+// Hauteurs (en %) des barres de la mini-statistique de la tuile Pilotage.
+const bars = [45, 70, 55, 85, 65];
+---
+
+<div data-espaces-mock class:list={["relative isolate mx-auto max-w-5xl", className]}>
+  <div
+    aria-hidden="true"
+    class="absolute -inset-x-4 -bottom-6 top-10 -z-10 rounded-[2.5rem] bg-jade-100/60 blur-3xl sm:-inset-x-10"
+  >
+  </div>
+  <div
+    role="img"
+    aria-label={mock.label}
+    class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-lg"
+  >
+    <div class="flex items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
+      <span class="h-2.5 w-2.5 rounded-full bg-neutral-300"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-neutral-300"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-neutral-300"></span>
+      <span
+        class="ml-3 flex h-6 w-full max-w-xs items-center gap-1.5 rounded-md bg-white px-2.5 ring-1 ring-neutral-200"
+      >
+        <Icon name="lock" size={12} class="text-neutral-400" />
+        <span class="h-1.5 w-24 rounded-full bg-neutral-200"></span>
+      </span>
+    </div>
+
+    <div class="flex">
+      <div class="hidden w-44 shrink-0 border-r border-neutral-100 p-4 md:block">
+        <Fragment set:html={logoIconSvg({ size: 28 })} />
+        <div class="mt-6 space-y-1.5">
+          <div class="flex items-center gap-2 rounded-md bg-jade-50 px-2 py-2">
+            <span class="h-2 w-2 rounded-sm bg-jade-500"></span>
+            <span class="h-1.5 w-20 rounded-full bg-jade-200"></span>
+          </div>
+          {
+            [16, 20, 14, 18].map((width) => (
+              <div class="flex items-center gap-2 px-2 py-2">
+                <span class="h-2 w-2 rounded-sm bg-neutral-200" />
+                <span class="h-1.5 rounded-full bg-neutral-200" style={`width:${width * 4}px`} />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="min-w-0 flex-1 p-4 sm:p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-body font-semibold text-neutral-900">{mock.heading}</p>
+            <span class="mt-1.5 block h-1.5 w-28 rounded-full bg-neutral-200"></span>
+          </div>
+          <span class="h-8 w-8 rounded-full bg-gradient-to-br from-jade-200 to-jade-400"></span>
+        </div>
+
+        <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {
+            tiles.map((tile) => (
+              <div class="mock-tile flex flex-col rounded-xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+                <span
+                  class:list={[
+                    "grid h-8 w-8 place-items-center rounded-lg ring-1",
+                    tile.style.tile,
+                  ]}
+                >
+                  <Icon name={tile.style.icon} size={18} />
+                </span>
+                <p class="mt-3 text-[0.8125rem] font-semibold leading-tight text-neutral-900">
+                  {tile.title}
+                </p>
+                <p class="mt-0.5 text-caption text-neutral-500">{tile.text}</p>
+                <div class="mt-auto pt-4">
+                  {tile.key === "school" && (
+                    <div class="flex items-center">
+                      <span class="h-6 w-6 rounded-full bg-jade-200 ring-2 ring-white" />
+                      <span class="-ml-1.5 h-6 w-6 rounded-full bg-cyan-200 ring-2 ring-white" />
+                      <span class="-ml-1.5 h-6 w-6 rounded-full bg-amber-200 ring-2 ring-white" />
+                      <span class="-ml-1.5 grid h-6 w-6 place-items-center rounded-full bg-neutral-100 text-neutral-500 ring-2 ring-white">
+                        <Icon name="plus" size={12} />
+                      </span>
+                    </div>
+                  )}
+                  {tile.key === "pedagogie" && (
+                    <div class="flex items-end justify-between gap-2 rounded-md border border-neutral-100 bg-neutral-50 p-2">
+                      <div class="w-full space-y-1">
+                        <span class="block h-1 w-full rounded-full bg-neutral-200" />
+                        <span class="block h-1 w-4/5 rounded-full bg-neutral-200" />
+                        <span class="block h-1 w-3/5 rounded-full bg-neutral-200" />
+                      </div>
+                      <span class="grid h-5 w-5 shrink-0 grid-cols-3 gap-px rounded-sm bg-white p-0.5 ring-1 ring-neutral-200">
+                        <span class="bg-neutral-800" />
+                        <span class="bg-neutral-200" />
+                        <span class="bg-neutral-800" />
+                        <span class="bg-neutral-200" />
+                        <span class="bg-neutral-800" />
+                        <span class="bg-neutral-200" />
+                        <span class="bg-neutral-800" />
+                        <span class="bg-neutral-800" />
+                        <span class="bg-neutral-200" />
+                      </span>
+                    </div>
+                  )}
+                  {tile.key === "finances" && (
+                    <div>
+                      <div class="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
+                        <div class="h-full w-[72%] rounded-full bg-cyan-600" />
+                      </div>
+                      <div class="mt-2 flex justify-between">
+                        <span class="h-1 w-10 rounded-full bg-neutral-200" />
+                        <span class="h-1 w-6 rounded-full bg-neutral-200" />
+                      </div>
+                    </div>
+                  )}
+                  {tile.key === "pilotage" && (
+                    <div class="flex h-12 items-end gap-1.5 border-b border-neutral-200">
+                      {bars.map((height, index) => (
+                        <span
+                          class:list={[
+                            "w-2.5 rounded-t-[3px]",
+                            index === 3 ? "bg-amber-400" : "bg-amber-200",
+                          ]}
+                          style={`height:${height}%`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+
+        <div class="mock-tile mock-panel mt-3 hidden rounded-xl border border-neutral-200 p-4 sm:block">
+          {
+            [72, 58, 64].map((width) => (
+              <div class="flex items-center gap-3 border-b border-neutral-100 py-2.5 last:border-0">
+                <span class="h-6 w-6 shrink-0 rounded-full bg-neutral-100" />
+                <span class="h-1.5 rounded-full bg-neutral-200" style={`width:${width}%`} />
+                <span class="ml-auto h-5 w-14 shrink-0 rounded-full bg-jade-50 ring-1 ring-jade-100" />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // La maquette est sous la ligne de flottaison : son animation d'apparition se joue quand elle
+  // entre à l'écran. Sans JS, sans IntersectionObserver ou sous reduced-motion, les tuiles
+  // restent simplement visibles.
+  const mocks = document.querySelectorAll<HTMLElement>("[data-espaces-mock]");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (mocks.length > 0 && "IntersectionObserver" in window && !reduceMotion) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          (entry.target as HTMLElement).dataset.reveal = "run";
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    for (const mock of mocks) {
+      mock.dataset.reveal = "pending";
+      observer.observe(mock);
+    }
+  }
+</script>
+
+<style>
+  /* Les tuiles apparaissent l'une après l'autre, en fondu, une fois la maquette à l'écran. */
+  [data-reveal="pending"] .mock-tile {
+    opacity: 0;
+  }
+  [data-reveal="run"] .mock-tile {
+    animation: tile-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  [data-reveal="run"] .mock-tile:nth-child(1) {
+    animation-delay: 0.2s;
+  }
+  [data-reveal="run"] .mock-tile:nth-child(2) {
+    animation-delay: 0.5s;
+  }
+  [data-reveal="run"] .mock-tile:nth-child(3) {
+    animation-delay: 0.8s;
+  }
+  [data-reveal="run"] .mock-tile:nth-child(4) {
+    animation-delay: 1.1s;
+  }
+  /* Le panneau sous les tuiles arrive en dernier. */
+  [data-reveal="run"] .mock-tile.mock-panel {
+    animation-delay: 1.4s;
+  }
+
+  @keyframes tile-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal] .mock-tile {
+      opacity: 1;
+      animation: none;
+    }
+  }
+</style>

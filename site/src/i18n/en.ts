@@ -50,13 +50,12 @@ export const en: Dict = {
       subtitle:
         "Switch on only the spaces you need: Academics, Finance, Insights. Everything stays connected.",
       points: ["Primary and secondary", "On phone or computer", "Nothing to install"],
-      mock: {
-        label: "Illustration of the Novaskul spaces",
-        heading: "Your spaces",
-        school: { title: "My school", text: "Students, classes, teachers" },
-        pedagogie: { title: "Academics", text: "Grades and report cards" },
-        finances: { title: "Finance", text: "Fees and cash desk" },
-        pilotage: { title: "Insights", text: "Headcount and results" },
+      scanner: {
+        label:
+          "Illustration: a paper grade sheet being scanned, with the grades recognised automatically",
+        sheet: "Grade sheet",
+        recognized: "Grades recognised",
+        toCheck: "To check",
       },
     },
     trust: {
@@ -114,6 +113,14 @@ export const en: Dict = {
       eyebrow: "Spaces",
       title: "Take only what you need. Everything stays connected.",
       lead: "Each space switches on separately and shares the same students, classes and teachers. Start with one and add the others whenever you like.",
+      mock: {
+        label: "Illustration of the Novaskul spaces",
+        heading: "Your spaces",
+        school: { title: "My school", text: "Students, classes, teachers" },
+        pedagogie: { title: "Academics", text: "Grades and report cards" },
+        finances: { title: "Finance", text: "Fees and cash desk" },
+        pilotage: { title: "Insights", text: "Headcount and results" },
+      },
       socle: {
         badge: "Included everywhere",
         title: "The core",
@@ -166,9 +173,6 @@ export const en: Dict = {
       scanner: {
         title: "AI grade-sheet scanner",
         text: "Teachers photograph the completed paper sheet. AI reads every grade, matches it to the right student and flags anything to check before it is confirmed.",
-        sheet: "Grade sheet",
-        recognized: "Grades recognised",
-        toCheck: "To check",
       },
       bulletins: {
         title: "Report cards with anti\u2011fraud QR codes", // non-breaking hyphen
