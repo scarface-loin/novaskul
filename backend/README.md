@@ -100,6 +100,15 @@ node bootstrapSuperadmin.js --email=admin@nova-aura.app --password=UnMotDePasseS
 firebase deploy --only firestore:rules,storage:rules,functions
 ```
 
+## Site vitrine et demandes de démo
+
+`firebase.json` déclare une troisième cible Hosting, `site` (site Hosting `novaskul`, dossier
+`hosting/site`, rempli par `npm run build:site` depuis la racine du dépôt), et les fonctions
+`submitDemoRequest` (formulaire public de démo) et `updateLead` (page « Prospects » du super-admin) servent
+le site vitrine. Secrets (`RESEND_API_KEY`, `LEAD_HASH_SALT`), paramètres (`NOTIFY_EMAIL`, `NOTIFY_FROM`,
+`SITE_ORIGINS`, `SUPERADMIN_URL`), politiques TTL de `leads` et `rateLimits`, branchement des domaines et
+vérification de la limite de débit : voir [`../site/README.md`](../site/README.md).
+
 ## Modèle et SDK Gemini
 
 `services/visionAI.js` utilise le SDK **`@google/genai`** (`ai.models.generateContent(...)`) et

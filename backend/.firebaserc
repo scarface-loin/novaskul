@@ -5,6 +5,9 @@
   "targets": {
     "nova-aura": {
       "hosting": {
+        "site": [
+          "novaskul"
+        ],
         "admin-school": [
           "nova-aura"
         ],

@@ -11,7 +11,7 @@
 // et ne serait jamais limité.
 // À CONFIRMER une fois sur la fonction déployée (envoyer une requête avec un en-tête
 // `X-Forwarded-For` falsifié et vérifier que l'empreinte stockée ne change pas) : la
-// procédure sera consignée dans le README (Tâche 13).
+// procédure est consignée dans site/README.md (section 5).
 //
 // Repli : sans en-tête exploitable, `req.ip` ; à défaut, 'unknown'.
 function clientIp(req) {

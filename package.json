@@ -14,7 +14,7 @@
     "dev:site": "npm run dev --workspace site",
     "build:admin-school": "npm run build --workspace admin-school",
     "build:super-admin": "npm run build --workspace super-admin",
-    "build:site": "npm run build --workspace site",
+    "build:site": "npm run build --workspace site && node site/scripts/copy-to-hosting.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
