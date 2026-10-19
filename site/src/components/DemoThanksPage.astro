@@ -1,0 +1,62 @@
+---
+/** Page de remerciement (spec §7.6), sans index : elle ne sert qu'à compter la conversion. */
+import Base from "../layouts/Base.astro";
+import { site } from "../config/site";
+import { t } from "../i18n";
+import { pathFor, type Locale } from "../i18n/routes";
+import { whatsappUrl } from "../lib/whatsapp";
+import Icon from "./icons/Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+const thanks = dict.form.thanks;
+const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessage);
+---
+
+<Base
+  locale={locale}
+  routeId="demoMerci"
+  title={thanks.seoTitle}
+  description={thanks.seoDescription}
+  noindex
+  whatsappFab={false}
+>
+  <section
+    aria-labelledby="thanks-title"
+    class="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6 sm:py-28"
+  >
+    <span
+      aria-hidden="true"
+      class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-jade-100 text-jade-800"
+    >
+      <Icon name="check" size={28} />
+    </span>
+    <h1
+      id="thanks-title"
+      class="mt-6 text-balance text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.02em] text-neutral-900 sm:text-[2.25rem]"
+    >
+      {thanks.title}
+    </h1>
+    <p class="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-neutral-600">
+      {thanks.text}
+    </p>
+    <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+      <a
+        href={whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-primary h-12 px-6 text-base shadow-sm"
+      >
+        <Icon name="message" size={18} />
+        {dict.whatsapp.label}<span class="sr-only">&nbsp;{dict.form.fields.newTab}</span>
+      </a>
+      <a href={pathFor("home", locale)} class="btn-secondary h-12 px-6 text-base">
+        {thanks.backHome}
+      </a>
+    </div>
+  </section>
+</Base>

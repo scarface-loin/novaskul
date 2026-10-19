@@ -813,6 +813,105 @@ export const fr = {
       ],
     } satisfies LegalContent,
   },
+  // Formulaire de démo et pages « demo » / « merci » (spec §7). `errors` donne le message de chaque
+  // code d'erreur ({min} et {max} reçoivent les limites du champ) ; `fieldErrors` les surcharge pour
+  // un champ précis. L'application est en français pour l'instant : on ne prétend pas le contraire
+  // ici. Typographie : espace insécable ( ) avant « : », espace fine insécable ( ) avant « ? ».
+  form: {
+    seoTitle: "Demander une démo — Novaskul",
+    seoDescription:
+      "Demandez une démo de Novaskul : présentez-nous votre établissement, nous vous rappelons sous 24 h ouvrées. Gratuit jusqu’à 50 élèves.",
+    page: {
+      eyebrow: "Démo",
+      title: "Demandez votre démo",
+      lead: "Parlez-nous de votre établissement : nous vous rappelons pour vous présenter Novaskul et choisir avec vous les espaces utiles.",
+      asideTitle: "Vous préférez nous écrire ?",
+      asideText: "Écrivez-nous directement sur WhatsApp pour poser vos questions sur Novaskul.",
+      points: [
+        "Nous vous rappelons sous 24 h ouvrées",
+        "Gratuit jusqu’à 50 élèves, les 3 espaces inclus",
+        "Vos informations servent uniquement à traiter votre demande",
+      ],
+    },
+    ariaLabel: "Formulaire de demande de démo",
+    intro: "Tous les champs sont obligatoires, sauf ceux marqués « facultatif ».",
+    optional: "facultatif",
+    noscript:
+      "Le formulaire a besoin de JavaScript. Écrivez-nous sur WhatsApp ou par e-mail à {email}.",
+    fields: {
+      fullName: "Nom complet",
+      role: "Fonction",
+      rolePlaceholder: "Choisir une fonction",
+      schoolName: "Nom de l’établissement",
+      city: "Ville",
+      schoolType: "Type d’établissement",
+      schoolTypePlaceholder: "Choisir un type",
+      studentRange: "Nombre d’élèves",
+      studentRangePlaceholder: "Choisir une tranche",
+      interests: "Espaces qui vous intéressent",
+      phone: "Téléphone",
+      phoneHint: "Ex. 6 99 12 34 56 ou +237 6 99 12 34 56",
+      email: "E-mail",
+      message: "Message",
+      consent: "J’accepte d’être recontacté",
+      consentHint: "Vos informations servent uniquement à traiter votre demande.",
+      privacyLink: "Politique de confidentialité",
+      newTab: "(s’ouvre dans un nouvel onglet)",
+      honeypot: "Laissez ce champ vide",
+    },
+    roles: {
+      fondateur: "Fondateur",
+      directeur: "Directeur",
+      censeur: "Censeur",
+      econome: "Économe",
+      autre: "Autre",
+    },
+    schoolTypes: {
+      primaire: "Primaire",
+      secondaire: "Secondaire",
+      superieur: "Supérieur",
+    },
+    studentRanges: {
+      "0-50": "Jusqu’à 50 élèves",
+      "51-300": "51 à 300 élèves",
+      "301-800": "301 à 800 élèves",
+      "801-2000": "801 à 2 000 élèves",
+      "2000+": "Plus de 2 000 élèves",
+    },
+    errors: {
+      required: "Ce champ est obligatoire.",
+      too_short: "Saisissez au moins {min} caractères.",
+      too_long: "Saisissez {max} caractères au maximum.",
+      invalid: "Cette valeur n’est pas valide.",
+    },
+    fieldErrors: {
+      role: { required: "Choisissez une fonction." },
+      schoolType: { required: "Choisissez un type d’établissement." },
+      studentRange: { required: "Choisissez une tranche d’élèves." },
+      phone: {
+        invalid: "Numéro de téléphone invalide.",
+      },
+      email: { invalid: "Adresse e-mail invalide. Exemple : nom@exemple.com." },
+      consent: { required: "Cochez cette case pour que nous puissions vous recontacter." },
+    },
+    submit: "Envoyer ma demande",
+    sending: "Envoi en cours…",
+    status: {
+      rateLimited: "Trop de demandes envoyées. Réessayez plus tard ou écrivez-nous sur WhatsApp.",
+      failed:
+        "L’envoi n’a pas abouti. Vos saisies sont conservées : réessayez dans un instant ou écrivez-nous sur WhatsApp.",
+      rejected:
+        "Votre demande n’a pas pu être validée. Vérifiez les informations saisies, puis réessayez.",
+    },
+    whatsappSchool: "Établissement : {school}",
+    thanks: {
+      seoTitle: "Merci — Novaskul",
+      seoDescription: "Votre demande de démo Novaskul a bien été envoyée.",
+      title: "Merci, nous vous rappelons sous 24 h ouvrées.",
+      text: "Votre demande est bien enregistrée. En attendant, vous pouvez aussi nous écrire sur WhatsApp.",
+      backHome: "Retour à l’accueil",
+    },
+  },
   notFound: {
     title: "Page introuvable",
     text: "La page que vous cherchez n’existe pas ou a été déplacée.",

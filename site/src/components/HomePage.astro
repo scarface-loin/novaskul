@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { t } from "../i18n";
 import type { Locale } from "../i18n/routes";
 import { faqJsonLd, softwareApplicationJsonLd } from "../lib/jsonld";
+import DemoForm from "./DemoForm.astro";
 import BeforeAfter from "./home/BeforeAfter.astro";
 import Espaces from "./home/Espaces.astro";
 import Faq from "./home/Faq.astro";
@@ -41,5 +42,7 @@ const dict = t(locale);
   <Security locale={locale} />
   <Testimonials locale={locale} />
   <Faq locale={locale} />
-  <FinalCta locale={locale} />
+  <FinalCta locale={locale}>
+    <DemoForm locale={locale} />
+  </FinalCta>
 </Base>

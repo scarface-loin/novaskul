@@ -54,9 +54,15 @@ const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessa
         </a>
       </div>
 
-      {/* Tâche 12 : HomePage passe ici le formulaire de démo (DemoForm), sous les deux boutons ; les
-          pages espaces n'y mettent rien et gardent le seul appel à l'action. */}
-      <slot />
+      {/* Formulaire de démo : seule HomePage le passe ; les pages espaces et tarifs gardent le seul
+          appel à l'action. */}
+      {
+        Astro.slots.has("default") && (
+          <div class="-mx-2 mt-10 sm:mx-auto sm:max-w-2xl">
+            <slot />
+          </div>
+        )
+      }
     </div>
   </div>
 </section>

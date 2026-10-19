@@ -1,0 +1,609 @@
+---
+/**
+ * Formulaire de demande de démo (spec §7). Le formulaire est masqué (`hidden`) jusqu'à ce que le
+ * script l'active : sans JavaScript, il n'enverrait rien (et, en GET, mettrait la saisie dans
+ * l'adresse), un message renvoie donc vers WhatsApp et l'e-mail. Les textes viennent du
+ * dictionnaire, transmis au script par l'attribut `data-config`. La logique (validation, corps de
+ * la requête) est dans `lib/leadForm.ts`.
+ */
+import { ESPACES } from "@nova-school/pricing";
+import { site } from "../config/site";
+import { t } from "../i18n";
+import { pathFor, type Locale } from "../i18n/routes";
+import { fillTemplate } from "../lib/calculator";
+import { LEAD_ROLES, SCHOOL_TYPES, STUDENT_RANGES, type DemoFormConfig } from "../lib/leadForm";
+import Icon from "./icons/Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+const form = dict.form;
+const f = form.fields;
+
+const config: DemoFormConfig = {
+  locale,
+  endpoint: site.leadEndpoint,
+  thanksPath: pathFor("demoMerci", locale),
+  whatsappNumber: site.whatsappNumber,
+  whatsappMessage: dict.whatsapp.defaultMessage,
+  whatsappSchoolTemplate: form.whatsappSchool,
+  copy: {
+    submit: form.submit,
+    sending: form.sending,
+    errors: form.errors,
+    fieldErrors: form.fieldErrors,
+    status: form.status,
+  },
+};
+
+// Bordures à 4,8:1 sur fond blanc (WCAG 1.4.11 demande 3:1 pour les contours de champs) ; le texte
+// des champs fait 16 px, taille en dessous de laquelle iOS zoome à la prise de focus.
+const labelClass = "block text-body font-semibold text-neutral-900";
+const optionalClass = "font-normal text-neutral-600";
+const controlClass =
+  "mt-1.5 block w-full rounded-lg border border-neutral-500 bg-white px-3.5 text-base text-neutral-900 aria-[invalid=true]:border-danger-600 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-danger-600 aria-[invalid=true]:focus-visible:outline-danger-600";
+const inputClass = `${controlClass} h-12`;
+const hintClass = "mt-1.5 text-body text-neutral-600";
+const errorClass = "mt-1.5 text-body font-medium text-danger-700";
+const choiceClass =
+  "flex min-h-touch cursor-pointer items-center gap-3 rounded-lg border border-neutral-500 bg-white px-3 py-2 text-body font-medium text-neutral-900 has-[:checked]:border-jade-600 has-[:checked]:bg-jade-25 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-jade-600";
+---
+
+<noscript>
+  <p
+    class="rounded-2xl border border-neutral-200 bg-neutral-50 p-6 text-left text-body text-neutral-700"
+  >
+    {fillTemplate(form.noscript, { email: site.contactEmail })}
+  </p>
+</noscript>
+
+<form
+  data-demo-form
+  data-config={JSON.stringify(config)}
+  method="post"
+  novalidate
+  hidden
+  aria-label={form.ariaLabel}
+  class="rounded-2xl border border-neutral-200 bg-white p-4 text-left shadow-sm sm:p-8"
+>
+  <p class="text-body text-neutral-600">{form.intro}</p>
+
+  <div class="mt-5 grid gap-5 sm:grid-cols-2">
+    <div>
+      <label for="demo-fullName" class={labelClass}>{f.fullName}</label>
+      <input
+        id="demo-fullName"
+        data-control="fullName"
+        name="fullName"
+        type="text"
+        required
+        autocomplete="name"
+        autocapitalize="words"
+        class={inputClass}
+      />
+      <p id="demo-fullName-error" data-error="fullName" hidden class={errorClass}></p>
+    </div>
+
+    <div>
+      <label for="demo-role" class={labelClass}>{f.role}</label>
+      <select
+        id="demo-role"
+        data-control="role"
+        name="role"
+        required
+        autocomplete="organization-title"
+        class={inputClass}
+      >
+        <option value="">{f.rolePlaceholder}</option>
+        {LEAD_ROLES.map((role) => <option value={role}>{form.roles[role]}</option>)}
+      </select>
+      <p id="demo-role-error" data-error="role" hidden class={errorClass}></p>
+    </div>
+
+    <div>
+      <label for="demo-schoolName" class={labelClass}>{f.schoolName}</label>
+      <input
+        id="demo-schoolName"
+        data-control="schoolName"
+        name="schoolName"
+        type="text"
+        required
+        autocomplete="organization"
+        autocapitalize="words"
+        class={inputClass}
+      />
+      <p id="demo-schoolName-error" data-error="schoolName" hidden class={errorClass}></p>
+    </div>
+
+    <div>
+      <label for="demo-city" class={labelClass}>{f.city}</label>
+      <input
+        id="demo-city"
+        data-control="city"
+        name="city"
+        type="text"
+        required
+        autocomplete="address-level2"
+        autocapitalize="words"
+        class={inputClass}
+      />
+      <p id="demo-city-error" data-error="city" hidden class={errorClass}></p>
+    </div>
+
+    <div>
+      <label for="demo-schoolType" class={labelClass}>{f.schoolType}</label>
+      <select
+        id="demo-schoolType"
+        data-control="schoolType"
+        name="schoolType"
+        required
+        autocomplete="off"
+        class={inputClass}
+      >
+        <option value="">{f.schoolTypePlaceholder}</option>
+        {SCHOOL_TYPES.map((type) => <option value={type}>{form.schoolTypes[type]}</option>)}
+      </select>
+      <p id="demo-schoolType-error" data-error="schoolType" hidden class={errorClass}></p>
+    </div>
+
+    <div>
+      <label for="demo-studentRange" class={labelClass}>{f.studentRange}</label>
+      <select
+        id="demo-studentRange"
+        data-control="studentRange"
+        name="studentRange"
+        required
+        autocomplete="off"
+        class={inputClass}
+      >
+        <option value="">{f.studentRangePlaceholder}</option>
+        {STUDENT_RANGES.map((range) => <option value={range}>{form.studentRanges[range]}</option>)}
+      </select>
+      <p id="demo-studentRange-error" data-error="studentRange" hidden class={errorClass}></p>
+    </div>
+
+    <fieldset
+      data-control="interests"
+      class="min-w-0 sm:col-span-2"
+    >
+      <legend class={labelClass}>
+        {f.interests} <span class={optionalClass}>({form.optional})</span>
+      </legend>
+      <div class="mt-2 grid gap-2 sm:grid-cols-3">
+        {
+          ESPACES.map((id) => (
+            <label class={choiceClass}>
+              <input
+                type="checkbox"
+                name="interests"
+                value={id}
+                data-interest={id}
+                class="h-5 w-5 shrink-0 accent-jade-700"
+              />
+              {dict.espaces[id].name}
+            </label>
+          ))
+        }
+      </div>
+      <p id="demo-interests-error" data-error="interests" hidden class={errorClass}></p>
+    </fieldset>
+
+    <div>
+      <label for="demo-phone" class={labelClass}>{f.phone}</label>
+      <input
+        id="demo-phone"
+        data-control="phone"
+        name="phone"
+        type="tel"
+        inputmode="tel"
+        required
+        autocomplete="tel"
+        aria-describedby="demo-phone-hint"
+        class={inputClass}
+      />
+      <p id="demo-phone-hint" class={hintClass}>{f.phoneHint}</p>
+      <p id="demo-phone-error" data-error="phone" hidden class={errorClass}></p>
+    </div>
+
+    <div>
+      <label for="demo-email" class={labelClass}>
+        {f.email} <span class={optionalClass}>({form.optional})</span>
+      </label>
+      <input
+        id="demo-email"
+        data-control="email"
+        name="email"
+        type="email"
+        inputmode="email"
+        autocomplete="email"
+        spellcheck="false"
+        class={inputClass}
+      />
+      <p id="demo-email-error" data-error="email" hidden class={errorClass}></p>
+    </div>
+
+    <div class="sm:col-span-2">
+      <label for="demo-message" class={labelClass}>
+        {f.message} <span class={optionalClass}>({form.optional})</span>
+      </label>
+      <textarea
+        id="demo-message"
+        data-control="message"
+        name="message"
+        rows="4"
+        autocomplete="off"
+        class={`${controlClass} min-h-28 py-3`}></textarea>
+      <p id="demo-message-error" data-error="message" hidden class={errorClass}></p>
+    </div>
+
+    <div class="sm:col-span-2">
+      <label class="flex min-h-touch cursor-pointer items-start gap-3 py-2">
+        <input
+          id="demo-consent"
+          data-control="consent"
+          name="consent"
+          type="checkbox"
+          required
+          aria-describedby="demo-consent-hint"
+          class="mt-0.5 h-5 w-5 shrink-0 accent-jade-700"
+        />
+        <span class="text-body font-semibold text-neutral-900">{f.consent}</span>
+      </label>
+      <p id="demo-consent-error" data-error="consent" hidden class={`${errorClass} pl-8`}></p>
+      <div id="demo-consent-hint" class="pl-8 text-body text-neutral-600">
+        <p>{f.consentHint}</p>
+        <a
+          href={pathFor("confidentialite", locale)}
+          target="_blank"
+          rel="noopener"
+          class="inline-flex min-h-touch items-center font-medium text-jade-700 underline underline-offset-4 hover:text-jade-800"
+        >
+          {f.privacyLink}<span class="sr-only">&nbsp;{f.newTab}</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {/* Champ piège : invisible et inaccessible, un robot le remplit, pas un humain. */}
+  <div aria-hidden="true" style="position:absolute;left:-9999px;">
+    <label for="demo-website">{f.honeypot}</label>
+    <input
+      id="demo-website"
+      data-honeypot
+      name="website"
+      type="text"
+      tabindex="-1"
+      autocomplete="off"
+      value=""
+    />
+  </div>
+
+  <div class="mt-6">
+    <button
+      type="submit"
+      data-submit
+      class="btn-primary h-12 w-full px-6 text-base shadow-sm disabled:cursor-wait disabled:opacity-70 sm:w-auto"
+    >
+      <span data-submit-label>{form.submit}</span>
+    </button>
+
+    {/* Région vocale : envoi en cours, échecs. Toujours présente, pour que ses changements soient annoncés. */}
+    <div
+      data-status
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      class="mt-4 rounded-lg text-body font-medium data-[tone=error]:bg-danger-50 data-[tone=error]:text-danger-700 data-[tone=info]:sr-only [&:not(:empty)]:data-[tone=error]:px-4 [&:not(:empty)]:data-[tone=error]:py-3"></div>
+
+    <a
+      data-whatsapp
+      href="#"
+      target="_blank"
+      rel="noopener noreferrer"
+      hidden
+      class="btn-secondary mt-3 w-full px-6 text-base sm:w-auto"
+    >
+      <Icon name="message" size={18} />
+      {dict.whatsapp.label}<span class="sr-only">&nbsp;{f.newTab}</span>
+    </a>
+  </div>
+</form>
+
+<style>
+  /* Les classes d'affichage (`inline-flex`…) l'emportent sur l'attribut `hidden` du navigateur :
+     on le rétablit pour les éléments que le script affiche et masque. */
+  [hidden] {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { ESPACES, type EspaceId } from "@nova-school/pricing";
+  import {
+    LEAD_FIELDS,
+    buildLeadPayload,
+    buildWhatsappMessage,
+    completeQuote,
+    fieldErrorMessage,
+    fieldErrorsFromServer,
+    newRequestId,
+    parseQuoteParams,
+    studentRangeFromCount,
+    submitDelay,
+    validateLeadForm,
+    type DemoFormConfig,
+    type LeadField,
+    type LeadFormErrors,
+    type LeadFormValues,
+    type LeadPayload,
+  } from "../lib/leadForm";
+  import { whatsappUrl } from "../lib/whatsapp";
+
+  /** Au-delà, l'envoi est considéré comme échoué : le bouton ne reste jamais bloqué. */
+  const REQUEST_TIMEOUT_MS = 30_000;
+
+  type Outcome =
+    | { kind: "created" }
+    | { kind: "rejected"; body: unknown }
+    | { kind: "rateLimited" }
+    | { kind: "failed" };
+
+  const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+  function init(form: HTMLFormElement) {
+    const parsed = JSON.parse(form.dataset.config ?? "null") as DemoFormConfig | null;
+    if (parsed === null) return;
+    const config: DemoFormConfig = parsed;
+    const { copy } = config;
+
+    const find = <T extends HTMLElement>(selector: string): T => {
+      const element = form.querySelector<T>(selector);
+      if (element === null) throw new Error(`Formulaire de démo : « ${selector} » introuvable`);
+      return element;
+    };
+
+    const text = (name: string) => find<HTMLInputElement>(`[data-control="${name}"]`);
+    const select = (name: string) => find<HTMLSelectElement>(`[data-control="${name}"]`);
+
+    const fullName = text("fullName");
+    const role = select("role");
+    const schoolName = text("schoolName");
+    const city = text("city");
+    const schoolType = select("schoolType");
+    const studentRange = select("studentRange");
+    const phone = text("phone");
+    const email = text("email");
+    const message = find<HTMLTextAreaElement>('[data-control="message"]');
+    const consent = text("consent");
+    const honeypot = find<HTMLInputElement>("[data-honeypot]");
+    const interestBoxes = Object.fromEntries(
+      ESPACES.map((id) => [id, find<HTMLInputElement>(`[data-interest="${id}"]`)]),
+    ) as Record<EspaceId, HTMLInputElement>;
+
+    const submit = find<HTMLButtonElement>("[data-submit]");
+    const submitLabel = find("[data-submit-label]");
+    const status = find("[data-status]");
+    const whatsapp = find<HTMLAnchorElement>("[data-whatsapp]");
+
+    // Élément qui porte `aria-invalid` / `aria-describedby`, et élément qui reçoit le focus.
+    const controls = Object.fromEntries(
+      LEAD_FIELDS.map((name) => [name, find(`[data-control="${name}"]`)]),
+    ) as Record<LeadField, HTMLElement>;
+    const focusTargets: Record<LeadField, HTMLElement> = {
+      ...controls,
+      interests: interestBoxes[ESPACES[0]],
+    };
+    const errorSlots = Object.fromEntries(
+      LEAD_FIELDS.map((name) => [name, find(`[data-error="${name}"]`)]),
+    ) as Record<LeadField, HTMLElement>;
+    const baseDescribedBy = Object.fromEntries(
+      LEAD_FIELDS.map((name) => [name, controls[name].getAttribute("aria-describedby")]),
+    ) as Record<LeadField, string | null>;
+
+    // --- Pré-remplissage depuis le calculateur de tarifs --------------------------------
+    const params = parseQuoteParams(window.location.search);
+    if (params.espaces !== undefined) {
+      for (const id of ESPACES) interestBoxes[id].checked = params.espaces.includes(id);
+    }
+    if (params.students !== undefined) studentRange.value = studentRangeFromCount(params.students);
+    const quote = completeQuote(params);
+
+    // --- État --------------------------------------------------------------------------
+    let renderedAt = Date.now();
+    let requestId = newRequestId();
+    let sending = false;
+    let statusTimer: number | undefined;
+
+    const values = (): LeadFormValues => ({
+      fullName: fullName.value,
+      role: role.value,
+      schoolName: schoolName.value,
+      city: city.value,
+      schoolType: schoolType.value,
+      studentRange: studentRange.value,
+      interests: ESPACES.filter((id) => interestBoxes[id].checked),
+      phone: phone.value,
+      email: email.value,
+      message: message.value,
+      consent: consent.checked,
+      website: honeypot.value,
+    });
+
+    // --- Affichage ---------------------------------------------------------------------
+    const setError = (name: LeadField, errorText: string | null) => {
+      const slot = errorSlots[name];
+      const control = controls[name];
+      const base = baseDescribedBy[name];
+      slot.textContent = errorText ?? "";
+      slot.hidden = errorText === null;
+      if (errorText === null) {
+        control.removeAttribute("aria-invalid");
+        if (base === null) control.removeAttribute("aria-describedby");
+        else control.setAttribute("aria-describedby", base);
+        return;
+      }
+      // Le groupe de cases (`fieldset`) n'accepte pas `aria-invalid`.
+      if (control.tagName !== "FIELDSET") control.setAttribute("aria-invalid", "true");
+      control.setAttribute("aria-describedby", [base, slot.id].filter(Boolean).join(" "));
+    };
+
+    /** Affiche les erreurs données et efface les autres ; renvoie le premier champ en erreur. */
+    const showErrors = (errors: LeadFormErrors): LeadField | null => {
+      let first: LeadField | null = null;
+      for (const name of LEAD_FIELDS) {
+        const code = errors[name];
+        if (code === undefined) {
+          setError(name, null);
+          continue;
+        }
+        setError(name, fieldErrorMessage(name, code, copy.errors, copy.fieldErrors));
+        first ??= name;
+      }
+      return first;
+    };
+
+    // Vider avant de remplir fait annoncer le message même quand il est identique au précédent.
+    const setStatus = (statusText: string, tone: "info" | "error" | null) => {
+      window.clearTimeout(statusTimer);
+      status.textContent = "";
+      if (tone === null) delete status.dataset.tone;
+      else status.dataset.tone = tone;
+      if (statusText === "") return;
+      statusTimer = window.setTimeout(() => {
+        status.textContent = statusText;
+      }, 50);
+    };
+
+    const showWhatsapp = () => {
+      whatsapp.href = whatsappUrl(
+        config.whatsappNumber,
+        buildWhatsappMessage(config.whatsappMessage, config.whatsappSchoolTemplate, schoolName.value),
+      );
+      whatsapp.hidden = false;
+    };
+
+    const setSending = (on: boolean) => {
+      sending = on;
+      submit.disabled = on;
+      submitLabel.textContent = on ? copy.sending : copy.submit;
+    };
+
+    // --- Envoi -------------------------------------------------------------------------
+    async function send(payload: LeadPayload): Promise<Outcome> {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      try {
+        const response = await fetch(config.endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        if (response.status === 201) return { kind: "created" };
+        if (response.status === 400) {
+          return { kind: "rejected", body: await response.json().catch(() => null) };
+        }
+        if (response.status === 429) return { kind: "rateLimited" };
+        return { kind: "failed" };
+      } catch {
+        return { kind: "failed" };
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+
+    const failWith = (statusText: string) => {
+      setStatus(statusText, "error");
+      showWhatsapp();
+      setSending(false);
+      submit.focus();
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (sending) return;
+      whatsapp.hidden = true;
+      setStatus("", null);
+
+      const current = values();
+      const firstInvalid = showErrors(validateLeadForm(current));
+      if (firstInvalid !== null) {
+        focusTargets[firstInvalid].focus();
+        return;
+      }
+
+      setSending(true);
+      setStatus(copy.sending, "info");
+
+      // Le serveur écarte sans bruit une demande reçue moins de 3 s après l'affichage.
+      let outcome: Outcome;
+      try {
+        const delay = submitDelay(renderedAt, Date.now());
+        renderedAt = delay.renderedAt;
+        if (delay.waitMs > 0) await sleep(delay.waitMs);
+        outcome = await send(
+          buildLeadPayload(current, {
+            locale: config.locale,
+            sourcePage: window.location.pathname,
+            renderedAt,
+            requestId,
+            quote,
+          }),
+        );
+      } catch {
+        outcome = { kind: "failed" };
+      }
+
+      switch (outcome.kind) {
+        case "created":
+          // Sans paramètre : aucune donnée personnelle dans l'adresse. Le bouton reste désactivé.
+          window.location.assign(config.thanksPath);
+          return;
+        case "rejected": {
+          const body = outcome.body as { fields?: unknown } | null;
+          const { errors, unknown } = fieldErrorsFromServer(body?.fields);
+          const first = showErrors(errors);
+          setSending(false);
+          setStatus("", null);
+          if (unknown) {
+            setStatus(copy.status.rejected, "error");
+            showWhatsapp();
+          }
+          (first === null ? submit : focusTargets[first]).focus();
+          return;
+        }
+        case "rateLimited":
+          failWith(copy.status.rateLimited);
+          return;
+        case "failed":
+          failWith(copy.status.failed);
+          return;
+      }
+    });
+
+    // Corriger un champ efface son erreur.
+    const clearError = (event: Event) => {
+      const control = (event.target as HTMLElement).closest<HTMLElement>("[data-control]");
+      const name = control?.dataset.control as LeadField | undefined;
+      if (name !== undefined && !errorSlots[name].hidden) setError(name, null);
+    };
+    form.addEventListener("input", clearError);
+    form.addEventListener("change", clearError);
+
+    // Retour arrière après un envoi réussi : la page revient du cache avec le bouton désactivé.
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted) return;
+      requestId = newRequestId();
+      renderedAt = Date.now();
+      setSending(false);
+      setStatus("", null);
+    });
+
+    form.hidden = false;
+  }
+
+  for (const form of document.querySelectorAll<HTMLFormElement>("[data-demo-form]")) init(form);
+</script>

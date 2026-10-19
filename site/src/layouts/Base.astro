@@ -16,11 +16,13 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  /** Bouton WhatsApp flottant (mobile) ; masqué sur les pages qui portent déjà un bouton WhatsApp. */
+  whatsappFab?: boolean;
   /** Blocs JSON-LD de la page, ajoutés à celui d'`Organization` présent partout. */
   jsonLd?: object[];
 }
 
-const { locale, routeId, title, description, noindex = false, jsonLd = [] } = Astro.props;
+const { locale, routeId, title, description, noindex = false, whatsappFab = true, jsonLd = [] } = Astro.props;
 const dict = t(locale);
 
 const absolute = (path: string) => new URL(path, site.url).href;
@@ -89,7 +91,7 @@ const serialize = (data: object) => JSON.stringify(data).replace(/</g, "\\u003c"
       <slot />
     </main>
     <Footer locale={locale} />
-    <WhatsAppFab locale={locale} />
+    {whatsappFab && <WhatsAppFab locale={locale} />}
     {
       site.cloudflareToken && (
         <script

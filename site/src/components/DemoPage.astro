@@ -1,0 +1,86 @@
+---
+/** Page « Demander une démo » : le formulaire et, à côté, le bouton WhatsApp (spec §7). */
+import Base from "../layouts/Base.astro";
+import { site } from "../config/site";
+import { t } from "../i18n";
+import type { Locale } from "../i18n/routes";
+import { whatsappUrl } from "../lib/whatsapp";
+import DemoForm from "./DemoForm.astro";
+import Icon from "./icons/Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = t(locale);
+const form = dict.form;
+const page = form.page;
+const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessage);
+---
+
+<Base
+  locale={locale}
+  routeId="demo"
+  title={form.seoTitle}
+  description={form.seoDescription}
+  whatsappFab={false}
+>
+  <section aria-labelledby="demo-title" class="bg-white">
+    <div class="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
+      <div class="max-w-3xl">
+        <p class="text-body font-semibold text-jade-700">{page.eyebrow}</p>
+        <h1
+          id="demo-title"
+          class="mt-3 text-balance text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.03em] text-neutral-900 sm:text-[3rem] lg:text-[3.5rem] lg:leading-[1.05]"
+        >
+          {page.title}
+        </h1>
+        <p
+          class="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-neutral-600 sm:text-xl sm:leading-relaxed"
+        >
+          {page.lead}
+        </p>
+      </div>
+
+      <div class="mt-12 grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+        <div class="lg:col-span-7">
+          <DemoForm locale={locale} />
+        </div>
+
+        <aside
+          aria-labelledby="demo-aside-title"
+          class="rounded-2xl border border-jade-100 bg-jade-25 p-6 sm:p-8 lg:sticky lg:top-24 lg:col-span-5"
+        >
+          <h2 id="demo-aside-title" class="text-title text-neutral-900">{page.asideTitle}</h2>
+          <p class="mt-2 text-body text-neutral-700">{page.asideText}</p>
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary mt-5 w-full px-6 text-base sm:w-auto"
+          >
+            <Icon name="message" size={18} />
+            {dict.whatsapp.label}<span class="sr-only">&nbsp;{form.fields.newTab}</span>
+          </a>
+
+          <ul class="mt-8 space-y-3 border-t border-jade-100 pt-6">
+            {
+              page.points.map((point) => (
+                <li class="flex items-start gap-3 text-body text-neutral-700">
+                  <span
+                    aria-hidden="true"
+                    class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-jade-100 text-jade-800"
+                  >
+                    <Icon name="check" size={12} />
+                  </span>
+                  {point}
+                </li>
+              ))
+            }
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+</Base>
