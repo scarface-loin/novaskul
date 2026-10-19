@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { storage } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 const { extractRegistrationDocument: runExtraction, GEMINI_API_KEY } = require('../../services/visionAI');
 
@@ -11,7 +11,7 @@ const { extractRegistrationDocument: runExtraction, GEMINI_API_KEY } = require('
 // `registerStudent`, une fois confirmé.
 exports.extractRegistrationDocument = onCall({ region: REGION, secrets: [GEMINI_API_KEY], timeoutSeconds: 120 }, async (request) => {
   const { schoolId, storagePath, mimeType } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   await loadActiveSchoolOrThrow(schoolId);
   if (!storagePath) invalidArgument('storagePath requis.');
   if (!storagePath.startsWith(`schools/${schoolId}/students/`)) {

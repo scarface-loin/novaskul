@@ -13,5 +13,6 @@ module.exports = {
   ...require('./modules/grades'),
   ...require('./modules/bulletins'),
   ...require('./modules/leads'),
+  ...require('./modules/attendance'),
   ...require('./triggers'),
 };

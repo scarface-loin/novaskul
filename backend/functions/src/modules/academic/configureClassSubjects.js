@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument, notFound } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument, notFound } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 
 // admin_ecole - CRUD classes et matières/coefficients (section 8, function `configureClassSubjects`)
@@ -9,7 +9,7 @@ const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 // des Cloud Functions (section 12) sans multiplier les endpoints.
 exports.configureClassSubjects = onCall({ region: REGION }, async (request) => {
   const { schoolId, action, classId, subjectId, data } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   if (!schoolId || !action) invalidArgument('schoolId et action requis.');
   await loadActiveSchoolOrThrow(schoolId);
 

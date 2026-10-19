@@ -8,7 +8,9 @@ export function RequireRole({ role, children }: { role: SchoolRole | SchoolRole[
   const { role: currentRole } = useAuth();
   const allowed = Array.isArray(role) ? role.includes(currentRole as SchoolRole) : currentRole === role;
   if (!allowed) {
-    return <Navigate to={currentRole === "enseignant" ? "/mes-classes" : "/tableau-de-bord"} replace />;
+    if (currentRole === "enseignant") return <Navigate to="/mes-classes" replace />;
+    if (currentRole === "surveillant_general") return <Navigate to="/appel" replace />;
+    return <Navigate to="/tableau-de-bord" replace />;
   }
   return <>{children}</>;
 }

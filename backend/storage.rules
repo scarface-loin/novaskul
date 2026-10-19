@@ -24,8 +24,17 @@ service firebase.storage {
     function isAdminEcole(sid) {
       return isSchoolMember(sid) && role() == 'admin_ecole';
     }
+    function isCenseur(sid) {
+      return isSchoolMember(sid) && role() == 'censeur';
+    }
+    function isSurveillantGeneral(sid) {
+      return isSchoolMember(sid) && role() == 'surveillant_general';
+    }
     function isEnseignant(sid) {
       return isSchoolMember(sid) && role() == 'enseignant';
+    }
+    function isPedagogicalStaff(sid) {
+      return isAdminEcole(sid) || isCenseur(sid);
     }
     function isValidImage() {
       return request.resource.size < 10 * 1024 * 1024 &&
@@ -38,8 +47,8 @@ service firebase.storage {
     }
 
     match /schools/{schoolId}/students/{studentId}/documents/{fileName} {
-      allow read: if isSuperadmin() || isAdminEcole(schoolId);
-      allow write: if isAdminEcole(schoolId) && isValidImage();
+      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
+      allow write: if isPedagogicalStaff(schoolId) && isValidImage();
     }
 
     match /schools/{schoolId}/gradeSheetScans/{teacherUid}/{fileName} {
@@ -48,13 +57,25 @@ service firebase.storage {
       allow write: if isEnseignant(schoolId) && request.auth.uid == teacherUid && isValidImage();
     }
 
+    // Photos de fiche d'appel (module Présences) - pas de restriction QR ici, le contexte
+    // classe/date est choisi dans l'app avant la photo (cf. scanAttendanceSheet.js).
+    match /schools/{schoolId}/attendanceScans/{uploaderUid}/{fileName} {
+      // isEnseignant() couvre aussi le cas primaire (appel par l'enseignant titulaire) - la
+      // vérification fine classe/schoolType reste dans scanAttendanceSheet.js
+      // (requireAttendanceAccess), comme pour gradeSheetScans/requireAssignment.
+      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
+        ((isSurveillantGeneral(schoolId) || isEnseignant(schoolId)) && request.auth.uid == uploaderUid);
+      allow write: if (isPedagogicalStaff(schoolId) || isSurveillantGeneral(schoolId) || isEnseignant(schoolId)) &&
+        request.auth.uid == uploaderUid && isValidImage();
+    }
+
     match /schools/{schoolId}/bulletins/{allPaths=**} {
-      allow read: if isSuperadmin() || isAdminEcole(schoolId);
+      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
       allow write: if false;
     }
 
     match /schools/{schoolId}/classBulletins/{allPaths=**} {
-      allow read: if isSuperadmin() || isAdminEcole(schoolId);
+      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
       allow write: if false;
     }
   }

@@ -10,7 +10,7 @@ const { tsToIso } = require('../../lib/timestamps');
 // par le client pour cette restriction.
 exports.listGradeCorrectionRequests = onCall({ region: REGION }, async (request) => {
   const { schoolId, status } = request.data || {};
-  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE]);
+  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR]);
   requireSchoolMatch(request.auth, schoolId);
   if (status && !['en_attente', 'approuvee', 'rejetee'].includes(status)) {
     invalidArgument("status doit être 'en_attente', 'approuvee' ou 'rejetee'.");

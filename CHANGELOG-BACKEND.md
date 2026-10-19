@@ -6,6 +6,54 @@ changements récents pour qu'ils ne passent pas inaperçus).
 
 ---
 
+## 2026-09-05 — Nouveau : rôles censeur/surveillant général + module Présences (hors cahier des charges initial)
+
+Deux ajouts additifs, sans changement de comportement pour `admin_ecole`/`enseignant` existants :
+
+**Rôles `censeur` et `surveillant_general`** — `admin_ecole` (le proviseur) reste le nom
+technique inchangé du rôle proviseur. `censeur` a les mêmes droits que `admin_ecole` **sauf la
+finance** (paiements/comptabilité/salaires restent `admin_ecole` seul) : classes/matières,
+élèves, enseignants, notes/corrections, bulletins. `surveillant_general` gère uniquement le
+contrôle des présences/absences (ci-dessous). Créés via la nouvelle Cloud Function
+`createStaffAccount` (proviseur uniquement), stockés dans la nouvelle collection
+`/schools/{schoolId}/staffAccounts/{uid}`. **Point d'attention pour l'UI** :
+`claims.role` peut désormais valoir 4 valeurs côté établissement (`admin_ecole`, `censeur`,
+`surveillant_general`, `enseignant`) au lieu de 2 — voir section 2.2 de
+FRONTEND-INTEGRATION-GUIDE.md.
+
+**Module Présences** (`scanAttendanceSheet`, `submitAttendance`, `configureAttendanceSettings`,
+nouvelle collection `/schools/{schoolId}/attendance/{classId}_{date}`) — voir section 5 de
+FRONTEND-INTEGRATION-GUIDE.md pour le détail complet. À noter : `scanAttendanceSheet` ne décode
+**pas** de QR (contrairement à `processScannedGradeSheet`) — `classId`/`date` sont choisis
+explicitement dans l'app avant la photo, donc déjà connus.
+
+**Alerte SMS sur seuil d'absences (`onAttendanceWritten`)** : une entrée est écrite dans
+`/schools/{schoolId}/smsLog` au franchissement de `attendanceConfig.alertThreshold` (défaut 4),
+mais **aucun fournisseur SMS/WhatsApp n'est branché pour l'instant** (décision volontairement
+reportée — `services/smsProvider.js` ne fait que journaliser). Ne pas afficher ces entrées comme
+des SMS effectivement envoyés côté UI tant que ce point n'est pas rouvert.
+
+**⚠️ Note pour le développeur frontend** — l'UI correspondante existe déjà dans `admin-school/`
+(implémentée avec ce backend, pas encore testée en conditions réelles faute d'émulateur Firestore
+fonctionnel sur cette machine — Java 21+ requis, seul Java 15 disponible ici) :
+- `pages/admin-ecole/NewStaff.tsx` — création censeur/surveillant général, réservée au proviseur.
+  **Manque volontairement** : pas de liste/édition du personnel d'encadrement une fois créé (seul
+  l'écran de succès à la création affiche l'email/mot de passe temporaire) — à construire si
+  besoin, même modèle que `Teachers.tsx`/`TeacherDetail.tsx`.
+- `pages/surveillant/Appel.tsx` — écran du surveillant général (choix classe/date, saisie
+  manuelle ou photo, écran de validation partagé). Statuts limités à présent/absent (pas de
+  "retard").
+- **À tester en priorité avant toute mise en prod** : le parcours complet censeur/SG (droits
+  Firestore/Storage, bascule de rôle dans la nav) et la chaîne appel → seuil → `smsLog`, avec un
+  émulateur Firestore fonctionnel (JDK 21+) ou directement sur le projet `nova-aura` en environ-
+  nement de test.
+
+**`toggleSchoolStatus`** désactive désormais aussi les comptes Auth de `staffAccounts` (censeur/
+surveillant général) à la suspension d'un établissement, en plus de l'admin école et des
+enseignants déjà couverts.
+
+---
+
 ## 2026-09-04 — Nouveau : demande de correction de note (hors cahier des charges initial)
 
 Nouvelle fonctionnalité, absente du cahier des charges V1 : un élève n'ayant pas de compte dans

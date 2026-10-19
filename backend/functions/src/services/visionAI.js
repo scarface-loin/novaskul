@@ -65,4 +65,20 @@ Si une case indique explicitement "absent" ou "ABS", mets "value": null et préc
   return Array.isArray(parsed.rows) ? parsed.rows : [];
 }
 
-module.exports = { extractRegistrationDocument, extractGradeSheet, GEMINI_API_KEY };
+// Extraction d'une fiche d'appel (présences) remplie à la main par le surveillant général.
+async function extractAttendanceSheet(buffer, mimeType) {
+  const prompt = `Tu analyses la photo d'une fiche d'appel scolaire remplie à la main. Chaque
+ligne contient un nom d'élève et une marque de présence. Extrais chaque ligne lisible et réponds
+UNIQUEMENT avec un objet JSON de cette forme, sans texte additionnel :
+{
+  "rows": [
+    { "rawName": string, "value": "present" ou "absent" ou null si illisible, "confidenceScore": number entre 0 et 1 }
+  ]
+}
+Une case cochée, "P" ou "présent" signifie "present". Une case cochée "A", "ABS" ou "absent"
+signifie "absent". Une ligne sans marque lisible a "value": null.`;
+  const parsed = await callGemini(prompt, buffer, mimeType);
+  return Array.isArray(parsed.rows) ? parsed.rows : [];
+}
+
+module.exports = { extractRegistrationDocument, extractGradeSheet, extractAttendanceSheet, GEMINI_API_KEY };

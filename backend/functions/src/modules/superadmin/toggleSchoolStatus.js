@@ -27,7 +27,15 @@ exports.toggleSchoolStatus = onCall({ region: REGION }, async (request) => {
     if (doc.data().authUid) teacherUids.push(doc.data().authUid);
   });
 
-  const uidsToUpdate = [school.adminUid, ...teacherUids].filter(Boolean);
+  // Censeur/surveillant_general (createStaffAccount) doivent aussi être coupés à la suspension,
+  // même principe que les enseignants ci-dessus.
+  const staffUids = [];
+  const staffAccountsSnap = await db.collection(`schools/${schoolId}/staffAccounts`).get();
+  staffAccountsSnap.forEach((doc) => {
+    if (doc.data().authUid) staffUids.push(doc.data().authUid);
+  });
+
+  const uidsToUpdate = [school.adminUid, ...teacherUids, ...staffUids].filter(Boolean);
   await Promise.all(uidsToUpdate.map((uid) => auth.updateUser(uid, { disabled }).catch(() => {})));
 
   await ref.update({ status });

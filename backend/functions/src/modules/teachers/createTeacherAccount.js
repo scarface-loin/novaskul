@@ -2,7 +2,7 @@ const { onCall } = require('firebase-functions/v2/https');
 const crypto = require('crypto');
 const { db, auth } = require('../../config/admin');
 const { REGION, ROLES } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 const { computeAssignedClassIds } = require('../../lib/assignments');
 
@@ -16,7 +16,7 @@ function generateTempPassword() {
 // Functions de retrouver directement les assignations d'un enseignant via son token.
 exports.createTeacherAccount = onCall({ region: REGION }, async (request) => {
   const { schoolId, nom, prenom, telephone, email, password, assignments } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   await loadActiveSchoolOrThrow(schoolId);
 
   if (!nom || !prenom || !email) invalidArgument('nom, prenom et email requis.');

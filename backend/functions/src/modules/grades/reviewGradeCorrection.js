@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db, FieldValue } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 
 // admin_ecole - Approuve ou rejette une demande de correction de note (requestGradeCorrection).
@@ -12,7 +12,7 @@ const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 // avec des résultats désormais faux - il faudra relancer computeClassResults pour cette classe.
 exports.reviewGradeCorrection = onCall({ region: REGION }, async (request) => {
   const { schoolId, requestId, decision, reviewNote } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   await loadActiveSchoolOrThrow(schoolId);
 
   if (!requestId || !['approuvee', 'rejetee'].includes(decision)) {

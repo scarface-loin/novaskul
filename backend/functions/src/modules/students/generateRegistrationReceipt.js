@@ -1,14 +1,14 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, notFound, failedPrecondition } = require('../../lib/errors');
+const { requirePedagogicalStaff, notFound, failedPrecondition } = require('../../lib/errors');
 const { buildReceiptPdf } = require('../../lib/pdf/receipt');
 
 // admin_ecole - Reçu d'inscription en PDF à la volée, non stocké (section 5.4, 15) : régénérable
 // à tout moment à partir des données Firestore de l'élève.
 exports.generateRegistrationReceipt = onCall({ region: REGION }, async (request) => {
   const { schoolId, studentId } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
 
   const [schoolSnap, studentSnap] = await Promise.all([
     db.doc(`schools/${schoolId}`).get(),

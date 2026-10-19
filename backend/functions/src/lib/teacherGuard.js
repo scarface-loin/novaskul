@@ -20,4 +20,21 @@ async function requireAssignment(auth, schoolId, classId, subjectId) {
   }
 }
 
-module.exports = { requireAssignment };
+// Le contrôle des présences revient au surveillant général (+ censeur/proviseur en override),
+// SAUF au primaire où ce poste n'existe pas (structure MINEDUB : un directeur/une directrice
+// et des enseignants, chacun titulaire d'une classe unique où il enseigne toutes les matières -
+// cf. discussion produit du 2026-09-05). Dans ce cas, l'enseignant titulaire fait l'appel de sa
+// propre classe, identifiée comme au primaire par sa présence dans `assignedClassIds` (peu
+// importe la matière, contrairement à `requireAssignment` qui vérifie un couple classe+matière).
+async function requireAttendanceAccess(auth, schoolId, schoolType, classId) {
+  const role = auth.token.role;
+  if ([ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SURVEILLANT_GENERAL].includes(role)) return;
+  if (role === ROLES.ENSEIGNANT && schoolType === 'primaire') {
+    const snap = await db.doc(`schools/${schoolId}/teachers/${auth.uid}`).get();
+    const assignedClassIds = snap.exists ? (snap.data().assignedClassIds || []) : [];
+    if (assignedClassIds.includes(classId)) return;
+  }
+  throw new HttpsError('permission-denied', "Vous n'avez pas le droit de faire l'appel pour cette classe.");
+}
+
+module.exports = { requireAssignment, requireAttendanceAccess };

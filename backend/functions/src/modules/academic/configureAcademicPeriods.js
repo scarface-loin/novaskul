@@ -1,13 +1,13 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requireAdminEcole, invalidArgument, notFound } = require('../../lib/errors');
+const { requirePedagogicalStaff, invalidArgument, notFound } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 
 // admin_ecole - Définit la structure des périodes académiques (section 8, 10.2)
 exports.configureAcademicPeriods = onCall({ region: REGION }, async (request) => {
   const { schoolId, action, periodId, data, bulletinTemplateConfig } = request.data || {};
-  requireAdminEcole(request.auth, schoolId);
+  requirePedagogicalStaff(request.auth, schoolId);
   if (!schoolId || !action) invalidArgument('schoolId et action requis.');
   await loadActiveSchoolOrThrow(schoolId);
 
