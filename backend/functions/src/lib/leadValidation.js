@@ -29,7 +29,9 @@ const MAX_QUOTE_STUDENTS = 100000;
 const MAX_ID_LENGTH = 128;
 
 // Anti-spam : un humain met plus de 3 s à remplir le formulaire, et une page restée ouverte
-// plus de 24 h n'est plus une saisie réelle.
+// plus de 24 h n'est plus une saisie réelle. Le délai est mesuré par le navigateur (horloge
+// monotone, `elapsedMs`) : une horloge d'appareil déréglée ne fait donc jamais écarter un vrai
+// visiteur.
 const SPAM_MIN_DELAY_MS = 3000;
 const SPAM_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -103,14 +105,15 @@ function normalizePhone(raw) {
 // Anti-spam
 // ---------------------------------------------------------------------------------------
 
-// `true` si la demande est un robot probable : champ piège `website` rempli, `renderedAt`
+// `true` si la demande est un robot probable : champ piège `website` rempli, `elapsedMs`
+// (temps écoulé entre l'affichage du formulaire et l'envoi, en ms, mesuré par le navigateur)
 // absent ou qui n'est pas un nombre, ou formulaire rempli en moins de 3 s / affiché depuis
 // plus de 24 h. Le handler répond alors 201 sans rien enregistrer. Ne lève jamais d'erreur.
-function isSpam(input, nowMs) {
+function isSpam(input) {
   if (!isPlainObject(input)) return true;
   if (typeof input.website === 'string' && input.website.length > 0) return true;
-  if (typeof input.renderedAt !== 'number' || !Number.isFinite(input.renderedAt)) return true;
-  const elapsed = nowMs - input.renderedAt;
+  const elapsed = input.elapsedMs;
+  if (typeof elapsed !== 'number' || !Number.isFinite(elapsed)) return true;
   return elapsed < SPAM_MIN_DELAY_MS || elapsed > SPAM_MAX_AGE_MS;
 }
 
@@ -203,10 +206,10 @@ function sourcePageField(raw) {
 // ---------------------------------------------------------------------------------------
 
 // Valide et nettoie une demande de démo.
-//   → { ok: true, lead }            lead prêt à être enregistré (sans website / renderedAt)
+//   → { ok: true, lead }            lead prêt à être enregistré (sans website / elapsedMs)
 //   → { ok: false, fields }         fields = { champ: 'required' | 'too_short' | 'too_long' | 'invalid' }
-// Toutes les erreurs sont remontées en une fois. `nowMs` est accepté pour symétrie avec
-// `isSpam` mais n'est pas utilisé ici : la fenêtre temporelle relève de l'anti-spam.
+// Toutes les erreurs sont remontées en une fois. `nowMs` est accepté mais n'est pas utilisé
+// ici : le délai de remplissage relève de l'anti-spam (`isSpam`).
 function validateLead(input, nowMs) {
   if (!isPlainObject(input)) return { ok: false, fields: { _body: 'invalid' } };
 

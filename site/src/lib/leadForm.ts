@@ -67,10 +67,8 @@ export const LEAD_LIMITS = {
   message: { max: 1000 },
 } as const;
 
-/** Anti-spam du serveur : une demande reçue moins de 3 s après l'affichage est écartée sans bruit. */
+/** Anti-spam du serveur : une demande envoyée moins de 3 s après l'affichage est écartée sans bruit. */
 export const MIN_SUBMIT_DELAY_MS = 3000;
-/** Le serveur écarte aussi une page affichée depuis plus de 24 h : on repart de zéro bien avant. */
-const RENDERED_AT_REFRESH_MS = 20 * 60 * 60 * 1000;
 
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Mobile (6…) ou fixe (2…) camerounais : 9 chiffres, avec ou sans l'indicatif 237.
@@ -250,8 +248,12 @@ export interface LeadContext {
   locale: Locale;
   /** Chemin de la page d'où part la demande (jamais de requête ni d'ancre : aucune donnée personnelle). */
   sourcePage: string;
-  /** Instant d'affichage du formulaire (ms) : le serveur écarte les envois de moins de 3 s. */
-  renderedAt: number;
+  /**
+   * Durée écoulée entre l'affichage du formulaire et l'envoi (ms, entier), mesurée avec
+   * `performance.now()` : le serveur écarte les envois de moins de 3 s sans se fier à l'heure de
+   * l'appareil du visiteur.
+   */
+  elapsedMs: number;
   /** Identifiant (UUID v4) de la demande : un nouvel essai le réutilise, le serveur dédoublonne. */
   requestId: string;
   quote: LeadQuote | null;
@@ -274,7 +276,7 @@ export interface LeadPayload {
   sourcePage: string;
   quote: LeadQuote | null;
   website: string;
-  renderedAt: number;
+  elapsedMs: number;
 }
 
 /**
@@ -301,7 +303,7 @@ export function buildLeadPayload(v: LeadFormValues, ctx: LeadContext): LeadPaylo
     sourcePage: ctx.sourcePage,
     quote: ctx.quote === null ? null : { ...ctx.quote, espaces: [...ctx.quote.espaces] },
     website: v.website,
-    renderedAt: ctx.renderedAt,
+    elapsedMs: ctx.elapsedMs,
   };
 }
 
@@ -433,16 +435,11 @@ export function buildWhatsappMessage(base: string, template: string, schoolName:
 }
 
 /**
- * Attente avant l'envoi. Le serveur écarte sans bruit une demande reçue moins de 3 s après
- * `renderedAt` (ou plus de 24 h après) : on attend le reste des 3 s, et on repart d'un
- * `renderedAt` neuf si la page est restée ouverte presque 24 h ou si l'horloge a reculé.
+ * Attente restante avant l'envoi (ms) : le serveur écarte sans bruit une demande dont `elapsedMs`
+ * est inférieur à 3 s, on attend donc que le temps écoulé depuis l'affichage atteigne 3 s.
  */
-export function submitDelay(renderedAt: number, now: number): { renderedAt: number; waitMs: number } {
-  const elapsed = now - renderedAt;
-  if (elapsed < 0 || elapsed > RENDERED_AT_REFRESH_MS) {
-    return { renderedAt: now, waitMs: MIN_SUBMIT_DELAY_MS };
-  }
-  return { renderedAt, waitMs: Math.max(0, MIN_SUBMIT_DELAY_MS - elapsed) };
+export function remainingDelayMs(elapsedMs: number): number {
+  return Math.max(0, MIN_SUBMIT_DELAY_MS - elapsedMs);
 }
 
 /**

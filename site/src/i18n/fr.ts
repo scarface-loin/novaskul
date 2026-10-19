@@ -836,8 +836,8 @@ export const fr = {
     ariaLabel: "Formulaire de demande de démo",
     intro: "Tous les champs sont obligatoires, sauf ceux marqués « facultatif ».",
     optional: "facultatif",
-    noscript:
-      "Le formulaire a besoin de JavaScript. Écrivez-nous sur WhatsApp ou par e-mail à {email}.",
+    fallback:
+      "Le formulaire s’affiche dans un instant. S’il n’apparaît pas, écrivez-nous sur WhatsApp ou par e-mail à {email}.",
     fields: {
       fullName: "Nom complet",
       role: "Fonction",
@@ -857,7 +857,7 @@ export const fr = {
       consentHint: "Vos informations servent uniquement à traiter votre demande.",
       privacyLink: "Politique de confidentialité",
       newTab: "(s’ouvre dans un nouvel onglet)",
-      honeypot: "Laissez ce champ vide",
+      honeypot: "Ne pas remplir",
     },
     roles: {
       fondateur: "Fondateur",

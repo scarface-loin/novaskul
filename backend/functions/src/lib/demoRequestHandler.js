@@ -52,7 +52,7 @@ async function handleDemoRequest(req, deps) {
 
   // Robot probable : on répond comme si tout allait bien, sans rien enregistrer, pour ne pas
   // renseigner l'attaquant.
-  if (isSpam(req.body, nowMs)) return reply(201, { ok: true });
+  if (isSpam(req.body)) return reply(201, { ok: true });
 
   const validation = validateLead(req.body, nowMs);
   if (!validation.ok) return reply(400, { error: 'validation', fields: validation.fields });

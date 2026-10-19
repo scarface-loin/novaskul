@@ -785,7 +785,8 @@ export const en: Dict = {
     ariaLabel: "Demo request form",
     intro: "All fields are required, except those marked “optional”.",
     optional: "optional",
-    noscript: "The form needs JavaScript. Message us on WhatsApp or email {email}.",
+    fallback:
+      "The form will appear in a moment. If it does not, message us on WhatsApp or email {email}.",
     fields: {
       fullName: "Full name",
       role: "Role",
@@ -805,7 +806,7 @@ export const en: Dict = {
       consentHint: "Your details are used only to handle your request.",
       privacyLink: "Privacy policy",
       newTab: "(opens in a new tab)",
-      honeypot: "Leave this field empty",
+      honeypot: "Leave empty",
     },
     roles: {
       fondateur: "Founder",

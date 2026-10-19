@@ -183,7 +183,7 @@ qu'aucun témoignage réel n'est fourni.
 | `quote` | facultatif : `{ students, espaces, period }` transmis par le calculateur — `students` entier 1–100 000, `espaces` sous-ensemble non vide des 3 espaces, `period` `trimestre` \| `annee`. Aucun montant n'est transmis ni stocké : le devis est recalculé avec `packages/pricing` à l'affichage dans le super-admin. |
 | `locale`, `sourcePage` | ajoutés automatiquement |
 | `website` | champ piège caché, doit rester vide |
-| `renderedAt` | horodatage (ms) de l'affichage du formulaire |
+| `elapsedMs` | durée (ms, entier) écoulée entre l'affichage du formulaire et l'envoi, mesurée par le navigateur avec une horloge monotone (`performance.now()`) : insensible à l'heure de l'appareil |
 
 Le navigateur applique les mêmes règles que le serveur pour afficher les erreurs à côté du
 champ ; le serveur fait foi. Pré-remplissage possible via paramètres d'URL venant du calculateur
@@ -197,8 +197,8 @@ champ ; le serveur fait foi. Pré-remplissage possible via paramètres d'URL ven
 - Choisie plutôt qu'un callable pour ne pas charger le SDK Firebase sur la vitrine.
 - Étapes : origine → méthode → JSON → **anti-spam** → validation → limite de débit → écriture →
   notification.
-- **Anti-spam** : si `website` est rempli, ou si `renderedAt` date de moins de 3 s ou de plus de
-  24 h, la fonction répond `201` sans rien enregistrer (ne pas renseigner les robots).
+- **Anti-spam** : si `website` est rempli, ou si `elapsedMs` est absent, inférieur à 3 000 ms ou
+  supérieur à 24 h, la fonction répond `201` sans rien enregistrer (ne pas renseigner les robots).
 - **Limite de débit** : 5 demandes par heure et par empreinte d'IP. Empreinte = HMAC-SHA256 de
   l'IP avec le secret `LEAD_HASH_SALT` ; l'IP en clair n'est jamais stockée. Compteur dans
   `/rateLimits/lead_{empreinte}_{AAAAMMJJHH}` incrémenté en transaction, avec un champ

@@ -32,7 +32,7 @@ const validBody = (patch = {}) => ({
   sourcePage: '/tarifs',
   quote: { students: 420, espaces: ['pedagogie', 'finances'], period: 'annee' },
   website: '',
-  renderedAt: NOW - 10_000,
+  elapsedMs: 10_000,
   ...patch,
 });
 
@@ -162,9 +162,9 @@ test('honeypot rempli → 201 { ok: true } sans rien enregistrer', async () => {
 });
 
 test('formulaire rempli trop vite ou page trop ancienne → 201 sans rien enregistrer', async () => {
-  for (const renderedAt of [NOW - 1000, NOW - 25 * 60 * 60 * 1000, undefined]) {
+  for (const elapsedMs of [1000, 25 * 60 * 60 * 1000, undefined]) {
     const { deps, calls } = makeDeps();
-    const r = await handleDemoRequest(makeReq({ body: validBody({ renderedAt }) }), deps);
+    const r = await handleDemoRequest(makeReq({ body: validBody({ elapsedMs }) }), deps);
     assert.equal(r.status, 201);
     assert.deepEqual(r.body, { ok: true });
     assertNothingWritten(calls);
@@ -243,9 +243,9 @@ test('cas nominal → 201 ; demande enregistrée puis e-mail envoyé et tracé',
   assert.equal(LEAD_RETENTION_MS, 365 * 24 * 60 * 60 * 1000);
   // L'IP en clair n'est jamais stockée.
   assert.ok(!JSON.stringify(data).includes(IP));
-  // L'honeypot et l'horodatage de rendu ne sont pas conservés.
+  // L'honeypot et le délai de remplissage ne sont pas conservés.
   assert.ok(!('website' in data));
-  assert.ok(!('renderedAt' in data));
+  assert.ok(!('elapsedMs' in data));
 
   assert.equal(calls.notify.length, 1);
   assert.equal(calls.notify[0][0], REQUEST_ID);

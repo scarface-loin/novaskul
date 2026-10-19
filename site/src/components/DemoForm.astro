@@ -1,10 +1,12 @@
 ---
 /**
  * Formulaire de demande de démo (spec §7). Le formulaire est masqué (`hidden`) jusqu'à ce que le
- * script l'active : sans JavaScript, il n'enverrait rien (et, en GET, mettrait la saisie dans
- * l'adresse), un message renvoie donc vers WhatsApp et l'e-mail. Les textes viennent du
- * dictionnaire, transmis au script par l'attribut `data-config`. La logique (validation, corps de
- * la requête) est dans `lib/leadForm.ts`.
+ * script l'active : sans le script, il n'enverrait rien (et, en GET, mettrait la saisie dans
+ * l'adresse). Un message avec un lien WhatsApp et l'e-mail est donc visible par défaut, hors de
+ * `<noscript>` (le script peut aussi manquer avec JavaScript activé : fichier introuvable après un
+ * déploiement, connexion coupée, navigateur ancien) ; le script ne le masque qu'une fois le
+ * formulaire prêt. Les textes viennent du dictionnaire, transmis au script par l'attribut
+ * `data-config`. La logique (validation, corps de la requête) est dans `lib/leadForm.ts`.
  */
 import { ESPACES } from "@nova-school/pricing";
 import { site } from "../config/site";
@@ -12,6 +14,7 @@ import { t } from "../i18n";
 import { pathFor, type Locale } from "../i18n/routes";
 import { fillTemplate } from "../lib/calculator";
 import { LEAD_ROLES, SCHOOL_TYPES, STUDENT_RANGES, type DemoFormConfig } from "../lib/leadForm";
+import { whatsappUrl } from "../lib/whatsapp";
 import Icon from "./icons/Icon.astro";
 
 interface Props {
@@ -22,6 +25,8 @@ const { locale } = Astro.props;
 const dict = t(locale);
 const form = dict.form;
 const f = form.fields;
+
+const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessage);
 
 const config: DemoFormConfig = {
   locale,
@@ -52,13 +57,24 @@ const choiceClass =
   "flex min-h-touch cursor-pointer items-center gap-3 rounded-lg border border-neutral-500 bg-white px-3 py-2 text-body font-medium text-neutral-900 has-[:checked]:border-jade-600 has-[:checked]:bg-jade-25 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-jade-600";
 ---
 
-<noscript>
-  <p
-    class="rounded-2xl border border-neutral-200 bg-neutral-50 p-6 text-left text-body text-neutral-700"
-  >
-    {fillTemplate(form.noscript, { email: site.contactEmail })}
+{/* Visible tant que le script n'a pas affiché le formulaire (et sans JavaScript). */}
+<div
+  data-demo-fallback
+  class="rounded-2xl border border-neutral-200 bg-neutral-50 p-6 text-left"
+>
+  <p class="text-body text-neutral-700">
+    {fillTemplate(form.fallback, { email: site.contactEmail })}
   </p>
-</noscript>
+  <a
+    href={whatsappHref}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="btn-secondary mt-4 w-full px-6 text-base sm:w-auto"
+  >
+    <Icon name="message" size={18} />
+    {dict.whatsapp.label}<span class="sr-only">&nbsp;{f.newTab}</span>
+  </a>
+</div>
 
 <form
   data-demo-form
@@ -269,11 +285,11 @@ const choiceClass =
 
   {/* Champ piège : invisible et inaccessible, un robot le remplit, pas un humain. */}
   <div aria-hidden="true" style="position:absolute;left:-9999px;">
-    <label for="demo-website">{f.honeypot}</label>
+    <label for="nsk-hp-field">{f.honeypot}</label>
     <input
-      id="demo-website"
+      id="nsk-hp-field"
       data-honeypot
-      name="website"
+      name="nsk-hp-field"
       type="text"
       tabindex="-1"
       autocomplete="off"
@@ -331,8 +347,8 @@ const choiceClass =
     fieldErrorsFromServer,
     newRequestId,
     parseQuoteParams,
+    remainingDelayMs,
     studentRangeFromCount,
-    submitDelay,
     validateLeadForm,
     type DemoFormConfig,
     type LeadField,
@@ -412,7 +428,10 @@ const choiceClass =
     const quote = completeQuote(params);
 
     // --- État --------------------------------------------------------------------------
-    let renderedAt = Date.now();
+    // Temps écoulé depuis l'affichage, mesuré avec l'horloge monotone du navigateur : l'heure de
+    // l'appareil n'intervient pas (le serveur reçoit `elapsedMs`, jamais un horodatage).
+    let renderedPerf = performance.now();
+    const elapsedMs = () => performance.now() - renderedPerf;
     let requestId = newRequestId();
     let sending = false;
     let statusTimer: number | undefined;
@@ -538,17 +557,18 @@ const choiceClass =
       setSending(true);
       setStatus(copy.sending, "info");
 
-      // Le serveur écarte sans bruit une demande reçue moins de 3 s après l'affichage.
+      // Le serveur écarte sans bruit une demande envoyée moins de 3 s après l'affichage : on
+      // attend que `elapsedMs` atteigne 3 s (le bouton reste en état d'envoi).
       let outcome: Outcome;
       try {
-        const delay = submitDelay(renderedAt, Date.now());
-        renderedAt = delay.renderedAt;
-        if (delay.waitMs > 0) await sleep(delay.waitMs);
+        for (let wait = remainingDelayMs(elapsedMs()); wait > 0; wait = remainingDelayMs(elapsedMs())) {
+          await sleep(Math.ceil(wait));
+        }
         outcome = await send(
           buildLeadPayload(current, {
             locale: config.locale,
             sourcePage: window.location.pathname,
-            renderedAt,
+            elapsedMs: Math.round(elapsedMs()),
             requestId,
             quote,
           }),
@@ -597,13 +617,23 @@ const choiceClass =
     window.addEventListener("pageshow", (event) => {
       if (!event.persisted) return;
       requestId = newRequestId();
-      renderedAt = Date.now();
+      renderedPerf = performance.now();
       setSending(false);
       setStatus("", null);
     });
 
+    // Le formulaire est prêt : le message de secours n'a plus lieu d'être.
     form.hidden = false;
+    const fallback = form.parentElement?.querySelector<HTMLElement>(":scope > [data-demo-fallback]");
+    if (fallback) fallback.hidden = true;
   }
 
-  for (const form of document.querySelectorAll<HTMLFormElement>("[data-demo-form]")) init(form);
+  // Si l'initialisation échoue, le formulaire reste masqué et le message de secours visible.
+  for (const form of document.querySelectorAll<HTMLFormElement>("[data-demo-form]")) {
+    try {
+      init(form);
+    } catch (error) {
+      console.error("Formulaire de démo : initialisation impossible", error);
+    }
+  }
 </script>

@@ -32,7 +32,7 @@ const valid = () => ({
   sourcePage: '/tarifs',
   quote: { students: 420, espaces: ['pedagogie'], period: 'annee' },
   website: '',
-  renderedAt: NOW - 10_000,
+  elapsedMs: 10_000,
 });
 
 // Retourne le résultat de validateLead pour une demande valide modifiée par `patch`.
@@ -96,40 +96,50 @@ for (const [raw, out] of [
 // ---------------------------------------------------------------------------------------
 
 test('isSpam : champ piège rempli', () => {
-  assert.equal(isSpam({ ...valid(), website: 'x' }, NOW), true);
-  assert.equal(isSpam({ ...valid(), website: ' ' }, NOW), true);
+  assert.equal(isSpam({ ...valid(), website: 'x' }), true);
+  assert.equal(isSpam({ ...valid(), website: ' ' }), true);
 });
 
-test('isSpam : formulaire envoyé trop vite ou affichage trop ancien', () => {
-  assert.equal(isSpam({ ...valid(), renderedAt: NOW - 1000 }, NOW), true);
-  assert.equal(isSpam({ ...valid(), renderedAt: NOW - 25 * 3600_000 }, NOW), true);
-  assert.equal(isSpam({ ...valid(), renderedAt: NOW + 60_000 }, NOW), true); // horodatage futur
+test('isSpam : formulaire envoyé trop vite ou affiché depuis trop longtemps', () => {
+  assert.equal(isSpam({ ...valid(), elapsedMs: 1000 }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: 0 }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: -5000 }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: 25 * 3600_000 }), true);
 });
 
 test('isSpam : bornes exactes (3 000 ms et 24 h sont acceptés)', () => {
-  assert.equal(isSpam({ ...valid(), renderedAt: NOW - 2999 }, NOW), true);
-  assert.equal(isSpam({ ...valid(), renderedAt: NOW - 3000 }, NOW), false);
-  assert.equal(isSpam({ ...valid(), renderedAt: NOW - 86_400_000 }, NOW), false);
-  assert.equal(isSpam({ ...valid(), renderedAt: NOW - 86_400_001 }, NOW), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: 2999 }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: 3000 }), false);
+  assert.equal(isSpam({ ...valid(), elapsedMs: 86_400_000 }), false);
+  assert.equal(isSpam({ ...valid(), elapsedMs: 86_400_001 }), true);
 });
 
-test('isSpam : renderedAt qui n\'est pas un nombre', () => {
-  assert.equal(isSpam({ ...valid(), renderedAt: undefined }, NOW), true);
-  assert.equal(isSpam({ ...valid(), renderedAt: null }, NOW), true);
-  assert.equal(isSpam({ ...valid(), renderedAt: String(NOW - 10_000) }, NOW), true);
-  assert.equal(isSpam({ ...valid(), renderedAt: NaN }, NOW), true);
-  assert.equal(isSpam({ ...valid(), renderedAt: Infinity }, NOW), true);
+test('isSpam : elapsedMs absent ou qui n\'est pas un nombre', () => {
+  assert.equal(isSpam({ ...valid(), elapsedMs: undefined }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: null }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: '5000' }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: NaN }), true);
+  assert.equal(isSpam({ ...valid(), elapsedMs: Infinity }), true);
+  const { elapsedMs, ...sansDelai } = valid();
+  assert.equal(elapsedMs, 10_000);
+  assert.equal(isSpam(sansDelai), true);
+});
+
+test('isSpam : l\'ancien champ renderedAt n\'est plus pris en compte', () => {
+  const { elapsedMs, ...sansDelai } = valid();
+  assert.equal(elapsedMs, 10_000);
+  assert.equal(isSpam({ ...sansDelai, renderedAt: NOW - 10_000 }), true);
 });
 
 test('isSpam : demande légitime', () => {
-  assert.equal(isSpam(valid(), NOW), false);
+  assert.equal(isSpam(valid()), false);
   const { website, ...sansPiege } = valid(); // champ piège absent : accepté
   assert.equal(website, '');
-  assert.equal(isSpam(sansPiege, NOW), false);
+  assert.equal(isSpam(sansPiege), false);
 });
 
 test('isSpam ne lève jamais d\'exception sur un corps qui n\'est pas un objet', () => {
-  for (const body of [null, undefined, 'x', 42, []]) assert.equal(isSpam(body, NOW), true);
+  for (const body of [null, undefined, 'x', 42, []]) assert.equal(isSpam(body), true);
 });
 
 // ---------------------------------------------------------------------------------------
@@ -156,7 +166,7 @@ test('validateLead : cas nominal', () => {
   assert.deepEqual(r.lead.quote, { students: 420, espaces: ['pedagogie'], period: 'annee' });
 });
 
-test('validateLead : le lead ne contient que les champs attendus (ni website ni renderedAt)', () => {
+test('validateLead : le lead ne contient que les champs attendus (ni website ni elapsedMs)', () => {
   const r = validateLead({ ...valid(), website: '', status: 'converti', ipHash: 'x' }, NOW);
   assert.equal(r.ok, true);
   assert.deepEqual(Object.keys(r.lead), [

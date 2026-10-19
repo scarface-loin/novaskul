@@ -13,8 +13,8 @@ import {
   newRequestId,
   normalizePhone,
   parseQuoteParams,
+  remainingDelayMs,
   studentRangeFromCount,
-  submitDelay,
   validateLeadForm,
   type LeadFormValues,
 } from "../src/lib/leadForm";
@@ -212,7 +212,7 @@ describe("buildLeadPayload", () => {
   const ctx = {
     locale: "en" as const,
     sourcePage: "/en/pricing",
-    renderedAt: 1,
+    elapsedMs: 5000,
     requestId: "id-1",
     quote: null,
   };
@@ -221,7 +221,7 @@ describe("buildLeadPayload", () => {
     const p = buildLeadPayload(validValues, ctx);
     expect(p).toMatchObject({
       requestId: "id-1",
-      renderedAt: 1,
+      elapsedMs: 5000,
       website: "",
       locale: "en",
       sourcePage: "/en/pricing",
@@ -264,11 +264,18 @@ describe("buildLeadPayload", () => {
     expect(p.quote).toEqual({ students: 420, espaces: ["pedagogie", "finances"], period: "annee" });
   });
 
+  it("envoie le délai mesuré par le navigateur, jamais un horodatage", () => {
+    const p = buildLeadPayload(validValues, ctx);
+    expect(p.elapsedMs).toBe(5000);
+    expect("renderedAt" in p).toBe(false);
+  });
+
   it("n'envoie que les champs attendus par le serveur", () => {
     expect(Object.keys(buildLeadPayload(validValues, ctx)).sort()).toEqual(
       [
         "city",
         "consent",
+        "elapsedMs",
         "email",
         "fullName",
         "interests",
@@ -276,7 +283,6 @@ describe("buildLeadPayload", () => {
         "message",
         "phone",
         "quote",
-        "renderedAt",
         "requestId",
         "role",
         "schoolName",
@@ -417,26 +423,16 @@ describe("buildWhatsappMessage", () => {
   });
 });
 
-describe("submitDelay", () => {
+describe("remainingDelayMs", () => {
   it("attend le reste des 3 s si le formulaire est trop récent", () => {
-    expect(submitDelay(10_000, 11_000)).toEqual({ renderedAt: 10_000, waitMs: 2000 });
-    expect(submitDelay(10_000, 10_000)).toEqual({ renderedAt: 10_000, waitMs: 3000 });
+    expect(remainingDelayMs(0)).toBe(3000);
+    expect(remainingDelayMs(1000)).toBe(2000);
+    expect(remainingDelayMs(2999.5)).toBeCloseTo(0.5);
   });
 
-  it("n'attend pas passé 3 s", () => {
-    expect(submitDelay(10_000, 13_000)).toEqual({ renderedAt: 10_000, waitMs: 0 });
-    expect(submitDelay(10_000, 60_000)).toEqual({ renderedAt: 10_000, waitMs: 0 });
-  });
-
-  it("repart de zéro si la page est restée ouverte presque 24 h (le serveur écarterait la demande)", () => {
-    const now = 30 * 3600_000;
-    expect(submitDelay(0, now)).toEqual({ renderedAt: now, waitMs: 3000 });
-    const justUnder = 20 * 3600_000;
-    expect(submitDelay(0, justUnder)).toEqual({ renderedAt: 0, waitMs: 0 });
-  });
-
-  it("une horloge qui recule ne bloque pas plus de 3 s", () => {
-    expect(submitDelay(50_000, 40_000)).toEqual({ renderedAt: 40_000, waitMs: 3000 });
+  it("n'attend pas à partir de 3 s", () => {
+    expect(remainingDelayMs(3000)).toBe(0);
+    expect(remainingDelayMs(60_000)).toBe(0);
   });
 });
 
@@ -489,6 +485,15 @@ describe("textes du formulaire", () => {
       "Bursar",
       "Other",
     ]);
+  });
+
+  it("message de secours : l'e-mail de contact y a sa place, dans les deux langues", () => {
+    for (const dict of [fr, en]) expect(dict.form.fallback).toContain("{email}");
+  });
+
+  it("champ piège : étiquette neutre, sans « site web » que les remplissages automatiques ciblent", () => {
+    expect(fr.form.fields.honeypot).toBe("Ne pas remplir");
+    expect(en.form.fields.honeypot).toBe("Leave empty");
   });
 
   it("chaque code d'erreur a un message, et {min} / {max} sont dans les bons", () => {
