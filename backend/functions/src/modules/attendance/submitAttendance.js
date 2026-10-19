@@ -1,5 +1,6 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db, FieldValue } = require('../../config/admin');
+const { afterAttendanceWrite, inlineTriggersEnabled } = require('../../lib/inlineTriggers');
 const { REGION, ROLES } = require('../../config/constants');
 const { requireRole, requireSchoolMatch, invalidArgument, notFound } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
@@ -38,7 +39,10 @@ exports.submitAttendance = onCall({ region: REGION }, async (request) => {
   }
 
   const attendanceId = `${classId}_${date}`;
-  await db.doc(`schools/${schoolId}/attendance/${attendanceId}`).set({
+  const attendanceRef = db.doc(`schools/${schoolId}/attendance/${attendanceId}`);
+  // Serveur autonome uniquement : l'appel précédent du même jour sert au calcul des écarts.
+  const before = inlineTriggersEnabled() ? (await attendanceRef.get()).data() ?? null : null;
+  await attendanceRef.set({
     classId,
     date,
     entries,
@@ -47,6 +51,8 @@ exports.submitAttendance = onCall({ region: REGION }, async (request) => {
     enteredBy: request.auth.uid,
     enteredAt: FieldValue.serverTimestamp(),
   });
+
+  await afterAttendanceWrite(schoolId, before, { entries });
 
   return { attendanceId, count: entries.length };
 });

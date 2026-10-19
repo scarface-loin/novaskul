@@ -7,6 +7,7 @@ export * from "./hooks/useOnlineStatus";
 export * from "./utils/errors";
 export * from "./utils/pdf";
 export * from "./utils/image";
+export * from "./utils/backend";
 
 export * from "./components/Button";
 export * from "./components/Card";

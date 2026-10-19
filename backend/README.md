@@ -147,6 +147,59 @@ firebase deploy --only hosting            # les trois cibles : site, admin-schoo
 Pour vérifier avant de remplacer la version en ligne, publier d'abord sur une adresse de
 prévisualisation temporaire (7 jours) : `firebase hosting:channel:deploy apercu --expires 7d`.
 
+## Serveur autonome (sans facturation GCP)
+
+Pour un projet Firebase resté sur l'offre gratuite **Spark** (sans carte bancaire), Firestore,
+Auth et Hosting restent chez Firebase, mais ni Cloud Functions ni Cloud Storage ne sont
+disponibles. `functions/server.js` fait alors tourner **les mêmes fonctions** sur un hébergeur
+Node gratuit (Render, fichier `render.yaml` à la racine), et les fichiers vont chez Supabase
+Storage (1 Go gratuits). Les applications basculent dessus quand `VITE_API_URL` est renseignée
+au build ; sans elle, rien ne change (Cloud Functions).
+
+Ce qui change dans ce mode :
+
+- Les triggers Firestore n'existent pas : `INLINE_TRIGGERS=true` (fixé par le serveur) fait
+  exécuter leur logique par `registerStudent`, `updateStudentStatus` et `submitAttendance`.
+- Les dépôts d'images et les liens de bulletins passent par le serveur (`/files/...`), qui
+  applique les règles de `storage.rules` (copiées dans `lib/fileAccess.js` : modifier les deux).
+- Sur l'offre gratuite de Render, le service **s'endort après 15 minutes** sans requête : la
+  première action suivante peut prendre jusqu'à une minute. 750 heures gratuites par mois
+  suffisent à un service ; un ping toutes les 10 minutes sur `/healthz` (cron-job.org, gratuit)
+  le garde éveillé.
+- 512 Mo de mémoire : la génération des bulletins PDF (Chromium) est le point fragile, à
+  vérifier sur une vraie classe. Le passage à des PDF produits dans le navigateur est prévu
+  (spec licences §13).
+- **Scanner IA** : laisser `GEMINI_API_KEY` vide tant que la clé est sur l'offre gratuite de
+  Gemini, dont les données peuvent servir à Google (photos de fiches d'élèves mineurs). Le
+  scanner répond alors « saisissez les informations à la main ».
+
+Mise en place, une fois :
+
+1. **Firebase (gratuit)** : Paramètres du projet > Comptes de service > Générer une nouvelle clé
+   privée. Garder le fichier JSON en lieu sûr, ne jamais le committer.
+2. **Supabase (gratuit)** : créer un projet, puis Storage > New bucket `novaskul`, **privé**.
+   Récupérer l'URL du projet et la clé `service_role` (Project Settings > API).
+3. **Render (gratuit)** : New > Blueprint > ce dépôt. Renseigner `FIREBASE_SERVICE_ACCOUNT`
+   (contenu du JSON), `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `PUBLIC_API_URL` (l'adresse du
+   service, ex. `https://novaskul-api.onrender.com`), `RESEND_API_KEY`, `NOTIFY_EMAIL`.
+   Vérifier `https://<service>/healthz`.
+4. **Applications et site**, depuis la racine, avec l'adresse du service :
+
+   ```bash
+   VITE_API_URL=https://novaskul-api.onrender.com \
+   PUBLIC_LEAD_ENDPOINT=https://novaskul-api.onrender.com/http/submitDemoRequest \
+   npm run build:all
+   cd backend
+   firebase deploy --only firestore:rules,firestore:indexes,hosting
+   ```
+
+   (Pas de `functions` ni de `storage` dans ce déploiement : ils exigent l'offre Blaze.)
+
+Essai en local avec les émulateurs : démarrer `firebase emulators:start --only auth,firestore`,
+puis dans `functions/` :
+`FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GCLOUD_PROJECT=nova-aura APP_ORIGINS=http://localhost:5173 PORT=8090 npm start`,
+et `VITE_API_URL=http://127.0.0.1:8090 npm run dev:admin-school` à la racine.
+
 ## Site vitrine et demandes de démo
 
 `firebase.json` déclare une troisième cible Hosting, `site` (site Hosting `novaskul`, dossier

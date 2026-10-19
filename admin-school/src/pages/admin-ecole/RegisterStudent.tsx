@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ref, uploadBytes } from "firebase/storage";
 import {
   Button,
   Card,
@@ -16,7 +15,7 @@ import {
   useToast,
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
-import { storage } from "../../lib/firebase";
+import { backend } from "../../lib/api";
 import { generatePendingStudentId, listenClasses } from "../../lib/firestore";
 import {
   extractRegistrationDocument,
@@ -106,7 +105,7 @@ export function RegisterStudent() {
       const compressed = await compressImage(pendingFile);
       const newPendingStudentId = generatePendingStudentId(schoolId);
       const storagePath = `schools/${schoolId}/students/${newPendingStudentId}/documents/${Date.now()}-${compressed.name}`;
-      await uploadBytes(ref(storage, storagePath), compressed);
+      await backend.uploadFile(storagePath, compressed);
 
       setCapturePhase("analyzing");
       const { data } = await extractRegistrationDocument({ schoolId, storagePath, mimeType: compressed.type });

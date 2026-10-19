@@ -1,5 +1,6 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
+const { afterStudentWrite } = require('../../lib/inlineTriggers');
 const { REGION } = require('../../config/constants');
 const { requirePedagogicalStaff, invalidArgument, notFound } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
@@ -17,8 +18,12 @@ exports.updateStudentStatus = onCall({ region: REGION }, async (request) => {
   }
 
   const ref = db.doc(`schools/${schoolId}/students/${studentId}`);
-  if (!(await ref.get()).exists) notFound('Élève introuvable.');
+  const snap = await ref.get();
+  if (!snap.exists) notFound('Élève introuvable.');
 
   await ref.update({ status });
+  // Serveur autonome uniquement ; sur Firebase, c'est onStudentWritten.
+  const before = snap.data();
+  await afterStudentWrite(schoolId, before, { ...before, status });
   return { studentId, status };
 });

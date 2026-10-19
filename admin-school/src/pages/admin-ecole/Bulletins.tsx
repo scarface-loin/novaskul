@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { getDownloadURL, ref } from "firebase/storage";
 import {
   Button,
   Card,
@@ -13,7 +12,7 @@ import {
   useToast,
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
-import { storage } from "../../lib/firebase";
+import { backend } from "../../lib/api";
 import {
   getSchool,
   listenAcademicPeriods,
@@ -107,7 +106,7 @@ export function Bulletins() {
 
   async function handleDownload(storagePath: string) {
     try {
-      const url = await getDownloadURL(ref(storage, storagePath));
+      const url = await backend.fileUrl(storagePath);
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (err) {
       showToast({ message: (err as Error).message, tone: "error" });

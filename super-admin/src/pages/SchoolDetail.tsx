@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ref, uploadBytes } from "firebase/storage";
 import {
   Badge,
   Button,
@@ -22,7 +21,7 @@ import {
   type SchoolListItem,
 } from "../lib/callables";
 import { getSchoolLogo } from "../lib/firestore";
-import { storage } from "../lib/firebase";
+import { backend } from "../lib/api";
 import { useToast } from "@nova-school/ui";
 
 export function SchoolDetail() {
@@ -93,7 +92,7 @@ export function SchoolDetail() {
     setLogoUploading(true);
     try {
       const storagePath = `schools/${school.schoolId}/logo/${Date.now()}-${file.name}`;
-      await uploadBytes(ref(storage, storagePath), file);
+      await backend.uploadFile(storagePath, file);
       const { data } = await setSchoolLogo({ schoolId: school.schoolId, storagePath });
       setLogoUrl(data.logoUrl);
       showToast({ message: "Logo mis à jour.", tone: "success" });

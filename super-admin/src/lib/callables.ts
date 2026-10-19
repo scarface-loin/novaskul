@@ -1,5 +1,4 @@
-import { httpsCallable } from "firebase/functions";
-import { functions } from "./firebase";
+import { backend } from "./api";
 import type { LeadStatus } from "./leads";
 
 /**
@@ -63,25 +62,22 @@ export interface CreateSchoolResult {
   temporaryPassword?: string;
 }
 
-export const listSchools = () => httpsCallable<Record<string, never>, ListSchoolsResult>(functions, "listSchools")({});
+export const listSchools = () => backend.callable<Record<string, never>, ListSchoolsResult>("listSchools")({});
 
 export const createSchool = (input: CreateSchoolInput) =>
-  httpsCallable<CreateSchoolInput, CreateSchoolResult>(functions, "createSchool")(input);
+  backend.callable<CreateSchoolInput, CreateSchoolResult>("createSchool")(input);
 
 export const updateSchoolQuota = (input: { schoolId: string; maxStudents: number }) =>
-  httpsCallable<typeof input, { schoolId: string; maxStudents: number }>(functions, "updateSchoolQuota")(input);
+  backend.callable<typeof input, { schoolId: string; maxStudents: number }>("updateSchoolQuota")(input);
 
 export const setSchoolAdminPassword = (input: { schoolId: string; newPassword: string }) =>
-  httpsCallable<typeof input, { schoolId: string; success: true }>(functions, "setSchoolAdminPassword")(input);
+  backend.callable<typeof input, { schoolId: string; success: true }>("setSchoolAdminPassword")(input);
 
 export const toggleSchoolStatus = (input: { schoolId: string; status: SchoolStatus }) =>
-  httpsCallable<typeof input, { schoolId: string; status: SchoolStatus }>(functions, "toggleSchoolStatus")(input);
+  backend.callable<typeof input, { schoolId: string; status: SchoolStatus }>("toggleSchoolStatus")(input);
 
 export const setSchoolLogo = (input: { schoolId: string; storagePath: string }) =>
-  httpsCallable<typeof input, { schoolId: string; logoStoragePath: string; logoUrl: string }>(
-    functions,
-    "setSchoolLogo"
-  )(input);
+  backend.callable<typeof input, { schoolId: string; logoStoragePath: string; logoUrl: string }>("setSchoolLogo")(input);
 
 export interface UpdateLeadInput {
   leadId: string;
@@ -92,4 +88,4 @@ export interface UpdateLeadInput {
 
 /** Met à jour un prospect (`/leads/{leadId}`) : statut, note interne ou établissement créé. */
 export const updateLead = (input: UpdateLeadInput) =>
-  httpsCallable<UpdateLeadInput, { ok: true }>(functions, "updateLead")(input);
+  backend.callable<UpdateLeadInput, { ok: true }>("updateLead")(input);

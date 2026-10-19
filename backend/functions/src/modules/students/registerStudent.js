@@ -1,5 +1,6 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db, FieldValue } = require('../../config/admin');
+const { afterStudentWrite } = require('../../lib/inlineTriggers');
 const { REGION } = require('../../config/constants');
 const { requirePedagogicalStaff, invalidArgument, failedPrecondition, notFound } = require('../../lib/errors');
 const { nextMatricule } = require('../../lib/matricule');
@@ -92,6 +93,9 @@ exports.registerStudent = onCall({ region: REGION }, async (request) => {
 
     return { matricule };
   });
+
+  // Serveur autonome uniquement (effectif de la classe) ; sur Firebase, c'est onStudentWritten.
+  await afterStudentWrite(schoolId, null, { classId, status: 'inscrit' });
 
   return { studentId: studentRef.id, matricule: result.matricule };
 });

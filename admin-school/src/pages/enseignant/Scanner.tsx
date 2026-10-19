@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ref, uploadBytes } from "firebase/storage";
 import {
   Badge,
   Button,
@@ -10,7 +9,7 @@ import {
   classifyCallableError,
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
-import { storage } from "../../lib/firebase";
+import { backend } from "../../lib/api";
 import { processScannedGradeSheet, type ProcessScannedGradeSheetResult } from "../../lib/callables";
 import { AssignmentPicker } from "../../components/AssignmentPicker";
 
@@ -71,7 +70,7 @@ export function Scanner() {
       setPhase("uploading");
       const compressed = await compressImage(pendingFile);
       const storagePath = `schools/${schoolId}/gradeSheetScans/${user.uid}/${Date.now()}-${compressed.name}`;
-      await uploadBytes(ref(storage, storagePath), compressed);
+      await backend.uploadFile(storagePath, compressed);
 
       setPhase("analyzing");
       const { data } = await processScannedGradeSheet({

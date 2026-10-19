@@ -1,0 +1,50 @@
+# Déploiement du serveur autonome Novaskul (backend/functions/server.js) sur Render, offre
+# gratuite. Render > New > Blueprint > choisir ce dépôt : le service est créé d'après ce fichier.
+# Les valeurs marquées `sync: false` sont à saisir dans le tableau de bord Render (jamais ici).
+# Procédure complète : backend/README.md, section « Serveur autonome (sans facturation GCP) ».
+services:
+  - type: web
+    name: novaskul-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend/functions
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: STORAGE_DRIVER
+        value: supabase
+      - key: SUPABASE_BUCKET
+        value: novaskul
+      # Contenu JSON de la clé du compte de service Firebase (Paramètres du projet > Comptes de service).
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      # Adresses des applications autorisées à appeler le serveur, séparées par des virgules.
+      - key: APP_ORIGINS
+        value: https://nova-aura.web.app,https://nova-aura.firebaseapp.com,https://nova-aura-admin.web.app,https://nova-aura-admin.firebaseapp.com
+      # Adresse publique de ce service (pour le QR code des bulletins), ex. https://novaskul-api.onrender.com
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: SITE_ORIGINS
+        value: https://novaskul.com,https://www.novaskul.com,https://novaskul.web.app
+      - key: SUPERADMIN_URL
+        value: https://nova-aura-admin.web.app
+      - key: LEAD_HASH_SALT
+        generateValue: true
+      - key: BULLETIN_SIGNING_SECRET
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NOTIFY_EMAIL
+        sync: false
+      # Laisser vide tant que les données d'élèves ne doivent pas partir vers l'offre gratuite de
+      # Gemini : le scanner affiche alors « saisie manuelle ».
+      - key: GEMINI_API_KEY
+        sync: false

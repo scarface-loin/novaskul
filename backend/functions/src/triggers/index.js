@@ -1,4 +1,6 @@
+// Seuls les triggers sont exportés vers Firebase ; leurs fonctions de traitement
+// (handleStudentWrite, handleAttendanceWrite) servent au serveur autonome (lib/inlineTriggers.js).
 module.exports = {
-  ...require('./onStudentWritten'),
-  ...require('./onAttendanceWritten'),
+  onStudentWritten: require('./onStudentWritten').onStudentWritten,
+  onAttendanceWritten: require('./onAttendanceWritten').onAttendanceWritten,
 };

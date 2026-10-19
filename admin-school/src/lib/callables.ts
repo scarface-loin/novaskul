@@ -1,5 +1,4 @@
-import { httpsCallable } from "firebase/functions";
-import { functions } from "./firebase";
+import { backend } from "./api";
 import type { BulletinTemplateConfig, TuitionInstallment } from "./types";
 
 /** Wrappers typés des Cloud Functions utilisées par cette app (section 5 de FRONTEND-INTEGRATION-GUIDE.md). */
@@ -22,7 +21,7 @@ export interface RegisterStudentInput {
 }
 
 export const registerStudent = (input: RegisterStudentInput) =>
-  httpsCallable<RegisterStudentInput, { studentId: string; matricule: string }>(functions, "registerStudent")(input);
+  backend.callable<RegisterStudentInput, { studentId: string; matricule: string }>("registerStudent")(input);
 
 export interface ExtractedRegistrationData {
   nom?: string;
@@ -36,13 +35,10 @@ export interface ExtractedRegistrationData {
 }
 
 export const extractRegistrationDocument = (input: { schoolId: string; storagePath: string; mimeType?: string }) =>
-  httpsCallable<typeof input, { extracted: ExtractedRegistrationData; storagePath: string }>(
-    functions,
-    "extractRegistrationDocument"
-  )(input);
+  backend.callable<typeof input, { extracted: ExtractedRegistrationData; storagePath: string }>("extractRegistrationDocument")(input);
 
 export const generateRegistrationReceipt = (input: { schoolId: string; studentId: string }) =>
-  httpsCallable<typeof input, { fileName: string; pdfBase64: string }>(functions, "generateRegistrationReceipt")(
+  backend.callable<typeof input, { fileName: string; pdfBase64: string }>("generateRegistrationReceipt")(
     input
   );
 
@@ -50,7 +46,7 @@ export const updateStudentStatus = (input: {
   schoolId: string;
   studentId: string;
   status: "inscrit" | "desinscrit";
-}) => httpsCallable<typeof input, { studentId: string; status: "inscrit" | "desinscrit" }>(functions, "updateStudentStatus")(input);
+}) => backend.callable<typeof input, { studentId: string; status: "inscrit" | "desinscrit" }>("updateStudentStatus")(input);
 
 export interface RecordPaymentInput {
   schoolId: string;
@@ -69,7 +65,7 @@ export interface RecordPaymentResult {
 }
 
 export const recordPayment = (input: RecordPaymentInput) =>
-  httpsCallable<RecordPaymentInput, RecordPaymentResult>(functions, "recordPayment")(input);
+  backend.callable<RecordPaymentInput, RecordPaymentResult>("recordPayment")(input);
 
 export interface OverdueStudent {
   studentId: string;
@@ -84,7 +80,7 @@ export interface OverdueStudent {
 }
 
 export const listOverdueStudents = (input: { schoolId: string }) =>
-  httpsCallable<typeof input, { overdue: OverdueStudent[]; count: number }>(functions, "listOverdueStudents")(input);
+  backend.callable<typeof input, { overdue: OverdueStudent[]; count: number }>("listOverdueStudents")(input);
 
 export interface StudentStatement {
   student: { id: string; nom: string; prenom: string; matricule: string };
@@ -103,7 +99,7 @@ export interface StudentStatement {
 }
 
 export const getStudentStatement = (input: { schoolId: string; studentId: string }) =>
-  httpsCallable<typeof input, StudentStatement>(functions, "getStudentStatement")(input);
+  backend.callable<typeof input, StudentStatement>("getStudentStatement")(input);
 
 export interface ProcessScannedGradeSheetInput {
   schoolId: string;
@@ -136,10 +132,7 @@ export interface ProcessScannedGradeSheetResult {
 }
 
 export const processScannedGradeSheet = (input: ProcessScannedGradeSheetInput) =>
-  httpsCallable<ProcessScannedGradeSheetInput, ProcessScannedGradeSheetResult>(
-    functions,
-    "processScannedGradeSheet"
-  )(input);
+  backend.callable<ProcessScannedGradeSheetInput, ProcessScannedGradeSheetResult>("processScannedGradeSheet")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Configuration académique — configureClassSubjects (dispatché par `action`, section 5)        */
@@ -154,22 +147,13 @@ export interface ClassInput {
 }
 
 export const createClass = (input: { schoolId: string; data: ClassInput }) =>
-  httpsCallable<{ action: "createClass" } & typeof input, { classId: string }>(
-    functions,
-    "configureClassSubjects"
-  )({ action: "createClass", ...input });
+  backend.callable<{ action: "createClass" } & typeof input, { classId: string }>("configureClassSubjects")({ action: "createClass", ...input });
 
 export const updateClass = (input: { schoolId: string; classId: string; data: Partial<ClassInput> }) =>
-  httpsCallable<{ action: "updateClass" } & typeof input, { classId: string }>(
-    functions,
-    "configureClassSubjects"
-  )({ action: "updateClass", ...input });
+  backend.callable<{ action: "updateClass" } & typeof input, { classId: string }>("configureClassSubjects")({ action: "updateClass", ...input });
 
 export const deleteClass = (input: { schoolId: string; classId: string }) =>
-  httpsCallable<{ action: "deleteClass" } & typeof input, { classId: string; deleted: true }>(
-    functions,
-    "configureClassSubjects"
-  )({ action: "deleteClass", ...input });
+  backend.callable<{ action: "deleteClass" } & typeof input, { classId: string; deleted: true }>("configureClassSubjects")({ action: "deleteClass", ...input });
 
 export interface SubjectInput {
   name: string;
@@ -180,10 +164,7 @@ export interface SubjectInput {
 }
 
 export const createSubject = (input: { schoolId: string; classId: string; data: SubjectInput }) =>
-  httpsCallable<{ action: "createSubject" } & typeof input, { classId: string; subjectId: string }>(
-    functions,
-    "configureClassSubjects"
-  )({ action: "createSubject", ...input });
+  backend.callable<{ action: "createSubject" } & typeof input, { classId: string; subjectId: string }>("configureClassSubjects")({ action: "createSubject", ...input });
 
 export const updateSubject = (input: {
   schoolId: string;
@@ -191,19 +172,13 @@ export const updateSubject = (input: {
   subjectId: string;
   data: Partial<SubjectInput>;
 }) =>
-  httpsCallable<{ action: "updateSubject" } & typeof input, { classId: string; subjectId: string }>(
-    functions,
-    "configureClassSubjects"
-  )({ action: "updateSubject", ...input });
+  backend.callable<{ action: "updateSubject" } & typeof input, { classId: string; subjectId: string }>("configureClassSubjects")({ action: "updateSubject", ...input });
 
 export const deleteSubject = (input: { schoolId: string; classId: string; subjectId: string }) =>
-  httpsCallable<
+  backend.callable<
     { action: "deleteSubject" } & typeof input,
     { classId: string; subjectId: string; deleted: true }
-  >(
-    functions,
-    "configureClassSubjects"
-  )({ action: "deleteSubject", ...input });
+  >("configureClassSubjects")({ action: "deleteSubject", ...input });
 
 /* ------------------------------------------------------------------------------------------ */
 /* Configuration académique — configureAcademicPeriods (dispatché par `action`, section 5)      */
@@ -218,35 +193,23 @@ export interface AcademicPeriodInput {
 }
 
 export const createAcademicPeriod = (input: { schoolId: string; data: AcademicPeriodInput }) =>
-  httpsCallable<{ action: "create" } & typeof input, { periodId: string }>(
-    functions,
-    "configureAcademicPeriods"
-  )({ action: "create", ...input });
+  backend.callable<{ action: "create" } & typeof input, { periodId: string }>("configureAcademicPeriods")({ action: "create", ...input });
 
 export const updateAcademicPeriod = (input: {
   schoolId: string;
   periodId: string;
   data: Partial<AcademicPeriodInput>;
 }) =>
-  httpsCallable<{ action: "update" } & typeof input, { periodId: string }>(
-    functions,
-    "configureAcademicPeriods"
-  )({ action: "update", ...input });
+  backend.callable<{ action: "update" } & typeof input, { periodId: string }>("configureAcademicPeriods")({ action: "update", ...input });
 
 export const deleteAcademicPeriod = (input: { schoolId: string; periodId: string }) =>
-  httpsCallable<{ action: "delete" } & typeof input, { periodId: string; deleted: true }>(
-    functions,
-    "configureAcademicPeriods"
-  )({ action: "delete", ...input });
+  backend.callable<{ action: "delete" } & typeof input, { periodId: string; deleted: true }>("configureAcademicPeriods")({ action: "delete", ...input });
 
 export const updateBulletinTemplateConfig = (input: {
   schoolId: string;
   bulletinTemplateConfig: BulletinTemplateConfig;
 }) =>
-  httpsCallable<{ action: "updateBulletinTemplateConfig" } & typeof input, { schoolId: string; updated: true }>(
-    functions,
-    "configureAcademicPeriods"
-  )({ action: "updateBulletinTemplateConfig", ...input });
+  backend.callable<{ action: "updateBulletinTemplateConfig" } & typeof input, { schoolId: string; updated: true }>("configureAcademicPeriods")({ action: "updateBulletinTemplateConfig", ...input });
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Enseignants (rôle admin_ecole)                                                        */
@@ -263,23 +226,17 @@ export interface CreateTeacherAccountInput {
 }
 
 export const createTeacherAccount = (input: CreateTeacherAccountInput) =>
-  httpsCallable<CreateTeacherAccountInput, { teacherId: string; email: string; temporaryPassword?: string }>(
-    functions,
-    "createTeacherAccount"
-  )(input);
+  backend.callable<CreateTeacherAccountInput, { teacherId: string; email: string; temporaryPassword?: string }>("createTeacherAccount")(input);
 
 export const resetTeacherPassword = (input: { schoolId: string; teacherId: string; newPassword: string }) =>
-  httpsCallable<typeof input, { teacherId: string; success: true }>(functions, "resetTeacherPassword")(input);
+  backend.callable<typeof input, { teacherId: string; success: true }>("resetTeacherPassword")(input);
 
 export const updateTeacherAssignments = (input: {
   schoolId: string;
   teacherId: string;
   assignments: { classId: string; subjectId: string }[];
 }) =>
-  httpsCallable<typeof input, { teacherId: string; assignments: { classId: string; subjectId: string }[] }>(
-    functions,
-    "updateTeacherAssignments"
-  )(input);
+  backend.callable<typeof input, { teacherId: string; assignments: { classId: string; subjectId: string }[] }>("updateTeacherAssignments")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Personnel d'encadrement (censeur / surveillant_general) - créé par admin_ecole seul   */
@@ -296,10 +253,10 @@ export interface CreateStaffAccountInput {
 }
 
 export const createStaffAccount = (input: CreateStaffAccountInput) =>
-  httpsCallable<
+  backend.callable<
     CreateStaffAccountInput,
     { staffId: string; role: string; email: string; temporaryPassword?: string }
-  >(functions, "createStaffAccount")(input);
+  >("createStaffAccount")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Pension — setClassTuition                                                             */
@@ -310,7 +267,7 @@ export const setClassTuition = (input: {
   classId: string;
   tuitionAmount: number;
   tuitionInstallments: TuitionInstallment[];
-}) => httpsCallable<typeof input, { classId: string; tuitionAmount: number }>(functions, "setClassTuition")(input);
+}) => backend.callable<typeof input, { classId: string; tuitionAmount: number }>("setClassTuition")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Comptabilité et salaires (rôle admin_ecole)                                           */
@@ -328,10 +285,10 @@ export interface SetStaffSalaryInput {
 }
 
 export const setStaffSalary = (input: SetStaffSalaryInput) =>
-  httpsCallable<SetStaffSalaryInput, { staffId: string }>(functions, "setStaffSalary")(input);
+  backend.callable<SetStaffSalaryInput, { staffId: string }>("setStaffSalary")(input);
 
 export const recordSalaryPayment = (input: { schoolId: string; staffId: string; month: string; amount: number }) =>
-  httpsCallable<typeof input, { salaryPaymentId: string }>(functions, "recordSalaryPayment")(input);
+  backend.callable<typeof input, { salaryPaymentId: string }>("recordSalaryPayment")(input);
 
 export const addAccountingEntry = (input: {
   schoolId: string;
@@ -340,7 +297,7 @@ export const addAccountingEntry = (input: {
   amount: number;
   description?: string;
   date?: string;
-}) => httpsCallable<typeof input, { entryId: string }>(functions, "addAccountingEntry")(input);
+}) => backend.callable<typeof input, { entryId: string }>("addAccountingEntry")(input);
 
 export interface FinancialReport {
   period: { startDate: string; endDate: string };
@@ -352,7 +309,7 @@ export interface FinancialReport {
 }
 
 export const generateFinancialReport = (input: { schoolId: string; startDate: string; endDate: string }) =>
-  httpsCallable<typeof input, FinancialReport>(functions, "generateFinancialReport")(input);
+  backend.callable<typeof input, FinancialReport>("generateFinancialReport")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Enseignants — portail de notes                                                        */
@@ -367,7 +324,7 @@ export const generateEmptyGradeSheet = (input: {
    * cohérent avec processScannedGradeSheet/submitValidatedGrades qui ne traitent qu'une séquence
    * à la fois. Doit être une valeur de bulletinTemplateConfig.sequencesParPeriode. */
   sequenceKey: string;
-}) => httpsCallable<typeof input, { fileName: string; pdfBase64: string }>(functions, "generateEmptyGradeSheet")(input);
+}) => backend.callable<typeof input, { fileName: string; pdfBase64: string }>("generateEmptyGradeSheet")(input);
 
 export const submitValidatedGrades = (input: {
   schoolId: string;
@@ -378,7 +335,7 @@ export const submitValidatedGrades = (input: {
   grades: { studentId: string; value: number | null; confidence?: number }[];
   sourceImageStoragePath?: string;
   enteredVia?: "manuel" | "scan_ia";
-}) => httpsCallable<typeof input, { count: number }>(functions, "submitValidatedGrades")(input);
+}) => backend.callable<typeof input, { count: number }>("submitValidatedGrades")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Correction de notes (nouveau 2026-09-04, hors cahier des charges initial)              */
@@ -393,7 +350,7 @@ export const requestGradeCorrection = (input: {
   /** 0-20, ou `null` pour "en réalité absent(e)". */
   requestedValue: number | null;
   reason: string;
-}) => httpsCallable<typeof input, { requestId: string }>(functions, "requestGradeCorrection")(input);
+}) => backend.callable<typeof input, { requestId: string }>("requestGradeCorrection")(input);
 
 export const reviewGradeCorrection = (input: {
   schoolId: string;
@@ -401,10 +358,7 @@ export const reviewGradeCorrection = (input: {
   decision: "approuvee" | "rejetee";
   reviewNote?: string;
 }) =>
-  httpsCallable<typeof input, { requestId: string; status: "approuvee" | "rejetee" }>(
-    functions,
-    "reviewGradeCorrection"
-  )(input);
+  backend.callable<typeof input, { requestId: string; status: "approuvee" | "rejetee" }>("reviewGradeCorrection")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Bulletins (rôle admin_ecole)                                                          */
@@ -425,7 +379,7 @@ export interface ComputeClassResultsResult {
 }
 
 export const computeClassResults = (input: { schoolId: string; classId: string; periodId: string }) =>
-  httpsCallable<typeof input, ComputeClassResultsResult>(functions, "computeClassResults")(input);
+  backend.callable<typeof input, ComputeClassResultsResult>("computeClassResults")(input);
 
 export const generateBulletinPDF = (input: {
   schoolId: string;
@@ -434,7 +388,7 @@ export const generateBulletinPDF = (input: {
   discipline?: Record<string, string | number>;
   travail?: Record<string, string | number>;
   decision?: string;
-}) => httpsCallable<typeof input, { fileName: string; pdfBase64: string }>(functions, "generateBulletinPDF")(input);
+}) => backend.callable<typeof input, { fileName: string; pdfBase64: string }>("generateBulletinPDF")(input);
 
 export const confirmAndStoreBulletins = (input: {
   schoolId: string;
@@ -444,10 +398,7 @@ export const confirmAndStoreBulletins = (input: {
   travailByStudentId?: Record<string, Record<string, string | number>>;
   decisionByStudentId?: Record<string, string>;
 }) =>
-  httpsCallable<typeof input, { classId: string; periodId: string; studentCount: number; classBulletinStoragePath: string }>(
-    functions,
-    "confirmAndStoreBulletins"
-  )(input);
+  backend.callable<typeof input, { classId: string; periodId: string; studentCount: number; classBulletinStoragePath: string }>("confirmAndStoreBulletins")(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Présences (rôle surveillant_general, + censeur/admin_ecole en override)               */
@@ -472,7 +423,7 @@ export interface ScanAttendanceSheetResult {
 }
 
 export const scanAttendanceSheet = (input: ScanAttendanceSheetInput) =>
-  httpsCallable<ScanAttendanceSheetInput, ScanAttendanceSheetResult>(functions, "scanAttendanceSheet")(input);
+  backend.callable<ScanAttendanceSheetInput, ScanAttendanceSheetResult>("scanAttendanceSheet")(input);
 
 export interface SubmitAttendanceInput {
   schoolId: string;
@@ -484,10 +435,7 @@ export interface SubmitAttendanceInput {
 }
 
 export const submitAttendance = (input: SubmitAttendanceInput) =>
-  httpsCallable<SubmitAttendanceInput, { attendanceId: string; count: number }>(functions, "submitAttendance")(input);
+  backend.callable<SubmitAttendanceInput, { attendanceId: string; count: number }>("submitAttendance")(input);
 
 export const configureAttendanceSettings = (input: { schoolId: string; alertThreshold: number }) =>
-  httpsCallable<typeof input, { schoolId: string; alertThreshold: number }>(
-    functions,
-    "configureAttendanceSettings"
-  )(input);
+  backend.callable<typeof input, { schoolId: string; alertThreshold: number }>("configureAttendanceSettings")(input);

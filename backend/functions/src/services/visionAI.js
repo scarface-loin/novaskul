@@ -19,6 +19,14 @@ function filePart(buffer, mimeType) {
 }
 
 async function callGemini(prompt, buffer, mimeType) {
+  // Sans clé (serveur autonome où l'IA est volontairement coupée, voir backend/README.md) :
+  // message clair plutôt qu'une erreur interne. La saisie manuelle reste toujours possible.
+  if (!GEMINI_API_KEY.value()) {
+    throw new HttpsError(
+      'failed-precondition',
+      "La lecture automatique par IA n'est pas activée pour cet établissement. Saisissez les informations à la main."
+    );
+  }
   try {
     const ai = getClient();
     const response = await ai.models.generateContent({

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ref, uploadBytes } from "firebase/storage";
 import {
   Badge,
   Button,
@@ -15,7 +14,7 @@ import {
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
 import { useAssignments } from "../../lib/useAssignments";
-import { storage } from "../../lib/firebase";
+import { backend } from "../../lib/api";
 import { listenClasses, listenSchool, listenStudentsByClass } from "../../lib/firestore";
 import { scanAttendanceSheet, submitAttendance, type ScanAttendanceSheetResult } from "../../lib/callables";
 import type { School, Student } from "../../lib/types";
@@ -139,7 +138,7 @@ export function Appel() {
       setStep("uploading");
       const compressed = await compressImage(pendingFile);
       const storagePath = `schools/${schoolId}/attendanceScans/${user.uid}/${Date.now()}-${compressed.name}`;
-      await uploadBytes(ref(storage, storagePath), compressed);
+      await backend.uploadFile(storagePath, compressed);
 
       setStep("analyzing");
       const { data } = await scanAttendanceSheet({

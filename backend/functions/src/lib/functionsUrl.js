@@ -6,7 +6,12 @@ const { REGION } = require('../config/constants');
 // l'URL de vérification à partir du projet courant sans configuration supplémentaire.
 // `GCLOUD_PROJECT` est renseigné automatiquement par l'environnement d'exécution des Cloud
 // Functions ; le repli ne sert qu'aux tests locaux hors émulateur/déploiement.
+//
+// Serveur autonome (server.js) : PUBLIC_API_URL donne son adresse publique, et la fonction y est
+// servie sous /http/verifyBulletin.
 function verifyBulletinUrl(token) {
+  const apiUrl = (process.env.PUBLIC_API_URL || '').replace(/\/+$/, '');
+  if (apiUrl) return `${apiUrl}/http/verifyBulletin?t=${encodeURIComponent(token)}`;
   const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || 'nova-aura';
   return `https://${REGION}-${projectId}.cloudfunctions.net/verifyBulletin?t=${encodeURIComponent(token)}`;
 }
