@@ -259,6 +259,12 @@ conversion depuis la page Prospects puisse démarrer directement en essai.
     enseignants peuvent lire le solde dû de leurs élèves (`totalPaid` et `balanceDue` sur le document élève). Faut-il le
     masquer, et faut-il le lier à Finances ? [à traiter ici : déplacer le solde hors du document
     élève lisible par les enseignants]
+11. **Quota de scans IA par palier** (§13) : combien de scans Gemini par trimestre au palier
+    Découverte et pendant un essai ? [Découverte : 30 par trimestre ; essai : 50 au total ;
+    palier payant : sans limite stricte, avec une alerte au super-admin au-delà de
+    2 scans par élève et par trimestre]
+12. **Bulletins générés dans le navigateur** (§13) : accepter que le PDF soit fabriqué par le PC
+    de l'école, le serveur ne faisant que signer ? [oui]
 
 ## 12. Découpage prévisionnel du plan
 
@@ -270,3 +276,33 @@ conversion depuis la page Prospects puisse démarrer directement en essai.
 6. `admin-school` : `useEntitlements`, navigation, bandeaux, page « Découvrir ».
 7. Build du site lisant `/config/pricing`.
 8. Script de migration + procédure de lancement (README).
+9. Compteur et quota de scans IA, journal de consommation de jetons.
+10. Bulletins PDF générés dans le navigateur, signature seule côté serveur.
+
+## 13. Maîtrise des coûts serveur
+
+Le poste de coût principal est **Gemini** (scanner de notes et lecture des pièces d'inscription) :
+il est payé à chaque scan et ne bénéficie d'aucun quota gratuit utile. Viennent loin derrière les
+bulletins PDF (fonctions à 1 Gio de mémoire), puis le reste, couvert par le quota gratuit mensuel
+des Cloud Functions à l'échelle visée.
+
+**Quota de scans.** Chaque appel à `processScannedGradeSheet` ou à `extractRegistrationDocument`
+incrémente `schools/{id}/usage/{trimestre}.aiScans` dans la même transaction que la vérification
+du droit d'accès. Le quota dépend de la source du droit (Q11) : en cas de dépassement, l'erreur
+est `failed-precondition` avec `reason: 'quota_scans'` et un message proposant la saisie manuelle
+(toujours possible, sans IA).
+
+**Mesure réelle.** `services/visionAI.js` enregistre les jetons consommés par chaque appel
+(`usageMetadata` de la réponse Gemini) dans le même document d'usage. Le super-admin voit le
+coût estimé par école et par trimestre, ce qui permet d'ajuster les prix et les quotas sur des
+chiffres réels plutôt que sur des estimations. Le budget de réflexion (« thinking ») du modèle
+est réglé au minimum utile : les jetons de réflexion sont facturés comme des jetons de sortie.
+
+**Bulletins dans le navigateur.** La mise en page et le PDF sont produits côté client (à partir des
+résultats déjà calculés). Le serveur ne garde qu'une fonction légère qui signe le jeton du
+QR code et enregistre l'empreinte du bulletin, ce qui suffit à `verifyBulletin`. La fonction
+Chromium à 1 Gio disparaît, et avec elle la dépendance `@sparticuz/chromium`.
+
+**Hors code, à faire par le propriétaire.** Créer un budget avec alertes dans Google Cloud
+(Facturation → Budgets et alertes), et une limite de dépense sur la clé Gemini si la console
+le permet.
