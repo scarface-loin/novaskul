@@ -73,8 +73,10 @@ Cette commande enchaîne trois étapes :
 À savoir : `sitemap.xml` est généré à partir de la table des routes (`site/src/i18n/routes.ts`), avec les
 liens `hreflang` ; les pages de remerciement (`/demo/merci`, `/en/demo/thanks`) sont en `noindex` et
 volontairement absentes du sitemap. La configuration Hosting (`backend/firebase.json`, cible `site`)
-publie les URL sans `.html` et sans slash final, met en cache un an les fichiers de `/_astro/` (leur nom
-change à chaque build) et force la revalidation des pages HTML.
+publie les URL sans `.html` et sans slash final, force la revalidation de toutes les pages
+(`Cache-Control: no-cache` sur `**`, URL propres comprises) puis met en cache un an les fichiers de `/_astro/`
+(leur nom change à chaque build) par une seconde règle placée après, qui l'emporte : l'ordre des règles de
+`headers` compte.
 
 ## 3. Première mise en ligne sur Firebase Hosting
 
@@ -100,6 +102,17 @@ La cible `site` est déjà déclarée dans `backend/firebase.json` et reliée au
 
 4. Vérifier l'adresse `https://novaskul.web.app` (ou `https://<nom-choisi>.web.app`) : pages FR et EN,
    `/tarifs`, une page inconnue (doit afficher la 404 du site), `/sitemap.xml` et `/robots.txt`.
+5. Contrôler les en-têtes de cache :
+
+   ```bash
+   curl -I https://novaskul.web.app/tarifs
+   curl -I https://novaskul.web.app/_astro/<un-fichier>      # adresse prise dans le code source de la page
+   ```
+
+   La première réponse doit contenir `cache-control: no-cache`, la seconde
+   `cache-control: public, max-age=31536000, immutable`. Sinon, ajuster les règles `headers` de la cible
+   `site` dans `backend/firebase.json` (une page servie avec `max-age=3600` peut rester périmée une heure
+   chez un visiteur et réclamer des fichiers `_astro` supprimés par le déploiement suivant), puis republier.
 
 Le formulaire de démo n'est pas utilisable depuis `*.web.app` tant que cette origine n'est pas autorisée
 côté fonction : ajouter `https://novaskul.web.app` à `SITE_ORIGINS` (section 5) si vous voulez le tester
@@ -188,14 +201,20 @@ confirme en une fois, après le premier déploiement :
 
 1. Ouvrir `https://novaskul.com/demo` avec les outils de développement (onglet Réseau), envoyer le formulaire
    avec de fausses données, puis « Copier au format cURL » la requête `submitDemoRequest`.
-2. Rejouer cette commande deux fois, en changeant à chaque fois `requestId` dans le corps (n'importe quel
-   nouvel identifiant) et en ajoutant un en-tête falsifié différent : `-H "X-Forwarded-For: 1.2.3.4"`, puis
-   `-H "X-Forwarded-For: 5.6.7.8"`.
-3. Dans la console Firestore, collection `rateLimits`, regarder les documents `lead_<empreinte>_<AAAAMMJJHH>`
-   de l'heure en cours : il doit y en avoir **un seul**, dont `count` a augmenté à chaque envoi. Si un
-   document supplémentaire apparaît à chaque valeur falsifiée, la limite par IP est contournable : à signaler
-   avant le lancement.
-4. Supprimer les demandes de test (page « Prospects » du super-admin ou console Firestore).
+2. Rejouer cette même commande deux fois, **sans toucher au corps** (donc avec le même `requestId`), en
+   ajoutant seulement un en-tête falsifié différent à chaque fois : `-H "X-Forwarded-For: 1.2.3.4"`, puis
+   `-H "X-Forwarded-For: 5.6.7.8"`. Le `requestId` copié depuis le formulaire est déjà valide ; si vous
+   construisez la requête à la main, il doit être un UUID v4 (autre format : réponse 400 avant tout compteur),
+   par exemple celui de `node -e "console.log(crypto.randomUUID())"`. Rejouer le même `requestId` ne crée ni
+   nouvelle demande ni e-mail (la fonction répond 201 comme pour un renvoi), mais le compteur par IP est
+   incrémenté à chaque fois : c'est ce que l'on observe. Rester sous 5 envois dans l'heure, sinon la réponse
+   est un 429.
+3. Dans la console Firestore, collection `rateLimits`, regarder les documents `lead_<empreinte>_<AAAAMMJJHH>`.
+   L'heure `AAAAMMJJHH` est en **UTC** (à 14 h 30 au Cameroun, elle vaut 13) : faire les trois envois dans la
+   même heure UTC. Il doit y avoir **un seul** document pour cette heure, avec `count` à 3 (l'envoi d'origine
+   et les deux rejeux). Si un document supplémentaire apparaît pour chaque valeur falsifiée, la limite par
+   IP est contournable : à signaler avant le lancement.
+4. Supprimer la demande de test (page « Prospects » du super-admin ou console Firestore).
 
 ### Suppression automatique des données (TTL)
 

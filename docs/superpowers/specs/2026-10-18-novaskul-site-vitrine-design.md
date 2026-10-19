@@ -92,7 +92,10 @@ super-admin/src/pages/Prospects.tsx           liste + tiroir de détail
   (versions stables publiées depuis au moins deux semaines).
 - **Hébergement** : 3ᵉ cible Firebase Hosting `site` dans `backend/firebase.json`
   (`public: "hosting/site"`, comme les deux apps ; `cleanUrls: true`, `trailingSlash: false`,
-  `404.html`, en-têtes de cache : assets fingerprintés `immutable` 1 an, HTML `no-cache`), site
+  `404.html`, en-têtes de cache : règle `**` en `no-cache` déclarée en premier, donc toutes les pages
+  y compris les URL propres `/tarifs`, puis règle `/_astro/**` en `public, max-age=31536000, immutable`
+  pour les assets fingerprintés, qui l'emporte car la dernière règle correspondante gagne ; un glob
+  `**/*.html` ne conviendrait pas, `cleanUrls` faisant demander `/tarifs` et jamais `tarifs.html`), site
   Firebase `novaskul` (ou `novaskul-site` si l'identifiant est pris) dans `.firebaserc`. Script
   racine `build:site` qui construit puis copie `site/dist` vers `backend/hosting/site`.
 - **Domaines** (après achat) : `novaskul.com` + `www` → site `site` ; plus tard `app.` → cible

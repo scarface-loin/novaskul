@@ -638,7 +638,7 @@ expect(xml.match(/<xhtml:link /g)).toHaveLength(54);                            
 - [ ] **Step 2: Lancer pour vérifier l'échec, puis implémenter** `sitemap.ts` (namespace `xmlns:xhtml="http://www.w3.org/1999/xhtml"`) et l'endpoint `sitemap.xml.ts` (`import.meta.env.SITE`). `robots.txt` contient `User-agent: *`, `Allow: /` et `Sitemap: https://novaskul.com/sitemap.xml`.
 - [ ] **Step 3: Analytics.** Dans `Base.astro`, si `site.cloudflareToken` n'est pas vide, ajouter `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token })}></script>`.
 - [ ] **Step 4: Hébergement.**
-  - Dans `backend/firebase.json`, ajouter la cible `{ "target": "site", "public": "hosting/site", "cleanUrls": true, "trailingSlash": false, "ignore": [...] }`, avec les en-têtes `/_astro/**` → `Cache-Control: public, max-age=31536000, immutable` et `**/*.html` → `Cache-Control: no-cache`.
+  - Dans `backend/firebase.json`, ajouter la cible `{ "target": "site", "public": "hosting/site", "cleanUrls": true, "trailingSlash": false, "ignore": [...] }`, avec les en-têtes, dans cet ordre (la dernière règle correspondante l'emporte) : `**` → `Cache-Control: no-cache`, puis `/_astro/**` → `Cache-Control: public, max-age=31536000, immutable`. Un glob `**/*.html` ne conviendrait pas : avec `cleanUrls`, les visiteurs demandent `/tarifs`, jamais `tarifs.html`.
   - Dans `backend/.firebaserc`, ajouter `"site": ["novaskul"]`.
   - `copy-to-hosting.mjs` fait `fs.rmSync` puis `fs.cpSync` de `site/dist` vers `backend/hosting/site`.
   - Le script racine devient `"build:site": "npm run build --workspace site && node site/scripts/copy-to-hosting.mjs"`.
