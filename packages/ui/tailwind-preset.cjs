@@ -33,39 +33,37 @@ module.exports = {
           900: "#0f172a",
           950: "#020617",
         },
-        // Identité "Nova" : violet cosmique en primaire (actions principales, liens, focus) +
-        // turquoise "aurore" en second accent (section 12). Les deux se marient en dégradé pour
-        // les moments de marque forts (portail/sidebar, écran de connexion, bannières d'accueil)
-        // sans jamais remplacer les couleurs sémantiques ci-dessous.
+        // Identité Novaskul = le logo : `brand` est la gamme jade (actions principales, liens,
+        // focus, éléments actifs) et `accent` le jaune de l'étoile (mises en avant ponctuelles,
+        // jamais un statut). Valeurs identiques à `src/brand/colors.ts`.
         brand: {
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          300: "#a5b4fc",
-          400: "#818cf8",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
-          950: "#1e1b4b",
+          25: "#F6FEF9",
+          50: "#ECFDF3",
+          100: "#D1FADF",
+          200: "#A6F4C5",
+          300: "#6CE9A6",
+          400: "#32D583",
+          500: "#12B76A",
+          600: "#039855",
+          700: "#027A48",
+          800: "#05603A",
+          900: "#054F31",
+          950: "#0F2A1E",
         },
-        // Second accent "aurore" — dégradés de marque, mises en avant, icônes de statistiques.
-        // Jamais utilisé pour un statut (réservé aux couleurs sémantiques ci-dessous).
         accent: {
-          50: "#f0fdfa",
-          100: "#ccfbf1",
-          200: "#99f6e4",
-          300: "#5eead4",
-          400: "#2dd4bf",
-          500: "#14b8a6",
-          600: "#0d9488",
-          700: "#0f766e",
-          800: "#115e59",
-          900: "#134e4a",
+          50: "#FFFBEB",
+          100: "#FEF3C7",
+          200: "#FDE68A",
+          300: "#FCD34D",
+          400: "#F5B700",
+          500: "#E0A300",
+          600: "#B98500",
+          700: "#946A00",
+          800: "#7A5700",
+          900: "#5C4100",
         },
-        // Gamme de marque Novaskul (spec vitrine §3) : utilisée par le site vitrine ; les apps
-        // gardent `brand` (indigo). Valeurs identiques à `src/brand/colors.ts`.
+        // Gamme de marque Novaskul (spec vitrine §3) sous son nom propre, utilisée par le site
+        // vitrine ; identique à `brand`.
         jade: {
           25: "#F6FEF9",
           50: "#ECFDF3",
@@ -86,12 +84,14 @@ module.exports = {
         // Couleurs sémantiques — réservées strictement au statut (succès/alerte/erreur/info),
         // jamais utilisées par pur effet décoratif (section 12/13).
         success: {
-          50: "#ecfdf5",
-          100: "#d1fae5",
-          200: "#a7f3d0",
-          500: "#10b981",
-          600: "#059669",
-          700: "#047857",
+          // Sarcelle plutôt que vert : un statut « réussi » ne doit pas se confondre avec la
+          // couleur de marque jade (vision §Identité visuelle).
+          50: "#F0FDF9",
+          100: "#CCFBEF",
+          200: "#99F6E0",
+          500: "#15B79E",
+          600: "#0E9384",
+          700: "#107569",
         },
         warning: {
           50: "#fffbeb",
@@ -121,6 +121,7 @@ module.exports = {
       fontFamily: {
         // Une seule famille de caractères (section 12), avec fallback système complet.
         sans: [
+          "Inter Variable",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",
@@ -162,7 +163,7 @@ module.exports = {
         md: "0 4px 8px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.06)",
         lg: "0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.08)",
         // Halo de marque — CTA en dégradé, carte mise en avant (section 12, usage ponctuel).
-        glow: "0 8px 24px -6px rgb(79 70 229 / 0.35), 0 4px 10px -4px rgb(20 184 166 / 0.25)",
+        glow: "0 8px 24px -6px rgb(3 152 85 / 0.35), 0 4px 10px -4px rgb(18 183 106 / 0.25)",
       },
       // Point de départ des durées de micro-interactions (section 11) : 150-250ms.
       transitionDuration: {

@@ -54,7 +54,7 @@ export function StringListEditor({
             }
           }}
           placeholder="Ajouter une valeur…"
-          className="min-h-touch flex-1 rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="min-h-touch flex-1 rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         />
         <Button type="button" variant="secondary" onClick={add}>
           <PlusIcon className="h-4 w-4" />

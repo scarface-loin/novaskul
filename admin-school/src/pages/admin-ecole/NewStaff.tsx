@@ -109,7 +109,7 @@ export function NewStaff() {
             id="staff-role"
             value={role}
             onChange={(e) => setRole(e.target.value as CreateStaffAccountInput["role"])}
-            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <option value="censeur">Censeur — mêmes droits que le proviseur, sauf la finance</option>
             <option value="surveillant_general">Surveillant général — contrôle des présences/absences</option>

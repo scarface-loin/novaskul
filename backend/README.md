@@ -97,6 +97,19 @@ L'émulateur Firestore demande Java : installer un **JDK 17 ou 21** (LTS). Sous 
 démarrage échoue sur un socket Unix (chemin du dossier temporaire trop long ou avec espaces),
 définir `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/tmp` (dossier existant).
 
+**Données de démonstration.** `scripts/seedEmulators.js` remplit les émulateurs avec un collège
+fictif (6 classes, 39 élèves, 3 enseignants, 2 demandes de correction) et un compte par rôle
+(`direction@`, `censeur@`, `sg@`, `prof@`, `super@demo.novaskul.com`, mot de passe `demo1234`).
+Il refuse de tourner hors émulateurs :
+
+```bash
+cd backend/scripts && npm install
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node seedEmulators.js
+```
+
+Puis `npm run dev:admin-school` (ou `dev:super-admin`) à la racine : en mode développement, les
+applications se branchent d'elles-mêmes sur les émulateurs.
+
 L'émulateur Functions active CORS pour toutes les fonctions HTTP : un pré-vol `OPTIONS` d'une
 origine refusée y reçoit 204, alors qu'en production `submitDemoRequest` répond 403. Vérifier ce
 cas après déploiement, pas en local.

@@ -22,7 +22,7 @@ export function Toggle({ label, checked, onChange, disabled }: ToggleProps) {
         onClick={() => onChange(!checked)}
         className={[
           "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2",
           checked ? "bg-brand-600" : "bg-neutral-300",
           disabled ? "cursor-not-allowed opacity-50" : "",
         ].join(" ")}

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { Spinner, FullScreenMessage, AlertTriangleIcon } from "@nova-school/ui";
-import { useAuth } from "../lib/auth";
+import { useAuth, type SchoolRole } from "../lib/auth";
 
-/** Réserve l'app aux comptes `admin_ecole`/`enseignant` (section 2.2). */
+const SCHOOL_ROLES: SchoolRole[] = ["admin_ecole", "censeur", "surveillant_general", "enseignant"];
+
+/** Réserve l'app aux comptes de l'établissement (direction, censeur, surveillant général, enseignant). */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, role, loading } = useAuth();
 
@@ -17,7 +19,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (!user) return <Navigate to="/connexion" replace />;
 
-  if (role !== "admin_ecole" && role !== "enseignant") {
+  if (!role || !SCHOOL_ROLES.includes(role)) {
     return (
       <FullScreenMessage
         icon={<AlertTriangleIcon className="h-10 w-10" />}

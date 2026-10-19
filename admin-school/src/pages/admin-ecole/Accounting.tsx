@@ -195,7 +195,7 @@ function StaffForm({
             id="linkedTeacher"
             value={linkedTeacherId}
             onChange={(e) => setLinkedTeacherId(e.target.value)}
-            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <option value="">Aucun</option>
             {teachers.map((t) => (
@@ -349,7 +349,7 @@ function EntryForm({ schoolId, onDone, onCancel }: { schoolId: string; onDone: (
             id="entry-type"
             value={type}
             onChange={(e) => setType(e.target.value as "recette" | "depense")}
-            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <option value="depense">Dépense</option>
             <option value="recette">Recette</option>

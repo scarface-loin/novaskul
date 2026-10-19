@@ -55,7 +55,7 @@ export function Schools() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un établissement…"
             aria-label="Rechercher un établissement"
-            className="min-h-touch w-full rounded border border-neutral-300 pl-9 pr-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch w-full rounded border border-neutral-300 pl-9 pr-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           />
         </div>
         <Button className="w-full sm:w-auto" onClick={() => navigate("/etablissements/nouveau")}>

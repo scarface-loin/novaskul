@@ -106,9 +106,9 @@ export function Prospects() {
                 type="button"
                 aria-pressed={status === s}
                 onClick={() => pickFilter(s)}
-                className={`min-h-touch shrink-0 rounded-full border px-4 text-body font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                className={`min-h-touch shrink-0 rounded-full border px-4 text-body font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
                   status === s
-                    ? "border-brand-600 bg-brand-600 text-white"
+                    ? "border-brand-700 bg-brand-700 text-white"
                     : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"
                 }`}
               >
@@ -124,7 +124,7 @@ export function Prospects() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher une école ou une ville…"
               aria-label="Rechercher une école ou une ville"
-              className="min-h-touch w-full rounded border border-neutral-300 pl-9 pr-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="min-h-touch w-full rounded border border-neutral-300 pl-9 pr-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             />
           </div>
 
@@ -145,8 +145,8 @@ export function Prospects() {
                     <Link
                       to={`?lead=${encodeURIComponent(l.id)}`}
                       aria-current={isSelected ? "true" : undefined}
-                      className={`block rounded-lg border bg-white p-lg shadow-sm transition hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-                        isSelected ? "border-brand-500 ring-1 ring-brand-500" : "border-neutral-200"
+                      className={`block rounded-lg border bg-white p-lg shadow-sm transition hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+                        isSelected ? "border-brand-500 ring-1 ring-brand-600" : "border-neutral-200"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">

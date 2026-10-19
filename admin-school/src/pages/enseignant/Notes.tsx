@@ -257,7 +257,7 @@ export function Notes() {
               id="period"
               value={periodId}
               onChange={(e) => setPeriodId(e.target.value)}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <option value="">Choisir…</option>
               {periods.map((p) => (
@@ -276,7 +276,7 @@ export function Notes() {
               value={sequenceKey}
               disabled={sequenceOptions.length === 0}
               onChange={(e) => setSequenceKey(e.target.value)}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-neutral-50"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:bg-neutral-50"
             >
               <option value="">Choisir…</option>
               {sequenceOptions.map((s) => (
@@ -358,7 +358,7 @@ export function Notes() {
                       <button
                         type="button"
                         onClick={() => openCorrection(r.studentId, r.value)}
-                        className="text-caption font-medium text-brand-600 hover:underline"
+                        className="text-caption font-medium text-brand-700 hover:underline"
                       >
                         Demander une correction
                       </button>
@@ -373,7 +373,7 @@ export function Notes() {
                       placeholder="Absent"
                       value={r.value}
                       onChange={(e) => updateValue(r.studentId, e.target.value)}
-                      className="min-h-touch w-24 rounded border border-neutral-300 px-3 text-center text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                      className="min-h-touch w-24 rounded border border-neutral-300 px-3 text-center text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                     />
                   </div>
                 </div>

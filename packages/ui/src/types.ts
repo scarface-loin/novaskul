@@ -1,4 +1,4 @@
-export type Role = "superadmin" | "admin_ecole" | "enseignant";
+export type Role = "superadmin" | "admin_ecole" | "censeur" | "surveillant_general" | "enseignant";
 
 export interface AuthClaims {
   role: Role;
@@ -14,6 +14,8 @@ export interface NavItem {
   overflow?: boolean;
   /** Compteur de nouveautés : pastille affichée dans Sidebar et Drawer quand > 0. */
   badge?: number;
+  /** Actif seulement sur l'adresse exacte (pas sur ses sous-pages). */
+  end?: boolean;
 }
 
 /**

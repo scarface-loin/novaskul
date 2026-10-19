@@ -241,7 +241,7 @@ export function RegisterStudent() {
                   l'extraction.
                 </p>
               </div>
-              <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded bg-brand-600 px-5 text-body font-medium text-white hover:bg-brand-700">
+              <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-lg bg-brand-700 px-5 text-body font-medium text-white hover:bg-brand-800">
                 <CameraIcon className="h-4 w-4" />
                 Photographier
                 <input
@@ -341,7 +341,7 @@ export function RegisterStudent() {
                   id="sexe"
                   value={form.sexe}
                   onChange={(e) => setField("sexe", e.target.value as "" | "M" | "F")}
-                  className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                  className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                 >
                   <option value="">—</option>
                   <option value="M">Masculin</option>
@@ -357,7 +357,7 @@ export function RegisterStudent() {
                   required
                   value={form.classId}
                   onChange={(e) => setField("classId", e.target.value)}
-                  className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                  className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                 >
                   <option value="" disabled>
                     Choisir une classe

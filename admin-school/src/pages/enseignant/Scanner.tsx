@@ -101,7 +101,7 @@ export function Scanner() {
               l'extraction.
             </p>
           </div>
-          <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded bg-brand-600 px-5 text-body font-medium text-white hover:bg-brand-700">
+          <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-lg bg-brand-700 px-5 text-body font-medium text-white hover:bg-brand-800">
             <CameraIcon className="h-4 w-4" />
             Photographier
             <input

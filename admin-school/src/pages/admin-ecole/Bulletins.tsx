@@ -205,7 +205,7 @@ export function Bulletins() {
                 setClassId(e.target.value);
                 setResults(null);
               }}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <option value="">Choisir…</option>
               {classes.map((c) => (
@@ -226,7 +226,7 @@ export function Bulletins() {
                 setPeriodId(e.target.value);
                 setResults(null);
               }}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <option value="">Choisir…</option>
               {periods.map((p) => (
@@ -287,7 +287,7 @@ export function Bulletins() {
                       <button
                         type="button"
                         onClick={() => handleDownload(b.pdfStoragePath!)}
-                        className="text-caption font-medium text-brand-600 hover:underline"
+                        className="text-caption font-medium text-brand-700 hover:underline"
                       >
                         Télécharger
                       </button>
@@ -411,7 +411,7 @@ export function Bulletins() {
                             onChange={(e) =>
                               setDecisionByStudentId((prev) => ({ ...prev, [r.studentId]: e.target.value }))
                             }
-                            className="min-h-touch w-fit rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                            className="min-h-touch w-fit rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                           >
                             {decisions.map((d) => (
                               <option key={d} value={d}>

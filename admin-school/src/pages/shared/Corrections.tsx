@@ -343,7 +343,7 @@ function NewRequestForm({
                 setClassId(c ?? "");
                 setSubjectId(s ?? "");
               }}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <option value="">Choisir…</option>
               {assignments?.map((a) => (
@@ -366,7 +366,7 @@ function NewRequestForm({
                   setClassId(e.target.value);
                   setSubjectId("");
                 }}
-                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 <option value="">Choisir…</option>
                 {classes.map((c) => (
@@ -385,7 +385,7 @@ function NewRequestForm({
                 value={subjectId}
                 disabled={!classId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-neutral-50"
+                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:bg-neutral-50"
               >
                 <option value="">Choisir…</option>
                 {adminSubjects.map((s) => (
@@ -407,7 +407,7 @@ function NewRequestForm({
               id="req-period"
               value={periodId}
               onChange={(e) => setPeriodId(e.target.value)}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <option value="">Choisir…</option>
               {periods.map((p) => (
@@ -426,7 +426,7 @@ function NewRequestForm({
               value={sequenceKey}
               disabled={sequenceOptions.length === 0}
               onChange={(e) => setSequenceKey(e.target.value)}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-neutral-50"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:bg-neutral-50"
             >
               <option value="">Choisir…</option>
               {sequenceOptions.map((s) => (
@@ -445,7 +445,7 @@ function NewRequestForm({
               value={studentId}
               disabled={!classId}
               onChange={(e) => setStudentId(e.target.value)}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-neutral-50"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:bg-neutral-50"
             >
               <option value="">Choisir…</option>
               {students.map((s) => (

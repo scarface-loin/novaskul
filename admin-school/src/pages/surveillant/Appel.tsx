@@ -241,7 +241,7 @@ export function Appel() {
                 id="appel-classe"
                 value={classId}
                 onChange={(e) => setClassId(e.target.value)}
-                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 <option value="">Choisir…</option>
                 {classes.map((c) => (
@@ -261,7 +261,7 @@ export function Appel() {
                 value={date}
                 max={todayIso()}
                 onChange={(e) => setDate(e.target.value)}
-                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
               />
             </div>
           </div>
@@ -305,7 +305,7 @@ export function Appel() {
             {className} — {date}. Cadrez toute la fiche, à plat, bien éclairée.
           </p>
         </div>
-        <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded bg-brand-600 px-5 text-body font-medium text-white hover:bg-brand-700">
+        <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-lg bg-brand-700 px-5 text-body font-medium text-white hover:bg-brand-800">
           <CameraIcon className="h-4 w-4" />
           Photographier
           <input

@@ -3,11 +3,10 @@ import { Link } from "react-router-dom";
 import {
   Badge,
   BuildingIcon,
-  Button,
   Card,
   CheckIcon,
   ErrorBanner,
-  NovaMark,
+  LogoMark,
   PlusIcon,
   Skeleton,
   UsersIcon,
@@ -65,25 +64,26 @@ export function Dashboard() {
   if (!data) return null;
 
   const kpis = [
-    { label: "Établissements actifs", value: data.totals.activeCount, icon: <BuildingIcon className="h-5 w-5" />, tone: "bg-brand-50 text-brand-600" },
+    { label: "Établissements actifs", value: data.totals.activeCount, icon: <BuildingIcon className="h-5 w-5" />, tone: "bg-brand-50 text-brand-700" },
     { label: "Suspendus", value: data.totals.suspendedCount, icon: <XIcon className="h-5 w-5" />, tone: "bg-danger-50 text-danger-600" },
     { label: "Élèves (total)", value: data.totals.totalStudents, icon: <UsersIcon className="h-5 w-5" />, tone: "bg-accent-50 text-accent-600" },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="bg-nova-aurora relative overflow-hidden rounded-xl p-lg text-white sm:p-xl">
-        <NovaMark className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 text-white/10" />
+      <div className="bg-brand-hero relative overflow-hidden rounded-xl p-lg text-white sm:p-xl">
+        <LogoMark size={150} className="pointer-events-none absolute -bottom-10 -right-8 opacity-[0.12]" />
         <p className="text-caption text-brand-200/80">{greeting()}</p>
         <p className="mt-1 text-title-lg">{data.totals.schoolCount} établissement(s) sur la plateforme</p>
         <p className="mt-2 max-w-md text-body text-brand-100/80">
           {data.totals.totalStudents.toLocaleString("fr-FR")} élèves accompagnés au total.
         </p>
-        <Link to="/etablissements/nouveau" className="mt-4 inline-block">
-          <Button variant="gradient" size="md">
-            <PlusIcon className="h-4 w-4" />
-            Nouvel établissement
-          </Button>
+        <Link
+          to="/etablissements/nouveau"
+          className="mt-4 inline-flex min-h-touch items-center gap-2 rounded-lg bg-white px-4 text-body font-medium text-brand-800 shadow-sm hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800"
+        >
+          <PlusIcon className="h-4 w-4" />
+          Nouvel établissement
         </Link>
       </div>
 

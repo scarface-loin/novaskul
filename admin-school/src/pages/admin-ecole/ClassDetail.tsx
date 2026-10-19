@@ -154,7 +154,7 @@ function ClassInfoCard({
               id="classTeacherUid"
               value={classTeacherUid}
               onChange={(e) => setClassTeacherUid(e.target.value)}
-              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <option value="">—</option>
               {teachers.map((t) => (
@@ -468,7 +468,7 @@ function SubjectForm({
             id="teacherUid"
             value={teacherUid}
             onChange={(e) => setTeacherUid(e.target.value)}
-            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <option value="">—</option>
             {teachers.map((t) => (

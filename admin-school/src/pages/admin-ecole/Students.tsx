@@ -53,7 +53,7 @@ export function Students() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un élève…"
             aria-label="Rechercher un élève"
-            className="min-h-touch w-full rounded border border-neutral-300 pl-9 pr-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch w-full rounded border border-neutral-300 pl-9 pr-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           />
         </div>
         <Button className="hidden lg:inline-flex" onClick={() => navigate("/eleves/nouveau")}>
@@ -72,7 +72,7 @@ export function Students() {
           description={query ? "Essayez une autre recherche." : "Inscrivez le premier élève de l'établissement."}
           action={
             !query && (
-              <Link to="/eleves/nouveau" className="inline-flex items-center gap-2 rounded bg-brand-600 px-4 py-2 text-body font-medium text-white">
+              <Link to="/eleves/nouveau" className="inline-flex items-center gap-2 rounded bg-brand-700 px-4 py-2 text-body font-medium text-white">
                 <PlusIcon className="h-4 w-4" />
                 Inscrire un élève
               </Link>
@@ -133,7 +133,7 @@ export function Students() {
                     tabIndex={0}
                     onClick={() => navigate(`/eleves/${s.id}`)}
                     onKeyDown={(e) => e.key === "Enter" && navigate(`/eleves/${s.id}`)}
-                    className="cursor-pointer hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+                    className="cursor-pointer hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600"
                   >
                     <td className="px-4 py-3 font-medium text-neutral-900">
                       {s.nom} {s.prenom}

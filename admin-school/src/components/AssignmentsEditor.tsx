@@ -125,7 +125,7 @@ export function AssignmentsEditor({
               setPickerClassId(e.target.value);
               setPickerSubjectId("");
             }}
-            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <option value="">Choisir…</option>
             {classes.map((c) => (
@@ -144,7 +144,7 @@ export function AssignmentsEditor({
             value={pickerSubjectId}
             disabled={!pickerClassId}
             onChange={(e) => setPickerSubjectId(e.target.value)}
-            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-neutral-50"
+            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:bg-neutral-50"
           >
             <option value="">Choisir…</option>
             {pickerSubjects.map((s) => (

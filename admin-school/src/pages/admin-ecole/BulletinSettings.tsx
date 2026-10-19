@@ -202,7 +202,7 @@ function PeriodForm({
             id="period-type"
             value={type}
             onChange={(e) => setType(e.target.value as "trimestre" | "semestre")}
-            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <option value="trimestre">Trimestre</option>
             <option value="semestre">Semestre</option>
@@ -296,7 +296,7 @@ function TemplateConfigCard({ schoolId }: { schoolId: string }) {
                 id="scope"
                 value={config.bulletinScope}
                 onChange={(e) => set("bulletinScope", e.target.value as BulletinTemplateConfig["bulletinScope"])}
-                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 <option value="trimestriel">Trimestriel</option>
                 <option value="annuel">Annuel</option>

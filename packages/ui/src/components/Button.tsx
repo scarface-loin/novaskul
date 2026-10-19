@@ -13,15 +13,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    "bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 disabled:bg-neutral-300",
+    "bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900 disabled:bg-neutral-300",
   secondary:
     "bg-white text-neutral-800 border border-neutral-300 hover:bg-neutral-50 active:bg-neutral-100 disabled:text-neutral-400",
   ghost: "bg-transparent text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200 disabled:text-neutral-400",
-  danger: "bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-800 disabled:bg-neutral-300",
+  danger: "bg-danger-600 text-white hover:bg-danger-700 active:bg-danger-700 disabled:bg-neutral-300",
   // Réservé aux actions "vedette" (ex. créer un établissement, confirmer un jalon) — pas pour un
   // usage systématique, sinon l'effet de mise en avant se dilue (section 12).
   gradient:
-    "bg-gradient-to-r from-brand-600 to-accent-600 text-white shadow-glow hover:from-brand-700 hover:to-accent-700 active:from-brand-800 active:to-accent-700 disabled:from-neutral-300 disabled:to-neutral-300",
+    "bg-gradient-to-b from-brand-700 to-brand-800 text-white shadow-glow hover:from-brand-800 hover:to-brand-900 active:from-brand-800 active:to-brand-900 disabled:from-neutral-300 disabled:to-neutral-300 disabled:shadow-none",
 };
 
 const sizeClasses: Record<Size, string> = {
@@ -42,9 +42,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={[
-        "inline-flex items-center justify-center gap-2 rounded font-medium",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium",
         "transition ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2",
         "disabled:cursor-not-allowed",
         variantClasses[variant],
         sizeClasses[size],

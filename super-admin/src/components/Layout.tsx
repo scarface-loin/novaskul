@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { AppShell, Button, LogOutIcon, NovaMark } from "@nova-school/ui";
+import { AppShell, LogOutIcon, Logo } from "@nova-school/ui";
 import { useAuth } from "../lib/auth";
 import { countNewLeads } from "../lib/leads";
 import { navItems } from "./nav";
@@ -41,38 +41,38 @@ export function Layout() {
   );
   const outletContext = useMemo<LayoutContext>(() => ({ refreshNewLeads }), [refreshNewLeads]);
   const pageTitle =
-    titles[location.pathname] ?? (location.pathname.startsWith("/etablissements/") ? "Établissement" : "Nova School");
+    titles[location.pathname] ?? (location.pathname.startsWith("/etablissements/") ? "Établissement" : "Novaskul");
+
+  useEffect(() => {
+    document.title = `${pageTitle} · Novaskul`;
+  }, [pageTitle]);
+
+  const userBlock = (
+    <div className="flex items-center justify-between gap-2">
+      <span className="min-w-0">
+        <span className="block truncate text-body font-medium text-neutral-900">{user?.email}</span>
+        <span className="block text-caption text-neutral-500">Super-admin</span>
+      </span>
+      <button
+        type="button"
+        onClick={() => signOut()}
+        aria-label="Se déconnecter"
+        className="flex h-touch w-touch shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+      >
+        <LogOutIcon className="h-5 w-5" />
+      </button>
+    </div>
+  );
 
   return (
     <AppShell
       navItems={items}
       mobileNav="drawer"
       pageTitle={pageTitle}
-      sidebarHeader={
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-accent-300">
-            <NovaMark className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-title text-white">Nova School</p>
-            <p className="text-caption text-brand-200/80">Superadmin</p>
-          </div>
-        </div>
-      }
-      sidebarFooter={
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-caption text-brand-200/80">{user?.email}</span>
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={() => signOut()}
-            aria-label="Se déconnecter"
-            className="text-brand-200/80 hover:bg-white/10 hover:text-white"
-          >
-            <LogOutIcon className="h-5 w-5" />
-          </Button>
-        </div>
-      }
+      sidebarHeader={<Logo size={30} subtitle="Super-admin" />}
+      drawerHeader={<Logo size={28} subtitle="Super-admin" />}
+      sidebarFooter={userBlock}
+      drawerFooter={userBlock}
     >
       <Outlet context={outletContext} />
     </AppShell>

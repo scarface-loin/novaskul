@@ -191,13 +191,35 @@ export const InboxIcon = (p: IconProps) =>
     p
   );
 
-/**
- * Marque "Nova" — étincelle à 4 branches (pas un pictogramme du set ci-dessus : plein, pas de
- * trait) utilisée comme logo dans le portail (sidebar, écran de connexion). `currentColor` pour
- * s'adapter au fond clair ou sombre selon le contexte.
- */
-export const NovaMark = (p: IconProps) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" {...p}>
-    <path d="M12 2c.6 3.6 1.4 6 3 7.6 1.6 1.6 4 2.4 7 3-3.6.6-6 1.4-7.6 3-1.6 1.6-2.4 4-3 7.6-.6-3.6-1.4-6-3-7.6-1.6-1.6-4-2.4-7-3 3.6-.6 6-1.4 7.6-3 1.6-1.6 2.4-4 3-7.6Z" />
-  </svg>
-);
+
+export const BookIcon = (p: IconProps) =>
+  base(
+    <>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" />
+      <path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5" />
+    </>,
+    p
+  );
+
+export const ChartIcon = (p: IconProps) =>
+  base(
+    <>
+      <path d="M4 20h16" />
+      <path d="M7 16v-5M12 16V7M17 16v-8" />
+    </>,
+    p
+  );
+
+/** Lanceur d'espaces : grille 2×2 de carrés arrondis, comme le logo. */
+export const SpacesIcon = (p: IconProps) =>
+  base(
+    <>
+      <rect x="4" y="4" width="7" height="7" rx="2" />
+      <rect x="13" y="4" width="7" height="7" rx="2" />
+      <rect x="4" y="13" width="7" height="7" rx="2" />
+      <rect x="13" y="13" width="7" height="7" rx="2" />
+    </>,
+    p
+  );
+
+export const ChevronDownIcon = (p: IconProps) => base(<path d="m6 9 6 6 6-6" />, p);

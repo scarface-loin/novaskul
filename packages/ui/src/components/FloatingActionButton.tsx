@@ -16,9 +16,9 @@ export function FloatingActionButton({ icon, label, className = "", ...rest }: F
       aria-label={label}
       className={[
         "fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center",
-        "rounded-full bg-brand-600 text-white shadow-lg transition active:scale-95",
+        "rounded-full bg-brand-700 text-white shadow-lg transition active:scale-95",
         "motion-reduce:transition-none motion-reduce:active:scale-100 lg:hidden",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2",
         className,
       ].join(" ")}
       {...rest}

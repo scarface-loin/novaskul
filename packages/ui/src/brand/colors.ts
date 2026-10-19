@@ -21,4 +21,4 @@ export const JADE = {
 export const STAR = "#F5B700";
 
 /** Encre du titre de marque (wordmark « nova »). */
-export const BRAND_INK = "#0F2A1E";
+export const BRAND_INK = "#0F2A1E"; // = brand-950 du preset

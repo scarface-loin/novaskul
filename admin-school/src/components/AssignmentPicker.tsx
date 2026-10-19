@@ -49,7 +49,7 @@ export function AssignmentPicker({
           value={selected}
           onChange={(e) => setSelected(e.target.value)}
           aria-label="Classe et matière"
-          className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           <option value="">Choisir une classe et une matière…</option>
           {rows?.map((r) => (

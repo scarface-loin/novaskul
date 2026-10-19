@@ -27,7 +27,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const linkButton =
-  "inline-flex min-h-touch items-center justify-center rounded border border-neutral-300 bg-white px-4 text-body font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
+  "inline-flex min-h-touch items-center justify-center rounded border border-neutral-300 bg-white px-4 text-body font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600";
 
 export interface LeadDetailProps {
   lead: Lead;
@@ -167,7 +167,7 @@ export function LeadDetail({ lead, onBack, onStatusPicked, onStatusSaved }: Lead
           value={pendingStatus ?? lead.status}
           disabled={statusBusy}
           onChange={(e) => changeStatus(e.target.value as LeadStatus)}
-          className="min-h-touch rounded border border-neutral-300 bg-white px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:text-neutral-400"
+          className="min-h-touch rounded border border-neutral-300 bg-white px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:text-neutral-400"
         >
           {LEAD_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -203,7 +203,7 @@ export function LeadDetail({ lead, onBack, onStatusPicked, onStatusSaved }: Lead
           maxLength={NOTE_MAX_LENGTH}
           rows={3}
           placeholder="Ajouter une note (appel, rendez-vous, remarque…)"
-          className="rounded border border-neutral-300 px-3 py-2 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="rounded border border-neutral-300 px-3 py-2 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         />
         {noteError && <p className="text-caption text-danger-600">{noteError}</p>}
         <Button
