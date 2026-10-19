@@ -281,12 +281,18 @@ const INITIAL_STUDENTS = 120;
     };
 
     let messageTimer: number | undefined;
+    // Saisie déjà affichée : le blur ou le change qui suit une frappe ne réécrit pas les zones
+    // aria-live, sinon le lecteur d'écran annoncerait une seconde fois le même résultat.
+    let renderedKey: string | undefined;
 
     const render = () => {
-      window.clearTimeout(messageTimer);
-      espacesMessage.textContent = "";
       const espaces = checkedEspaces();
       const period = selectedPeriod();
+      const key = `${students.value}|${espaces.join(",")}|${period}`;
+      if (key === renderedKey) return;
+      renderedKey = key;
+      window.clearTimeout(messageTimer);
+      espacesMessage.textContent = "";
       const result = evaluateInput(students.value, espaces, period);
 
       const invalid = result.status === "invalid";

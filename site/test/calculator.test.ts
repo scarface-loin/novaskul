@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { computeQuote } from "@nova-school/pricing";
-import { site } from "../src/config/site";
+
+// Paiement Mobile Money pas encore en ligne, quelle que soit la configuration du moment :
+// le cas « en ligne » est couvert par calculatorCopy.test.ts.
+vi.mock("../src/config/site", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../src/config/site")>();
+  return { site: { ...original.site, mobileMoneyLive: false } };
+});
+
 import {
   MAX_STUDENTS,
   demoUrlFromQuote,
@@ -214,7 +221,6 @@ describe("describeQuote (textes du total, depuis les vrais dictionnaires)", () =
   });
 
   it("frais : aucune mention de Mobile Money tant que le paiement n'est pas en ligne", () => {
-    expect(site.mobileMoneyLive).toBe(false);
     const quote = computeQuote({ students: 120, espaces: ["pedagogie"], period: "trimestre" });
     for (const locale of ["fr", "en"] as const) {
       const view = describeQuote(quote, buildCalculatorCopy(locale), locale);

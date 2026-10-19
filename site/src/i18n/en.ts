@@ -19,7 +19,7 @@ export const en: Dict = {
     homeLabel: "Novaskul, back to home",
     skipToContent: "Skip to content",
     switchLanguage: "Français",
-    switchLanguageLabel: "Switch the site to French",
+    switchLanguageLabel: "Français : switch the site to French",
   },
   footer: {
     tagline: "School management built for schools in Cameroon.",

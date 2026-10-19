@@ -73,6 +73,18 @@ la clé/le quota/la facturation restent rattachés au même projet Firebase).
 ```
 GEMINI_API_KEY=la_cle_recuperee_sur_aistudio
 BULLETIN_SIGNING_SECRET=une_chaine_aleatoire_quelconque
+RESEND_API_KEY=re_quelconque
+LEAD_HASH_SALT=une_chaine_aleatoire_quelconque
+```
+
+Les paramètres (`defineString`) se placent dans `functions/.env.local` (lui aussi ignoré par git) ;
+sans eux, l'émulateur les demande au clavier et attend :
+
+```
+NOTIFY_EMAIL=vous@example.com
+NOTIFY_FROM=Novaskul <onboarding@resend.dev>
+SITE_ORIGINS=https://novaskul.com,http://localhost:4321
+SUPERADMIN_URL=https://nova-aura-admin.web.app
 ```
 
 ## Émulateurs / développement local
@@ -80,6 +92,14 @@ BULLETIN_SIGNING_SECRET=une_chaine_aleatoire_quelconque
 ```bash
 firebase emulators:start --only functions,firestore,auth,storage
 ```
+
+L'émulateur Firestore demande Java : installer un **JDK 17 ou 21** (LTS). Sous Windows, si le
+démarrage échoue sur un socket Unix (chemin du dossier temporaire trop long ou avec espaces),
+définir `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/tmp` (dossier existant).
+
+L'émulateur Functions active CORS pour toutes les fonctions HTTP : un pré-vol `OPTIONS` d'une
+origine refusée y reçoit 204, alors qu'en production `submitDemoRequest` répond 403. Vérifier ce
+cas après déploiement, pas en local.
 
 ## Premier compte superadmin
 

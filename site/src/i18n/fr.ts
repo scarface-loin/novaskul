@@ -61,7 +61,7 @@ export const fr = {
     homeLabel: "Novaskul, retour à l’accueil",
     skipToContent: "Aller au contenu",
     switchLanguage: "English",
-    switchLanguageLabel: "Passer le site en anglais",
+    switchLanguageLabel: "English : passer le site en anglais",
   },
   footer: {
     tagline: "La gestion scolaire pensée pour les établissements du Cameroun.",

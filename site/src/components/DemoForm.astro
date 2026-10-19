@@ -301,7 +301,7 @@ const choiceClass =
     <button
       type="submit"
       data-submit
-      class="btn-primary h-12 w-full px-6 text-base shadow-sm disabled:cursor-wait disabled:opacity-70 sm:w-auto"
+      class="btn-primary h-12 w-full px-6 text-base shadow-sm aria-disabled:cursor-wait aria-disabled:opacity-70 sm:w-auto"
     >
       <span data-submit-label>{form.submit}</span>
     </button>
@@ -434,6 +434,14 @@ const choiceClass =
     const elapsedMs = () => performance.now() - renderedPerf;
     let requestId = newRequestId();
     let sending = false;
+    // Vrai une fois la demande enregistrée : seul un retour arrière après ce succès justifie un
+    // nouvel identifiant (sinon le serveur prendrait une nouvelle demande pour un rejeu).
+    let created = false;
+    // Blocs de champs, figés pendant l'envoi : une modification faite à ce moment-là ne
+    // partirait pas et serait perdue à la redirection.
+    const fieldBlocks = Array.from(form.children).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && !el.contains(submit),
+    );
     let statusTimer: number | undefined;
 
     const values = (): LeadFormValues => ({
@@ -504,9 +512,14 @@ const choiceClass =
       whatsapp.hidden = false;
     };
 
+    // `aria-disabled` plutôt que `disabled` : le bouton garde le focus, qui ne se perd pas
+    // quand les champs deviennent inertes. `sending` empêche déjà un second envoi.
     const setSending = (on: boolean) => {
       sending = on;
-      submit.disabled = on;
+      if (on && fieldBlocks.some((block) => block.contains(document.activeElement))) submit.focus();
+      for (const block of fieldBlocks) block.inert = on;
+      if (on) submit.setAttribute("aria-disabled", "true");
+      else submit.removeAttribute("aria-disabled");
       submitLabel.textContent = on ? copy.sending : copy.submit;
     };
 
@@ -580,6 +593,7 @@ const choiceClass =
       switch (outcome.kind) {
         case "created":
           // Sans paramètre : aucune donnée personnelle dans l'adresse. Le bouton reste désactivé.
+          created = true;
           window.location.assign(config.thanksPath);
           return;
         case "rejected": {
@@ -613,10 +627,14 @@ const choiceClass =
     form.addEventListener("input", clearError);
     form.addEventListener("change", clearError);
 
-    // Retour arrière après un envoi réussi : la page revient du cache avec le bouton désactivé.
+    // Retour arrière : la page revient du cache, peut-être en plein envoi. Un nouvel identifiant
+    // seulement si la demande précédente a été enregistrée ; sinon un renvoi reste un rejeu.
     window.addEventListener("pageshow", (event) => {
       if (!event.persisted) return;
-      requestId = newRequestId();
+      if (created) {
+        requestId = newRequestId();
+        created = false;
+      }
       renderedPerf = performance.now();
       setSending(false);
       setStatus("", null);

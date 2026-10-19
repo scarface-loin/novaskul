@@ -62,16 +62,15 @@ export function NewSchool() {
       const payload: CreateSchoolInput = { ...form };
       if (!payload.adminPassword) delete payload.adminPassword;
       const { data } = await createSchool(payload);
-      // L'établissement est créé : un échec ici ne doit jamais le remettre en cause.
+      // Le mot de passe temporaire s'affiche tout de suite : il ne doit jamais dépendre de
+      // la mise à jour du prospect, qui suit sans être attendue.
+      setResult(data);
       if (leadId) {
-        try {
-          await updateLead({ leadId, status: "converti", convertedSchoolId: data.schoolId });
-        } catch (err) {
+        updateLead({ leadId, status: "converti", convertedSchoolId: data.schoolId }).catch((err) => {
           console.warn("Prospect non marqué comme converti", err);
           setLeadWarning(true);
-        }
+        });
       }
-      setResult(data);
     } catch (err) {
       setError(classifyCallableError(err).message);
     } finally {

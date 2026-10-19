@@ -1,7 +1,7 @@
 // Contrôle avant lancement : liste tout ce qui reste à fournir ou à valider dans le code du site
 // (spec §12). Parcourt `site/src/**/*.ts` et `site/src/**/*.astro` et signale :
 //   - `À VALIDER`     : chiffre, durée ou texte à confirmer (commentaires `// À VALIDER : …`) ;
-//   - `À COMPLÉTER`   : champ d'identité inconnu, écrit `[À COMPLÉTER : libellé]` dans les pages
+//   - `À COMPLÉTER`   : champ d'identité inconnu, écrit `[À COMPLÉTER : libellé]` (ou `[À COMPLÉTER]`) dans les pages
 //                       légales (format lu par `LegalPage.astro`) ;
 //   - `237000000000`  : le numéro WhatsApp fictif de `site/src/config/site.ts`.
 // Code de sortie : 1 s'il reste au moins une occurrence, 0 sinon.
@@ -21,7 +21,7 @@ const srcRoot = resolve(process.argv[2] ?? join(siteRoot, "src"));
 
 const MARKERS = [
   { name: "À VALIDER", pattern: /À VALIDER/ },
-  { name: "À COMPLÉTER", pattern: /\[À COMPLÉTER\s*:\s*[^\]…\s]/ },
+  { name: "À COMPLÉTER", pattern: /\[À COMPLÉTER(?:\s*\]|\s*:\s*[^\]…\s])/ },
   { name: "237000000000", pattern: /237000000000/ },
 ];
 
