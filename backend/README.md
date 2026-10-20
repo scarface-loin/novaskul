@@ -97,14 +97,21 @@ L'émulateur Firestore demande Java : installer un **JDK 17 ou 21** (LTS). Sous 
 démarrage échoue sur un socket Unix (chemin du dossier temporaire trop long ou avec espaces),
 définir `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/tmp` (dossier existant).
 
-**Données de démonstration.** `scripts/seedEmulators.js` remplit les émulateurs avec un collège
-fictif (6 classes, 39 élèves, 3 enseignants, 2 demandes de correction) et un compte par rôle
-(`direction@`, `censeur@`, `sg@`, `prof@`, `super@demo.novaskul.com`, mot de passe `demo1234`).
-Il refuse de tourner hors émulateurs :
+**Établissement de démonstration.** `scripts/seedDemo.js` crée un collège fictif complet, pour
+voir toutes les interfaces ou faire une démonstration à un prospect : 6 classes, 46 élèves avec
+paiements et reçus, 4 enseignants affectés, notes du 1er trimestre (bulletins calculables), appels
+de la semaine, personnel et salaires, recettes et dépenses, demandes de correction, 4 prospects.
+Un compte par rôle : `direction@`, `censeur@`, `sg@`, `prof@demo.novaskul.com` (et
+`super@demo.novaskul.com` avec `--super-admin`). Relancer le script remet la démo à neuf.
 
 ```bash
 cd backend/scripts && npm install
-FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node seedEmulators.js
+# Émulateurs (mot de passe demo1234) :
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node seedDemo.js --super-admin
+# Projet en ligne (clé serviceAccountKey.json dans ce dossier ; mot de passe aléatoire affiché) :
+node seedDemo.js --projet-reel
+# Tout retirer :
+node seedDemo.js --projet-reel --supprimer
 ```
 
 Puis `npm run dev:admin-school` (ou `dev:super-admin`) à la racine : en mode développement, les
