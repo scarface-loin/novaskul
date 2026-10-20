@@ -8,8 +8,8 @@ function generateTempPassword() {
   return crypto.randomBytes(9).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) + 'Aa1!';
 }
 
-// superadmin - Crée l'établissement + le compte admin école (Admin SDK uniquement, jamais
-// d'auto-inscription - section 4 / 11).
+// superadmin - Crée l'établissement + le compte admin école (Admin SDK). Les écoles de 50 élèves
+// au plus peuvent aussi s'inscrire seules au palier gratuit (modules/signup/signupSchool.js).
 exports.createSchool = onCall({ region: REGION }, async (request) => {
   requireSuperadmin(request.auth);
   const { name, type, code, address, phone, maxStudents, academicYear, adminEmail, adminPassword, ministryHeader } = request.data || {};

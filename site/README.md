@@ -129,11 +129,13 @@ personnalisé ».
    quelques heures.
 2. **`www.novaskul.com`** sur le même site : à ajouter aussi, de préférence en redirection vers
    `novaskul.com` (option proposée par la console).
-3. **Plus tard**, pour les applications, en répétant la même opération sur leur propre site Hosting :
-   `app.novaskul.com` sur le site `nova-aura` (cible `admin-school`) et `admin.novaskul.com` sur le site
-   `nova-aura-admin` (cible `super-admin`). À ce moment-là, mettre à jour `appUrl` dans
-   `site/src/config/site.ts` (aujourd'hui `https://nova-aura.web.app`) et `SUPERADMIN_URL` dans
-   `backend/functions/.env`, puis republier.
+3. **L'application école** est servie par ce même site, sous `/app` (`novaskul.com/app`) : rien à
+   brancher pour elle. Dans la console Firebase, ajouter `novaskul.com` aux **domaines autorisés**
+   d'Authentication (Authentication > Paramètres), sinon la connexion échoue sur ce domaine.
+   L'ancienne adresse `nova-aura.web.app` redirige vers `/app` (cible `admin-school` de
+   `firebase.json`) : passer la destination à `https://novaskul.com/app/...` une fois le domaine actif.
+   Le super-admin garde son site (`nova-aura-admin`, éventuellement `admin.novaskul.com`) ; mettre
+   alors à jour `SUPERADMIN_URL` dans `backend/functions/.env`, puis republier.
 
 Une fois le domaine actif, déclarer `https://novaskul.com/sitemap.xml` dans Google Search Console.
 

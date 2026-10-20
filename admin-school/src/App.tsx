@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
@@ -29,6 +29,7 @@ const MyClasses = lazy(() => import("./pages/enseignant/MyClasses").then((m) => 
 const Scanner = lazy(() => import("./pages/enseignant/Scanner").then((m) => ({ default: m.Scanner })));
 const Notes = lazy(() => import("./pages/enseignant/Notes").then((m) => ({ default: m.Notes })));
 const Appel = lazy(() => import("./pages/surveillant/Appel").then((m) => ({ default: m.Appel })));
+const Signup = lazy(() => import("./pages/Signup").then((m) => ({ default: m.Signup })));
 const Espaces = lazy(() => import("./pages/Espaces").then((m) => ({ default: m.Espaces })));
 
 function RoleHome() {
@@ -43,6 +44,14 @@ export function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<Login />} />
+      <Route
+        path="/inscription"
+        element={
+          <Suspense fallback={null}>
+            <Signup />
+          </Suspense>
+        }
+      />
       <Route
         element={
           <RequireAuth>

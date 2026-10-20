@@ -14,5 +14,6 @@ module.exports = {
   ...require('./modules/bulletins'),
   ...require('./modules/leads'),
   ...require('./modules/attendance'),
+  ...require('./modules/signup'),
   ...require('./triggers'),
 };

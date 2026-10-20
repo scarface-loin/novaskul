@@ -28,7 +28,7 @@ services:
         sync: false
       # Adresses des applications autorisées à appeler le serveur, séparées par des virgules.
       - key: APP_ORIGINS
-        value: https://nova-aura.web.app,https://nova-aura.firebaseapp.com,https://nova-aura-admin.web.app,https://nova-aura-admin.firebaseapp.com
+        value: https://novaskul.com,https://www.novaskul.com,https://novaskul.web.app,https://nova-aura-admin.web.app,https://nova-aura-admin.firebaseapp.com
       # Adresse publique de ce service (pour le QR code des bulletins), ex. https://novaskul-api.onrender.com
       - key: PUBLIC_API_URL
         sync: false

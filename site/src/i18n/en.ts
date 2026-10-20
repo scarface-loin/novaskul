@@ -36,6 +36,7 @@ export const en: Dict = {
     ctaDemo: "Book a demo",
     ctaPricing: "See pricing",
     ctaLogin: "Log in",
+    ctaStartFree: "Start for free",
   },
   whatsapp: {
     label: "Chat on WhatsApp",
@@ -278,7 +279,7 @@ export const en: Dict = {
         },
         {
           q: "How do I get started?",
-          a: "Book a demo on this site or on WhatsApp. We show you Novaskul, then create and set up your school with you: classes, subjects, teachers. You can then enter grades and issue your first report cards.",
+          a: "Up to 50 students, sign your school up yourself with the “Start for free” button: it is ready in a minute, no card needed. Beyond that, book a demo on this site or on WhatsApp: we show you Novaskul, then set up your school with you (classes, subjects, teachers).",
         },
         {
           q: "Who can verify a report card?",

@@ -78,6 +78,7 @@ export const fr = {
     ctaDemo: "Demander une démo",
     ctaPricing: "Voir les tarifs",
     ctaLogin: "Se connecter",
+    ctaStartFree: "Commencer gratuitement",
   },
   whatsapp: {
     label: "Écrire sur WhatsApp",
@@ -325,7 +326,7 @@ export const fr = {
         },
         {
           q: "Comment démarrer\u202f?",
-          a: "Demandez une démo sur ce site ou sur WhatsApp. Nous vous présentons Novaskul, puis nous créons et configurons votre établissement avec vous\u00a0: classes, matières, enseignants. Vous pouvez ensuite saisir les notes et éditer vos premiers bulletins.",
+          a: "Jusqu’à 50 élèves, inscrivez votre établissement vous-même avec le bouton «\u00a0Commencer gratuitement\u00a0»\u00a0: il est prêt en une minute, sans carte bancaire. Au-delà, demandez une démo sur ce site ou sur WhatsApp\u00a0: nous vous présentons Novaskul, puis nous configurons votre établissement avec vous (classes, matières, enseignants).",
         },
         {
           q: "Qui peut vérifier un bulletin\u202f?",

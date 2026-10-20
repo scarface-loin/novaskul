@@ -147,6 +147,22 @@ firebase deploy --only hosting            # les trois cibles : site, admin-schoo
 Pour vérifier avant de remplacer la version en ligne, publier d'abord sur une adresse de
 prévisualisation temporaire (7 jours) : `firebase hosting:channel:deploy apercu --expires 7d`.
 
+## Inscription en ligne (palier gratuit)
+
+Les établissements de **50 élèves au plus** s'inscrivent seuls depuis `novaskul.com/app/inscription`
+(boutons « Commencer gratuitement » du site), sans demande de démo : la fonction publique
+`signupSchool` crée l'établissement (`maxStudents: 50`, `plan.tierId: "decouverte"`,
+`source: "inscription_en_ligne"`) et le compte de la direction, puis prévient `NOTIFY_EMAIL`
+par e-mail. Garde-fous : champ piège et délai minimal, 3 inscriptions par heure et par IP,
+20 par heure au total (compteurs `rateLimits`), compte supprimé si l'établissement ne peut
+pas être créé. Elle utilise les mêmes secrets que le formulaire de démo (`RESEND_API_KEY`,
+`LEAD_HASH_SALT`). Au-delà de 50 élèves, l'inscription d'un élève est refusée par le quota :
+le super-admin augmente `maxStudents` après accord commercial.
+
+L'application école est servie par le site Hosting `site`, sous `/app` (même domaine que le
+site vitrine) ; l'ancienne adresse `nova-aura.web.app` redirige vers `novaskul.web.app/app`.
+Ajouter le domaine du site aux domaines autorisés d'Authentication.
+
 ## Serveur autonome (sans facturation GCP)
 
 Pour un projet Firebase resté sur l'offre gratuite **Spark** (sans carte bancaire), Firestore,

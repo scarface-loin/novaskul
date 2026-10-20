@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ChevronRightIcon,
   ClipboardCheckIcon,
@@ -28,6 +28,8 @@ export function Espaces() {
   const school = useSchool();
   const schoolType = school?.type ?? null;
   const espaces = espacesForRole(role);
+  const [params] = useSearchParams();
+  const welcome = params.get("bienvenue") === "1";
 
   const quickActions = [
     role === "admin_ecole" || role === "censeur"
@@ -47,6 +49,23 @@ export function Espaces() {
 
   return (
     <div className="flex flex-col gap-8">
+      {welcome && (
+        <section role="status" className="rounded-2xl border border-brand-200 bg-brand-25 p-lg">
+          <p className="text-title text-neutral-900">Bienvenue sur Novaskul !</p>
+          <p className="mt-1 text-body text-neutral-700">
+            Votre établissement est prêt, au palier gratuit Découverte (50 élèves au plus, les 3 espaces).
+            Commencez par créer vos classes, puis inscrivez vos élèves. Un e-mail de confirmation vous a
+            été envoyé.
+          </p>
+          <Link
+            to="/classes"
+            className="mt-3 inline-flex min-h-touch items-center gap-1 text-body font-semibold text-brand-700 hover:text-brand-800"
+          >
+            Créer mes classes
+            <ChevronRightIcon className="h-4 w-4" />
+          </Link>
+        </section>
+      )}
       <section className="bg-brand-hero relative overflow-hidden rounded-2xl p-xl text-white sm:p-2xl">
         <LogoMark size={160} className="pointer-events-none absolute -bottom-10 -right-8 opacity-[0.12]" />
         {school ? (

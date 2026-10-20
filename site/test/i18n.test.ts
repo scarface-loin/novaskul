@@ -51,11 +51,13 @@ describe("dictionnaires", () => {
       ctaDemo: "Demander une démo",
       ctaPricing: "Voir les tarifs",
       ctaLogin: "Se connecter",
+      ctaStartFree: "Commencer gratuitement",
     });
     expect(en.common).toEqual({
       ctaDemo: "Book a demo",
       ctaPricing: "See pricing",
       ctaLogin: "Log in",
+      ctaStartFree: "Start for free",
     });
     expect(fr.whatsapp.defaultMessage).toBe(
       "Bonjour, je souhaite une démo de Novaskul pour mon établissement.",

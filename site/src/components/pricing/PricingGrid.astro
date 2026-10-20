@@ -110,6 +110,9 @@ const note = site.mobileMoneyLive ? grid.noteMobileMoney : grid.note;
                         {row.note}
                       </span>
                     )}
+                    <a href={site.signupUrl} class="btn-primary ml-4 h-10 px-4 text-body">
+                      {dict.common.ctaStartFree}
+                    </a>
                   </td>
                 )}
                 {row.kind === "devis" && (
@@ -161,6 +164,9 @@ const note = site.mobileMoneyLive ? grid.noteMobileMoney : grid.note;
                       {row.note}
                     </p>
                   )}
+                  <a href={site.signupUrl} class="btn-primary mt-4 h-11 w-full px-4 text-body">
+                    {dict.common.ctaStartFree}
+                  </a>
                 </>
               )}
               {row.kind === "devis" && <p class="text-title text-neutral-900">{row.label}</p>}

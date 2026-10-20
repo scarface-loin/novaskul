@@ -439,3 +439,22 @@ export const submitAttendance = (input: SubmitAttendanceInput) =>
 
 export const configureAttendanceSettings = (input: { schoolId: string; alertThreshold: number }) =>
   backend.callable<typeof input, { schoolId: string; alertThreshold: number }>("configureAttendanceSettings")(input);
+
+/** Inscription en ligne au palier gratuit Découverte (appel public, sans compte). */
+export interface SignupSchoolInput {
+  schoolName: string;
+  type: "primaire" | "secondaire" | "superieur";
+  city: string;
+  adminName: string;
+  phone: string;
+  email: string;
+  password: string;
+  consent: boolean;
+  /** Champ piège anti-robot : toujours vide pour un humain. */
+  website: string;
+  /** Temps passé sur le formulaire, en ms (anti-robot). */
+  elapsedMs: number;
+}
+
+export const signupSchool = (input: SignupSchoolInput) =>
+  backend.callable<SignupSchoolInput, { schoolId: string; email: string }>("signupSchool")(input);

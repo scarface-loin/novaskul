@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Button, Field, Logo, LogoMark, classifyAuthError } from "@nova-school/ui";
 import { useAuth } from "../lib/auth";
 
@@ -86,6 +86,13 @@ export function Login() {
           <Button type="submit" size="lg" fullWidth className="mt-6" loading={submitting}>
             Se connecter
           </Button>
+          <p className="mt-6 text-center text-body text-neutral-600">
+            Pas encore de compte ?{" "}
+            <Link to="/inscription" className="font-medium text-brand-700 hover:underline">
+              Inscrire mon établissement
+            </Link>
+            <span className="block text-caption text-neutral-500">Gratuit jusqu'à 50 élèves.</span>
+          </p>
           <p className="mt-6 text-caption text-neutral-500">
             Mot de passe oublié ? Le personnel le fait réinitialiser par la direction, et la direction par le support Novaskul.
           </p>

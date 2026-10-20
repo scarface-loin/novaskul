@@ -16,7 +16,10 @@ export const site = {
   url: "https://novaskul.com",
   whatsappNumber: "237000000000", // À REMPLACER
   contactEmail: "contact@novaskul.com",
-  appUrl: "https://nova-aura.web.app",
+  // Application école, servie sur le même domaine que le site (Hosting, dossier `app/`).
+  appUrl: "/app/connexion",
+  /** Inscription en ligne, gratuite jusqu'à 50 élèves (palier Découverte). */
+  signupUrl: "/app/inscription",
   testimonials: [] as Testimonial[],
   mobileMoneyLive: false, // À VALIDER : passer à true quand le paiement Freemopay est en ligne
   /** Point d'entrée de `submitDemoRequest` : émulateur en dev, fonction déployée en production. */

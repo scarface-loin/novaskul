@@ -3,7 +3,6 @@ import { logoIconSvg } from "@nova-school/ui/brand";
 import { site } from "../../config/site";
 import { t } from "../../i18n";
 import { pathFor, type Locale } from "../../i18n/routes";
-import { whatsappUrl } from "../../lib/whatsapp";
 import Icon from "../icons/Icon.astro";
 
 interface Props {
@@ -16,7 +15,6 @@ interface Props {
 const { locale, title, text } = Astro.props;
 const dict = t(locale);
 const section = dict.home.finalCta;
-const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessage);
 ---
 
 <section aria-labelledby="final-cta-title" class="bg-white py-20 sm:py-24 lg:py-28">
@@ -39,18 +37,12 @@ const whatsappHref = whatsappUrl(site.whatsappNumber, dict.whatsapp.defaultMessa
         {text ?? section.text}
       </p>
       <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-        <a href={pathFor("demo", locale)} class="btn-primary h-12 px-6 text-base shadow-sm">
-          {dict.common.ctaDemo}
+        <a href={site.signupUrl} class="btn-primary h-12 px-6 text-base shadow-sm">
+          {dict.common.ctaStartFree}
           <Icon name="arrow-right" size={18} />
         </a>
-        <a
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn-secondary h-12 px-6 text-base"
-        >
-          <Icon name="message" size={18} />
-          {dict.whatsapp.label}
+        <a href={pathFor("demo", locale)} class="btn-secondary h-12 px-6 text-base">
+          {dict.common.ctaDemo}
         </a>
       </div>
 

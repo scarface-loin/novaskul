@@ -51,7 +51,7 @@ const demoHref = pathFor("demo", locale);
       >
         {dict.common.ctaLogin}
       </a>
-      <a href={demoHref} class="btn-primary text-body">{dict.common.ctaDemo}</a>
+      <a href={site.signupUrl} class="btn-primary text-body">{dict.common.ctaStartFree}</a>
     </div>
 
     <button
@@ -122,7 +122,8 @@ const demoHref = pathFor("demo", locale);
       <div class="mt-auto flex flex-col gap-3 pt-8">
         <LangSwitch locale={locale} class="border border-neutral-300" />
         <a href={site.appUrl} class="btn-secondary">{dict.common.ctaLogin}</a>
-        <a href={demoHref} class="btn-primary">{dict.common.ctaDemo}</a>
+        <a href={site.signupUrl} class="btn-primary">{dict.common.ctaStartFree}</a>
+        <a href={demoHref} class="btn-secondary">{dict.common.ctaDemo}</a>
       </div>
     </div>
   </div>
