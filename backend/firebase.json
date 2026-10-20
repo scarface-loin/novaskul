@@ -62,9 +62,14 @@
       "public": "hosting/site",
       "redirects": [
         {
+          "source": "/",
+          "destination": "https://novaskul.web.app/app",
+          "type": 302
+        },
+        {
           "source": "/:path*",
           "destination": "https://novaskul.web.app/app/:path",
-          "type": 301
+          "type": 302
         }
       ]
     },
