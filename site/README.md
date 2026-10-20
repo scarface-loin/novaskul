@@ -133,7 +133,9 @@ personnalisé ».
    brancher pour elle. Dans la console Firebase, ajouter `novaskul.com` aux **domaines autorisés**
    d'Authentication (Authentication > Paramètres), sinon la connexion échoue sur ce domaine.
    L'ancienne adresse `nova-aura.web.app` redirige vers `/app` (cible `admin-school` de
-   `firebase.json`) : passer la destination à `https://novaskul.com/app/...` une fois le domaine actif.
+   `firebase.json`, une règle pour la racine et une pour les autres chemins, en 302 tant que l'adresse
+   finale n'est pas fixée) : passer les deux destinations à `https://novaskul.com/app...` une fois le
+   domaine actif.
    Le super-admin garde son site (`nova-aura-admin`, éventuellement `admin.novaskul.com`) ; mettre
    alors à jour `SUPERADMIN_URL` dans `backend/functions/.env`, puis republier.
 
