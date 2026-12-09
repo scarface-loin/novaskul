@@ -1,8 +1,9 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
-const { REGION } = require('../../config/constants');
-const { requireEnseignantOrAdmin, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
-const { requireAssignment } = require('../../lib/teacherGuard');
+const { REGION, ROLES } = require('../../config/constants');
+const { requireRole, requireSchoolMatch, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
+const { requireGradeEntry } = require('../../lib/teacherGuard');
+const { periodSequences } = require('../../lib/academicPeriods');
 const { buildEmptyGradeSheetPdf, gradeSheetStudentName } = require('../../lib/pdf/gradeSheet');
 const { buildQrPngBuffer } = require('../../lib/pdf/assets');
 const { sign, BULLETIN_SIGNING_SECRET } = require('../../lib/bulletinVerification');
@@ -16,11 +17,12 @@ const { sign, BULLETIN_SIGNING_SECRET } = require('../../lib/bulletinVerificatio
 // implémenté, mais le jeton est déjà signé et prêt pour cet usage futur.
 exports.generateEmptyGradeSheet = onCall({ region: REGION, secrets: [BULLETIN_SIGNING_SECRET] }, async (request) => {
   const { schoolId, classId, subjectId, periodId, sequenceKey } = request.data || {};
-  requireEnseignantOrAdmin(request.auth, schoolId);
+  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
+  requireSchoolMatch(request.auth, schoolId);
   if (!classId || !subjectId || !periodId || !sequenceKey) {
     invalidArgument('classId, subjectId, periodId et sequenceKey requis.');
   }
-  await requireAssignment(request.auth, schoolId, classId, subjectId);
+  await requireGradeEntry(request.auth, schoolId, classId, subjectId);
 
   const [schoolSnap, classSnap, subjectSnap, periodSnap, studentsSnap] = await Promise.all([
     db.doc(`schools/${schoolId}`).get(),
@@ -37,8 +39,10 @@ exports.generateEmptyGradeSheet = onCall({ region: REGION, secrets: [BULLETIN_SI
   if (school.status !== 'active') failedPrecondition('Cet établissement est suspendu.');
   const config = school.bulletinTemplateConfig || {};
 
-  if (!(config.sequencesParPeriode || []).includes(sequenceKey)) {
-    invalidArgument(`sequenceKey doit être l'une de : ${(config.sequencesParPeriode || []).join(', ')}.`);
+  const sequences = periodSequences(periodSnap.data(), config);
+  const sequence = sequences.find((s) => s.key === sequenceKey);
+  if (!sequence) {
+    invalidArgument(`sequenceKey doit être l'une de : ${sequences.map((s) => s.key).join(', ')}.`);
   }
 
   const students = studentsSnap.docs
@@ -53,7 +57,7 @@ exports.generateEmptyGradeSheet = onCall({ region: REGION, secrets: [BULLETIN_SI
     className: classSnap.data().name,
     subjectName: subjectSnap.data().name,
     periodLabel: periodSnap.data().label,
-    sequenceLabel: sequenceKey,
+    sequenceLabel: sequence.label,
     students,
     qrPngBytes,
   });

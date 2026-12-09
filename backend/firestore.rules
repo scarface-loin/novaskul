@@ -31,6 +31,11 @@ service cloud.firestore {
     function isSurveillantGeneral(sid) {
       return isSchoolMember(sid) && role() == 'surveillant_general';
     }
+    // Secrétaire pédagogique : notes, heures d'absence et préparation des bulletins ; ni
+    // finances ni personnel.
+    function isSecretaire(sid) {
+      return isSchoolMember(sid) && role() == 'secretaire';
+    }
     function isEnseignant(sid) {
       return isSchoolMember(sid) && role() == 'enseignant';
     }
@@ -40,7 +45,8 @@ service cloud.firestore {
       return isAdminEcole(sid) || isCenseur(sid);
     }
     function isStaff(sid) {
-      return isAdminEcole(sid) || isCenseur(sid) || isSurveillantGeneral(sid) || isEnseignant(sid);
+      return isAdminEcole(sid) || isCenseur(sid) || isSurveillantGeneral(sid) || isEnseignant(sid) ||
+        isSecretaire(sid);
     }
     // Le langage des règles Firestore ne permet pas de filtrer un tableau de maps par une
     // lambda arbitraire (pas de `.filter(a => ...)`) : on s'appuie donc sur le champ
@@ -69,7 +75,7 @@ service cloud.firestore {
 
       match /students/{studentId} {
         allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
-          isSurveillantGeneral(schoolId) || isAssignedToClass(schoolId, resource.data.classId);
+          isSurveillantGeneral(schoolId) || isSecretaire(schoolId) || isAssignedToClass(schoolId, resource.data.classId);
         allow write: if false;
 
         match /documents/{documentId} {
@@ -119,7 +125,7 @@ service cloud.firestore {
       }
 
       match /grades/{gradeId} {
-        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) || isSecretaire(schoolId) ||
           isAssignedToClass(schoolId, resource.data.classId);
         allow write: if false;
       }
@@ -148,12 +154,19 @@ service cloud.firestore {
       }
 
       match /bulletins/{bulletinId} {
-        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) || isSecretaire(schoolId);
         allow write: if false;
       }
 
       match /classBulletins/{classBulletinId} {
-        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) || isSecretaire(schoolId);
+        allow write: if false;
+      }
+
+      // Heures d'absence par séquence (submitAbsenceHours).
+      match /absenceHours/{absenceId} {
+        allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) ||
+          isSurveillantGeneral(schoolId) || isSecretaire(schoolId);
         allow write: if false;
       }
 

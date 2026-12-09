@@ -43,6 +43,13 @@ function requirePedagogicalStaff(auth, schoolId) {
   requireSchoolMatch(auth, schoolId);
 }
 
+// Préparer les bulletins (calcul, prévisualisation) : direction et secrétariat pédagogique.
+// La confirmation des bulletins officiels reste requirePedagogicalStaff.
+function requireBulletinPreparer(auth, schoolId) {
+  requireRole(auth, [ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
+  requireSchoolMatch(auth, schoolId);
+}
+
 function requireSuperadmin(auth) {
   requireRole(auth, [ROLES.SUPERADMIN]);
 }
@@ -66,6 +73,7 @@ module.exports = {
   requireAdminEcole,
   requireEnseignantOrAdmin,
   requirePedagogicalStaff,
+  requireBulletinPreparer,
   requireSuperadmin,
   invalidArgument,
   notFound,

@@ -3,7 +3,7 @@ const { db, storage } = require('../../config/admin');
 const { REGION, ROLES } = require('../../config/constants');
 const { requireRole, requireSchoolMatch, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
-const { requireAssignment } = require('../../lib/teacherGuard');
+const { requireGradeEntry } = require('../../lib/teacherGuard');
 const { extractGradeSheet, GEMINI_API_KEY } = require('../../services/visionAI');
 const { matchGradeRows } = require('../../lib/fuzzyMatch');
 const { decodeQrFromImage } = require('../../lib/qrDecode');
@@ -29,7 +29,7 @@ exports.processScannedGradeSheet = onCall(
       classId: classIdInput, subjectId: subjectIdInput, periodId: periodIdInput, sequenceKey: sequenceKeyInput,
     } = request.data || {};
 
-    requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE]);
+    requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
     requireSchoolMatch(request.auth, schoolId);
     await loadActiveSchoolOrThrow(schoolId);
     if (!storagePath) invalidArgument('storagePath requis.');
@@ -72,7 +72,7 @@ exports.processScannedGradeSheet = onCall(
       );
     }
 
-    await requireAssignment(request.auth, schoolId, classId, subjectId);
+    await requireGradeEntry(request.auth, schoolId, classId, subjectId);
 
     const studentsSnap = await db.collection(`schools/${schoolId}/students`)
       .where('classId', '==', classId).where('status', '==', 'inscrit').get();

@@ -37,4 +37,28 @@ async function requireAttendanceAccess(auth, schoolId, schoolType, classId) {
   throw new HttpsError('permission-denied', "Vous n'avez pas le droit de faire l'appel pour cette classe.");
 }
 
-module.exports = { requireAssignment, requireAttendanceAccess };
+// Qui peut saisir les notes d'un couple classe/matière : la direction et le secrétariat
+// pédagogique partout, l'enseignant seulement sur ses affectations.
+function canEnterGrades(role, assignments, classId, subjectId) {
+  if ([ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE].includes(role)) return true;
+  if (role !== ROLES.ENSEIGNANT) return false;
+  return (assignments || []).some((a) => a.classId === classId && a.subjectId === subjectId);
+}
+
+async function requireGradeEntry(auth, schoolId, classId, subjectId) {
+  const role = auth?.token?.role;
+  let assignments = [];
+  if (role === ROLES.ENSEIGNANT) {
+    const snap = await db.doc(`schools/${schoolId}/teachers/${auth.uid}`).get();
+    if (!snap.exists) throw new HttpsError('permission-denied', 'Compte enseignant introuvable.');
+    assignments = snap.data().assignments || [];
+  }
+  if (!canEnterGrades(role, assignments, classId, subjectId)) {
+    throw new HttpsError(
+      'permission-denied',
+      role === ROLES.ENSEIGNANT ? "Vous n'êtes pas assigné(e) à cette classe/matière." : 'Rôle non autorisé.'
+    );
+  }
+}
+
+module.exports = { requireAssignment, requireAttendanceAccess, requireGradeEntry, canEnterGrades };

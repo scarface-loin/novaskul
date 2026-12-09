@@ -26,7 +26,7 @@ async function buildEmptyGradeSheetPdf({ school, className, subjectName, periodL
   y -= 18;
   page.drawText(`Classe : ${className}   Matière : ${subjectName}`, { x: margin, y, size: 10, font });
   y -= 14;
-  page.drawText(`Période : ${periodLabel}   Séquence : ${sequenceLabel.toUpperCase()}`, { x: margin, y, size: 10, font });
+  page.drawText(`Période : ${periodLabel}   ${sequenceLabel}`, { x: margin, y, size: 10, font });
   y -= 24;
 
   const nameColWidth = 340;

@@ -3,12 +3,12 @@ const { db, FieldValue } = require('../../config/admin');
 const { REGION, ROLES } = require('../../config/constants');
 const { requireRole, requireSchoolMatch, invalidArgument } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
-const { requireAssignment } = require('../../lib/teacherGuard');
+const { requireGradeEntry } = require('../../lib/teacherGuard');
 
 // enseignant - Écriture définitive des notes validées dans /grades (section 9.2, étape 5)
 exports.submitValidatedGrades = onCall({ region: REGION }, async (request) => {
   const { schoolId, classId, subjectId, periodId, sequenceKey, grades, sourceImageStoragePath, enteredVia } = request.data || {};
-  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE]);
+  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
   requireSchoolMatch(request.auth, schoolId);
   await loadActiveSchoolOrThrow(schoolId);
 
@@ -17,7 +17,7 @@ exports.submitValidatedGrades = onCall({ region: REGION }, async (request) => {
   }
   if (!Array.isArray(grades) || grades.length === 0) invalidArgument('grades (tableau non vide) requis.');
 
-  await requireAssignment(request.auth, schoolId, classId, subjectId);
+  await requireGradeEntry(request.auth, schoolId, classId, subjectId);
 
   for (const g of grades) {
     if (!g.studentId) invalidArgument('Chaque entrée de grades doit avoir un studentId.');

@@ -1,7 +1,7 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requirePedagogicalStaff, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
+const { requireBulletinPreparer, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
 const { buildBulletinHtml } = require('../../lib/pdf/bulletinHtml');
 const { renderSingleHtmlToPdf } = require('../../lib/pdf/renderPdf');
 const { fetchLogoDataUri, buildQrDataUri } = require('../../lib/pdf/assets');
@@ -16,7 +16,7 @@ const { verifyBulletinUrl } = require('../../lib/functionsUrl');
 // PDF final stocké.
 exports.generateBulletinPDF = onCall({ region: REGION, memory: '1GiB', timeoutSeconds: 120, secrets: [BULLETIN_SIGNING_SECRET] }, async (request) => {
   const { schoolId, studentId, periodId, discipline, travail, decision } = request.data || {};
-  requirePedagogicalStaff(request.auth, schoolId);
+  requireBulletinPreparer(request.auth, schoolId);
   if (!studentId || !periodId) invalidArgument('studentId et periodId requis.');
 
   const [schoolSnap, studentSnap, bulletinSnap, periodSnap] = await Promise.all([
