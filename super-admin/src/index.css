@@ -5,14 +5,18 @@
 @layer base {
   html {
     font-family: theme("fontFamily.sans");
+    /* Pas de thème sombre : empêche un navigateur en mode sombre de noircir les champs natifs. */
+    color-scheme: light;
   }
   body {
     @apply bg-neutral-50 text-neutral-900 antialiased;
   }
-  /* Listes déroulantes natives : fond blanc comme les champs texte (le gris par défaut de
+  /* Champs et listes déroulantes natifs : fond blanc explicite (le gris par défaut de
      certains navigateurs les faisait passer pour désactivées). Une classe utilitaire peut
      toujours le remplacer. */
-  select {
+  select,
+  textarea,
+  input:not([type="checkbox"]):not([type="radio"]) {
     @apply bg-white;
   }
   /* Focus clavier visible sur les deux apps (section 13) */

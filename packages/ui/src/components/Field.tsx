@@ -31,7 +31,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
         aria-invalid={!!error}
         aria-describedby={error ? errorId : hint ? hintId : undefined}
         className={[
-          "min-h-touch rounded border px-3 text-body text-neutral-900",
+          "min-h-touch rounded border bg-white px-3 text-body text-neutral-900",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
           error ? "border-danger-500" : "border-neutral-300",
           className,
