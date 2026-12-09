@@ -4,10 +4,11 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const { runWithFallback } = require('../lib/geminiRetry');
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
-// Modèles vérifiés le 2026-12-09 sur https://ai.google.dev/gemini-api/docs/models :
-// gemini-4-hydrogen (rapide et économique, images/PDF/documents) en premier, gemini-3.8-flash
-// en secours quand le premier est surchargé. GEMINI_MODEL remplace le modèle principal.
-const MODELS = [process.env.GEMINI_MODEL || 'gemini-4-hydrogen', 'gemini-3.8-flash'].filter(
+// Modèles choisis le 2026-12-09 (https://ai.google.dev/gemini-api/docs/models) en les appelant
+// avec la clé de production, qui est sur l'offre gratuite : gemini-3.6-flash répondait (≈13 s),
+// gemini-4-hydrogen et gemini-3.8-flash étaient saturés (503), gemini-4-neon hors quota (429).
+// gemini-3.5-flash-lite (≈1 s) sert de dernier recours. GEMINI_MODEL remplace le premier.
+const MODELS = [process.env.GEMINI_MODEL || 'gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'].filter(
   (m, i, all) => all.indexOf(m) === i
 );
 

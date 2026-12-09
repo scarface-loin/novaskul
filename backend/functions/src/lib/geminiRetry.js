@@ -25,19 +25,27 @@ function classifyGeminiError(err) {
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function runWithFallback(models, call, { attempts = 3, sleep = defaultSleep, baseDelayMs = 1500 } = {}) {
-  for (const model of models) {
-    for (let attempt = 1; attempt <= attempts; attempt++) {
+// Chaque modèle est essayé une fois par tour, dans l'ordre ; un modèle surchargé laisse aussitôt
+// la place au suivant. Après une pause, un second tour. deadlineMs garde la réponse sous le délai
+// de 70 s de l'application (httpsCallable), téléversement compris.
+async function runWithFallback(
+  models,
+  call,
+  { rounds = 2, sleep = defaultSleep, pauseMs = 2000, deadlineMs = 50000, now = Date.now } = {}
+) {
+  const start = now();
+  for (let round = 1; round <= rounds; round++) {
+    for (const model of models) {
+      if (now() - start >= deadlineMs) throw new HttpsError('unavailable', AI_BUSY_MESSAGE);
       try {
         return await call(model);
       } catch (err) {
         const kind = classifyGeminiError(err);
         if (kind === 'auth') throw new HttpsError('failed-precondition', AI_KEY_MESSAGE);
         if (kind === 'fatal') throw new HttpsError('internal', `Échec de l'extraction IA : ${err.message}`);
-        if (kind === 'next-model') break;
-        if (attempt < attempts) await sleep(baseDelayMs * 2 ** (attempt - 1));
       }
     }
+    if (round < rounds) await sleep(pauseMs);
   }
   throw new HttpsError('unavailable', AI_BUSY_MESSAGE);
 }

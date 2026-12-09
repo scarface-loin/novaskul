@@ -15,34 +15,48 @@ test('503 et 429 : on réessaie ; 404 : on passe au modèle suivant ; 401/403 : 
   assert.equal(classifyGeminiError(apiError(400)), 'fatal');
 });
 
-test('un modèle surchargé puis disponible : le réessai suffit', async () => {
-  const calls = [];
-  let n = 0;
-  const out = await runWithFallback(['m1', 'm2'], async (model) => {
-    calls.push(model);
-    if (n++ === 0) throw apiError(503);
-    return 'ok';
-  }, { sleep: noSleep });
-  assert.equal(out, 'ok');
-  assert.deepEqual(calls, ['m1', 'm1']);
-});
-
-test('premier modèle toujours surchargé : bascule sur le modèle de secours', async () => {
+test('premier modèle surchargé : on passe tout de suite au suivant', async () => {
   const calls = [];
   const out = await runWithFallback(['m1', 'm2'], async (model) => {
     calls.push(model);
     if (model === 'm1') throw apiError(503);
     return 'ok-m2';
-  }, { sleep: noSleep, attempts: 2 });
+  }, { sleep: noSleep });
   assert.equal(out, 'ok-m2');
-  assert.deepEqual(calls, ['m1', 'm1', 'm2']);
+  assert.deepEqual(calls, ['m1', 'm2']);
+});
+
+test('tous surchargés au premier tour : un second tour après une pause', async () => {
+  const calls = [];
+  let n = 0;
+  const out = await runWithFallback(['m1', 'm2'], async (model) => {
+    calls.push(model);
+    if (n++ < 2) throw apiError(503);
+    return 'ok';
+  }, { sleep: noSleep });
+  assert.equal(out, 'ok');
+  assert.deepEqual(calls, ['m1', 'm2', 'm1']);
 });
 
 test('tous les modèles surchargés : message clair « réessayez »', async () => {
   await assert.rejects(
-    runWithFallback(['m1', 'm2'], async () => { throw apiError(503); }, { sleep: noSleep, attempts: 2 }),
+    runWithFallback(['m1', 'm2'], async () => { throw apiError(503); }, { sleep: noSleep }),
     (err) => err.code === 'unavailable' && err.message === AI_BUSY_MESSAGE
   );
+});
+
+test("temps écoulé : on s'arrête avant que l'application n'abandonne", async () => {
+  let clock = 0;
+  const calls = [];
+  await assert.rejects(
+    runWithFallback(['m1', 'm2', 'm3'], async (model) => {
+      calls.push(model);
+      clock += 30000;
+      throw apiError(503);
+    }, { sleep: noSleep, now: () => clock, deadlineMs: 50000 }),
+    (err) => err.code === 'unavailable' && err.message === AI_BUSY_MESSAGE
+  );
+  assert.deepEqual(calls, ['m1', 'm2']);
 });
 
 test('clé refusée : arrêt immédiat avec un message qui nomme la clé', async () => {

@@ -16,7 +16,7 @@ backend/
                                matricule/reçu (compteurs atomiques), calculs de moyennes/rangs,
                                rapprochement flou (fuse.js), génération PDF (pdf-lib + Puppeteer)
       services/visionAI.js    proxy serveur vers Gemini (jamais de clé côté client) - modèle
-                               `gemini-4-hydrogen` (secours `gemini-3.8-flash`) via le SDK `@google/genai` (voir note ci-dessous)
+                               `gemini-3.6-flash` (secours `gemini-4-hydrogen` puis `gemini-3.5-flash-lite`) via le SDK `@google/genai` (voir note ci-dessous)
       modules/                une Cloud Function par fichier, groupées par domaine
                                (superadmin, academic, teachers, students, payments, accounting,
                                grades, bulletins)
@@ -235,7 +235,7 @@ vérification de la limite de débit : voir [`../site/README.md`](../site/README
 ## Modèle et SDK Gemini
 
 `services/visionAI.js` utilise le SDK **`@google/genai`** (`ai.models.generateContent(...)`) et
-le modèle **`gemini-4-hydrogen`** par défaut, avec réessais puis bascule sur `gemini-3.8-flash` quand Google répond 503/429 (choix du 2026-12-09 ; configurable sans redéploiement via la variable
+le modèle **`gemini-3.6-flash`** par défaut, avec bascule sur `gemini-4-hydrogen` puis `gemini-3.5-flash-lite` quand Google répond 503/429, le tout en moins de 50 s (choix du 2026-12-09 ; configurable sans redéploiement via la variable
 d'environnement `GEMINI_MODEL`, ex. pour basculer vers `gemini-2.5-flash` si le coût prime sur
 la capacité). Ce choix a été vérifié le 2026-09-02 directement sur la documentation officielle
 ([ai.google.dev/gemini-api/docs/models](https://ai.google.dev/gemini-api/docs/models),
