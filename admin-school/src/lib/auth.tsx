@@ -18,7 +18,8 @@ import { auth } from "./firebase";
  * censeur et surveillant_general sont additifs : censeur a les mêmes droits que admin_ecole
  * (le proviseur) sauf la finance ; surveillant_general gère le contrôle des présences ;
  * secretaire (secrétaire pédagogique) saisit notes et heures d'absence et prépare les bulletins. */
-export type SchoolRole = "admin_ecole" | "censeur" | "surveillant_general" | "enseignant" | "secretaire";
+import type { SchoolRole } from "./roles";
+export type { SchoolRole };
 
 interface AuthState {
   user: User | null;

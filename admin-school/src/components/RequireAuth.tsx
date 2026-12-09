@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { Spinner, FullScreenMessage, AlertTriangleIcon } from "@nova-school/ui";
-import { useAuth, type SchoolRole } from "../lib/auth";
+import { useAuth } from "../lib/auth";
+import { SCHOOL_ROLES } from "../lib/roles";
 
-const SCHOOL_ROLES: SchoolRole[] = ["admin_ecole", "censeur", "surveillant_general", "enseignant"];
-
-/** Réserve l'app aux comptes de l'établissement (direction, censeur, surveillant général, enseignant). */
+/** Réserve l'app aux comptes de l'établissement (direction, censeur, surveillant général, enseignant, secrétaire pédagogique). */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, role, loading } = useAuth();
 

@@ -4,13 +4,14 @@ const { REGION, ROLES } = require('../../config/constants');
 const { requireRole, requireSchoolMatch, invalidArgument } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
 const { requireGradeEntry } = require('../../lib/teacherGuard');
+const { requirePeriodSequence } = require('../../lib/periodGuard');
 
-// enseignant - Écriture définitive des notes validées dans /grades (section 9.2, étape 5)
+// Enseignant, direction, secrétaire pédagogique - Écriture définitive des notes validées dans /grades (section 9.2, étape 5)
 exports.submitValidatedGrades = onCall({ region: REGION }, async (request) => {
   const { schoolId, classId, subjectId, periodId, sequenceKey, grades, sourceImageStoragePath, enteredVia } = request.data || {};
   requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
   requireSchoolMatch(request.auth, schoolId);
-  await loadActiveSchoolOrThrow(schoolId);
+  const { data: school } = await loadActiveSchoolOrThrow(schoolId);
 
   if (!classId || !subjectId || !periodId || !sequenceKey) {
     invalidArgument('classId, subjectId, periodId et sequenceKey requis.');
@@ -18,6 +19,7 @@ exports.submitValidatedGrades = onCall({ region: REGION }, async (request) => {
   if (!Array.isArray(grades) || grades.length === 0) invalidArgument('grades (tableau non vide) requis.');
 
   await requireGradeEntry(request.auth, schoolId, classId, subjectId);
+  await requirePeriodSequence(schoolId, periodId, sequenceKey, school.bulletinTemplateConfig);
 
   for (const g of grades) {
     if (!g.studentId) invalidArgument('Chaque entrée de grades doit avoir un studentId.');
