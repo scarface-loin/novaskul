@@ -93,6 +93,7 @@ const ROUTES: RouteMeta[] = [
   { pattern: "/profil", title: "Profil", espace: null },
   { pattern: "/tableau-de-bord", title: "Tableau de bord", espace: "pilotage" },
   { pattern: "/eleves/nouveau", title: "Inscrire un élève", espace: "etablissement" },
+  { pattern: "/eleves/importer", title: "Importer une liste", espace: "etablissement" },
   { pattern: "/eleves/:studentId", title: "Fiche élève", espace: "etablissement" },
   { pattern: "/eleves", title: "Élèves", espace: "etablissement" },
   { pattern: "/classes/:classId", title: "Classe", espace: "etablissement" },

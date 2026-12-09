@@ -10,6 +10,7 @@ describe("routeMeta", () => {
     ["/tableau-de-bord", "pilotage", "Tableau de bord"],
     ["/eleves", "etablissement", "Élèves"],
     ["/eleves/nouveau", "etablissement", "Inscrire un élève"],
+    ["/eleves/importer", "etablissement", "Importer une liste"],
     ["/eleves/abc123", "etablissement", "Fiche élève"],
     ["/classes/6e-a", "etablissement", "Classe"],
     ["/appel", "pedagogie", "Appel"],

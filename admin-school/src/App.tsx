@@ -13,6 +13,7 @@ const Corrections = lazy(() => import("./pages/shared/Corrections").then((m) => 
 const Dashboard = lazy(() => import("./pages/admin-ecole/Dashboard").then((m) => ({ default: m.Dashboard })));
 const Students = lazy(() => import("./pages/admin-ecole/Students").then((m) => ({ default: m.Students })));
 const StudentDetail = lazy(() => import("./pages/admin-ecole/StudentDetail").then((m) => ({ default: m.StudentDetail })));
+const ImportStudents = lazy(() => import("./pages/admin-ecole/ImportStudents").then((m) => ({ default: m.ImportStudents })));
 const RegisterStudent = lazy(() => import("./pages/admin-ecole/RegisterStudent").then((m) => ({ default: m.RegisterStudent })));
 const Payments = lazy(() => import("./pages/admin-ecole/Payments").then((m) => ({ default: m.Payments })));
 const PaymentDetail = lazy(() => import("./pages/admin-ecole/PaymentDetail").then((m) => ({ default: m.PaymentDetail })));
@@ -69,6 +70,7 @@ export function App() {
         <Route path="/tableau-de-bord" element={<RequireRole role={DIRECTION}><Dashboard /></RequireRole>} />
         <Route path="/eleves" element={<RequireRole role={DIRECTION}><Students /></RequireRole>} />
         <Route path="/eleves/nouveau" element={<RequireRole role={DIRECTION}><RegisterStudent /></RequireRole>} />
+        <Route path="/eleves/importer" element={<RequireRole role={DIRECTION}><ImportStudents /></RequireRole>} />
         <Route path="/eleves/:studentId" element={<RequireRole role={DIRECTION}><StudentDetail /></RequireRole>} />
         <Route path="/bulletins" element={<RequireRole role={DIRECTION}><Bulletins /></RequireRole>} />
         <Route path="/classes" element={<RequireRole role={DIRECTION}><Classes /></RequireRole>} />

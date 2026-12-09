@@ -157,7 +157,7 @@ export interface Student {
   classId: string;
   isRepeater?: boolean;
   parent?: { nom: string; telephone: string; email?: string };
-  registrationMethod: "capture_document" | "saisie_manuelle";
+  registrationMethod: "capture_document" | "saisie_manuelle" | "import_liste";
   status: "inscrit" | "desinscrit";
   totalPaid: number;
   balanceDue: number;

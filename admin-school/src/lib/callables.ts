@@ -1,5 +1,6 @@
 import { backend } from "./api";
 import type { BulletinTemplateConfig, TuitionInstallment } from "./types";
+import type { ExtractedStudent } from "./studentImport";
 
 /** Wrappers typés des Cloud Functions utilisées par cette app (section 5 de FRONTEND-INTEGRATION-GUIDE.md). */
 
@@ -36,6 +37,20 @@ export interface ExtractedRegistrationData {
 
 export const extractRegistrationDocument = (input: { schoolId: string; storagePath: string; mimeType?: string }) =>
   backend.callable<typeof input, { extracted: ExtractedRegistrationData; storagePath: string }>("extractRegistrationDocument")(input);
+
+export const extractStudentList = (input: { schoolId: string; storagePath: string; mimeType: string; fileName: string }) =>
+  backend.callable<typeof input, { students: ExtractedStudent[]; placesRestantes: number }>("extractStudentList")(input);
+
+export interface BatchStudentInput {
+  nom: string;
+  prenom: string;
+  sexe: "M" | "F" | null;
+  dateNaissance: string | null;
+  isRepeater: boolean;
+}
+
+export const registerStudentsBatch = (input: { schoolId: string; classId: string; students: BatchStudentInput[] }) =>
+  backend.callable<typeof input, { count: number; matricules: string[] }>("registerStudentsBatch")(input);
 
 export const generateRegistrationReceipt = (input: { schoolId: string; studentId: string }) =>
   backend.callable<typeof input, { fileName: string; pdfBase64: string }>("generateRegistrationReceipt")(

@@ -73,10 +73,18 @@ export function ClassDetail() {
 
   return (
     <div className="flex flex-col gap-4 pb-10">
-      <Link to="/classes" className="inline-flex w-fit items-center gap-1 text-body text-neutral-600 hover:text-neutral-900">
-        <ChevronLeftIcon className="h-4 w-4" />
-        Classes
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/classes" className="inline-flex w-fit items-center gap-1 text-body text-neutral-600 hover:text-neutral-900">
+          <ChevronLeftIcon className="h-4 w-4" />
+          Classes
+        </Link>
+        <Link
+          to={`/eleves/importer?classe=${encodeURIComponent(classId)}`}
+          className="inline-flex min-h-touch items-center rounded-lg border border-neutral-300 bg-white px-4 text-body font-medium text-neutral-800 hover:bg-neutral-50"
+        >
+          Importer une liste d'élèves
+        </Link>
+      </div>
 
       {loading && <SkeletonList count={3} />}
       {!loading && error && <ErrorBanner message={error} onRetry={loadClass} />}

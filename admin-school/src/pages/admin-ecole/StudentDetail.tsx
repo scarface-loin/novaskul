@@ -20,6 +20,7 @@ const sexeLabel: Record<"M" | "F", string> = { M: "Masculin", F: "Féminin" };
 const registrationMethodLabel: Record<Student["registrationMethod"], string> = {
   capture_document: "Capture de document",
   saisie_manuelle: "Saisie manuelle",
+  import_liste: "Import de liste",
 };
 
 export function StudentDetail() {
