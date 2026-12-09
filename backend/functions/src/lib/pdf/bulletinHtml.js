@@ -64,6 +64,13 @@ function baseStyles() {
   `;
 }
 
+// Libellés des colonnes de notes et titre : ceux du bulletin (séquence ou trimestre), sinon
+// l'ancien comportement fondé sur `sequencesParPeriode` pour les bulletins déjà calculés.
+function columnLabels(meta, config) {
+  if (meta?.sequenceLabels?.length) return meta.sequenceLabels;
+  return (config.sequencesParPeriode || []).map((s) => s.toUpperCase());
+}
+
 function renderOfficialHeader(school, logoDataUri) {
   const mh = school.ministryHeader || {};
   const logoCell = logoDataUri
@@ -141,8 +148,8 @@ function appreciationForValue(value, thresholds) {
   return t ? t.label : '-';
 }
 
-function renderPrimaireBulletin({ school, student, classDoc, period, computedResults, classProfileSnapshot, config, discipline, travail, decision, classTeacherName, logoDataUri, qrDataUri }) {
-  const sequenceLabels = config.sequencesParPeriode || [];
+function renderPrimaireBulletin({ school, student, classDoc, period, computedResults, classProfileSnapshot, config, meta, discipline, travail, decision, classTeacherName, logoDataUri, qrDataUri }) {
+  const sequenceLabels = columnLabels(meta, config);
   const domaines = (computedResults.domaines || []).map((d) => ({ ...d, seuilsAppreciation: config.seuilsAppreciation }));
   const cp = classProfileSnapshot || {};
 
@@ -150,7 +157,7 @@ function renderPrimaireBulletin({ school, student, classDoc, period, computedRes
   <html><head><meta charset="utf-8"><style>${baseStyles()}</style></head>
   <body>
     ${renderOfficialHeader(school, logoDataUri)}
-    <div class="title-main">Bulletin Scolaire - ${escapeHtml(period.label)}</div>
+    <div class="title-main">${escapeHtml(meta?.title || `Bulletin Scolaire - ${period.label}`)}</div>
     <div class="title-sub">Année scolaire : ${escapeHtml(school.academicYear)}</div>
 
     <table class="info-table">
@@ -166,7 +173,7 @@ function renderPrimaireBulletin({ school, student, classDoc, period, computedRes
       <thead>
         <tr>
           <th rowspan="2">Matières</th>
-          ${sequenceLabels.map((s) => `<th>${escapeHtml(s.toUpperCase())}</th>`).join('')}
+          ${sequenceLabels.map((s) => `<th>${escapeHtml(s)}</th>`).join('')}
           <th rowspan="2">Moy</th>
           <th rowspan="2">Coef</th>
           <th rowspan="2">Total</th>
@@ -177,9 +184,11 @@ function renderPrimaireBulletin({ school, student, classDoc, period, computedRes
       <tbody>${renderPrimaireSubjectRows(domaines)}</tbody>
     </table>
 
+    ${computedResults.annual ? renderRecapTable(computedResults, classProfileSnapshot, meta) : ''}
+
     <div class="boxes-row">
       <div class="box">
-        <div class="box-title">${config.bulletinScope === 'annuel' ? 'Résultat annuel' : 'Résultat du trimestre'}</div>
+        <div class="box-title">${meta ? 'Résultat' : config.bulletinScope === 'annuel' ? 'Résultat annuel' : 'Résultat du trimestre'}</div>
         <table>
           <tr><td>Moyenne de l'élève</td><td class="val">${fmt(computedResults.moyenneGenerale)} / 20</td></tr>
           <tr><td>Rang de l'élève</td><td class="val">${computedResults.rang ?? '-'} / ${computedResults.effectifClasse}</td></tr>
@@ -234,8 +243,16 @@ function renderSecondaireSubjectRows(subjects, sequenceLabels) {
   `).join('');
 }
 
-function renderRecapTable(computedResults, classProfileSnapshot) {
-  const columns = [...(computedResults.trimesterBreakdown || []), { label: 'Annuel', moyenneGenerale: computedResults.moyenneGenerale, rang: computedResults.rang, classProfileSnapshot }];
+function renderRecapTable(computedResults, classProfileSnapshot, meta) {
+  const own = { moyenneGenerale: computedResults.moyenneGenerale, rang: computedResults.rang, classProfileSnapshot };
+  let columns;
+  if (computedResults.annual) {
+    columns = [...computedResults.trimesterBreakdown, { label: 'Annuel', ...computedResults.annual }];
+  } else if (meta) {
+    columns = [{ label: 'Résultat', ...own }];
+  } else {
+    columns = [...(computedResults.trimesterBreakdown || []), { label: 'Annuel', ...own }];
+  }
   return `
     <table class="recap-table">
       <thead><tr><th>Récapitulatif</th>${columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
@@ -250,8 +267,10 @@ function renderRecapTable(computedResults, classProfileSnapshot) {
   `;
 }
 
-function renderSecondaireBulletin({ school, student, classDoc, period, computedResults, classProfileSnapshot, config, discipline, decision, classTeacherName, logoDataUri, qrDataUri }) {
-  const sequenceLabels = config.sequencesParPeriode || [];
+function renderSecondaireBulletin({ school, student, classDoc, period, computedResults, classProfileSnapshot, config, meta, discipline, decision, classTeacherName, logoDataUri, qrDataUri }) {
+  const sequenceLabels = columnLabels(meta, config);
+  const legacyAnnual = !meta && config.bulletinScope === 'annuel';
+  const annual = computedResults.annual || (legacyAnnual ? computedResults : null);
   const subjects = [...(computedResults.subjects || [])].sort((a, b) => a.order - b.order);
 
   return `<!DOCTYPE html>
@@ -259,7 +278,7 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
   <body>
     ${renderOfficialHeader(school, logoDataUri)}
     <div class="title-main">Bulletin de notes / Report Card</div>
-    <div class="title-sub">Bulletin ${config.bulletinScope === 'annuel' ? 'Annuel' : ''} ${escapeHtml(school.academicYear)}</div>
+    <div class="title-sub">${escapeHtml(meta?.title || `Bulletin ${legacyAnnual ? 'Annuel' : ''}`)} ${escapeHtml(school.academicYear)}</div>
 
     <table class="info-table">
       <tr><td class="label">Classe</td><td>${escapeHtml(classDoc.name)}</td>
@@ -275,18 +294,18 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
       <thead>
         <tr>
           <th rowspan="2">Matières</th>
-          ${['Trim. 1', 'Trim. 2', 'Trim. 3'].map((t, i) => sequenceLabels[i * 2] ? `<th colspan="2">${t}</th>` : '').join('')}
+          ${meta ? '' : ['Trim. 1', 'Trim. 2', 'Trim. 3'].map((t, i) => sequenceLabels[i * 2] ? `<th colspan="2">${t}</th>` : '').join('')}
           <th rowspan="2">Moy</th>
           <th rowspan="2">Coef</th>
           <th rowspan="2">Total</th>
           <th rowspan="2">Rang</th>
         </tr>
-        <tr>${sequenceLabels.map((s) => `<th>${escapeHtml(s.toUpperCase())}</th>`).join('')}</tr>
+        <tr>${sequenceLabels.map((s) => `<th>${escapeHtml(s)}</th>`).join('')}</tr>
       </thead>
       <tbody>${renderSecondaireSubjectRows(subjects, sequenceLabels)}</tbody>
     </table>
 
-    ${renderRecapTable(computedResults, classProfileSnapshot)}
+    ${renderRecapTable(computedResults, classProfileSnapshot, meta)}
 
     <div class="section-title">Discipline</div>
     <table class="recap-table">
@@ -298,16 +317,16 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
 
     <div class="bigboxes-row">
       <div class="bigbox">
-        <div class="bigbox-label">MOYENNE ANNUELLE / ANNUAL AVERAGE</div>
-        <div class="bigbox-value">${fmt(computedResults.moyenneGenerale)} / 20</div>
+        <div class="bigbox-label">${annual ? 'MOYENNE ANNUELLE / ANNUAL AVERAGE' : 'MOYENNE / AVERAGE'}</div>
+        <div class="bigbox-value">${fmt((annual || computedResults).moyenneGenerale)} / 20</div>
       </div>
       <div class="bigbox">
-        <div class="bigbox-label">RANG ANNUEL / ANNUAL RANK</div>
-        <div class="bigbox-value">${computedResults.rang ?? '-'} / ${computedResults.effectifClasse}</div>
+        <div class="bigbox-label">${annual ? 'RANG ANNUEL / ANNUAL RANK' : 'RANG / RANK'}</div>
+        <div class="bigbox-value">${(annual || computedResults).rang ?? '-'} / ${computedResults.effectifClasse}</div>
       </div>
     </div>
 
-    <div class="decision-box">${escapeHtml(decision || 'Décision en attente')}</div>
+    ${annual || decision ? `<div class="decision-box">${escapeHtml(decision || 'Décision en attente')}</div>` : ''}
 
     <div class="footer-row">
       <div class="signature">Fait à ${escapeHtml(school.address || '')}, le ${new Date().toLocaleDateString('fr-FR')}</div>

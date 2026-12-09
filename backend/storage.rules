@@ -33,6 +33,13 @@ service firebase.storage {
     function isEnseignant(sid) {
       return isSchoolMember(sid) && role() == 'enseignant';
     }
+    function isSecretaire(sid) {
+      return isSchoolMember(sid) && role() == 'secretaire';
+    }
+    // Saisie des notes : enseignant, direction, secrétaire pédagogique (cf. requireGradeEntry).
+    function canEnterGrades(sid) {
+      return isEnseignant(sid) || isAdminEcole(sid) || isCenseur(sid) || isSecretaire(sid);
+    }
     function isPedagogicalStaff(sid) {
       return isAdminEcole(sid) || isCenseur(sid);
     }
@@ -69,8 +76,8 @@ service firebase.storage {
 
     match /schools/{schoolId}/gradeSheetScans/{teacherUid}/{fileName} {
       allow read: if isSuperadmin() || isAdminEcole(schoolId) ||
-        (isEnseignant(schoolId) && request.auth.uid == teacherUid);
-      allow write: if isEnseignant(schoolId) && request.auth.uid == teacherUid && isValidImage();
+        (canEnterGrades(schoolId) && request.auth.uid == teacherUid);
+      allow write: if canEnterGrades(schoolId) && request.auth.uid == teacherUid && isValidImage();
     }
 
     // Photos de fiche d'appel (module Présences) - pas de restriction QR ici, le contexte
@@ -86,12 +93,12 @@ service firebase.storage {
     }
 
     match /schools/{schoolId}/bulletins/{allPaths=**} {
-      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
+      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) || isSecretaire(schoolId);
       allow write: if false;
     }
 
     match /schools/{schoolId}/classBulletins/{allPaths=**} {
-      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId);
+      allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) || isSecretaire(schoolId);
       allow write: if false;
     }
   }

@@ -23,8 +23,9 @@ const RULES = [
   },
   {
     pattern: new RegExp(`^schools/(${SEGMENT})/gradeSheetScans/(${SEGMENT})/(${SEGMENT})$`),
-    read: (t, m) => t.isSuperadmin || t.is('admin_ecole', m[1]) || (t.is('enseignant', m[1]) && t.uid === m[2]),
-    write: (t, m) => t.is('enseignant', m[1]) && t.uid === m[2],
+    // Chacun dépose ses scans dans son propre dossier : enseignant, direction, secrétariat.
+    read: (t, m) => t.isSuperadmin || t.is('admin_ecole', m[1]) || (t.canEnterGrades(m[1]) && t.uid === m[2]),
+    write: (t, m) => t.canEnterGrades(m[1]) && t.uid === m[2],
     imageOnly: true,
   },
   {
@@ -40,7 +41,7 @@ const RULES = [
   {
     // PDF générés par le serveur : lecture par la direction, jamais d'écriture par un client.
     pattern: new RegExp(`^schools/(${SEGMENT})/(?:bulletins|classBulletins)(?:/${SEGMENT})+$`),
-    read: (t, m) => t.isSuperadmin || t.isPedagogicalStaff(m[1]),
+    read: (t, m) => t.isSuperadmin || t.isPedagogicalStaff(m[1]) || t.is('secretaire', m[1]),
     write: () => false,
   },
 ];
@@ -54,6 +55,7 @@ function subject(auth) {
     isSuperadmin: Boolean(auth) && role === 'superadmin',
     is,
     isPedagogicalStaff: (sid) => is('admin_ecole', sid) || is('censeur', sid),
+    canEnterGrades: (sid) => ['admin_ecole', 'censeur', 'secretaire', 'enseignant'].some((r) => is(r, sid)),
   };
 }
 

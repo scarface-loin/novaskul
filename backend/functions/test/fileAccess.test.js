@@ -56,3 +56,15 @@ test('chemins inconnus ou piégés : refusés', () => {
   assert.equal(canWrite(null, 'schools/s1/logo/logo.png', image), false);
   assert.equal(canRead(admin, 42), false);
 });
+
+test('secrétaire pédagogique : scanne dans son dossier, lit les bulletins', () => {
+  const secretaire = user('sp1', 'secretaire', 's1');
+  assert.equal(canWrite(secretaire, 'schools/s1/gradeSheetScans/sp1/f.jpg', image), true);
+  assert.equal(canWrite(secretaire, 'schools/s1/gradeSheetScans/p1/f.jpg', image), false);
+  assert.equal(canRead(secretaire, 'schools/s1/gradeSheetScans/sp1/f.jpg'), true);
+  assert.equal(canWrite(censeur, 'schools/s1/gradeSheetScans/c1/f.jpg', image), true);
+  assert.equal(canRead(secretaire, 'schools/s1/bulletins/t1_seq1/e1.pdf'), true);
+  assert.equal(canRead(secretaire, 'schools/s1/classBulletins/6a_t1.pdf'), true);
+  assert.equal(canRead(secretaire, 'schools/s2/bulletins/t1/e1.pdf'), false);
+  assert.equal(canWrite(secretaire, 'schools/s1/bulletins/t1/e1.pdf', { contentType: 'application/pdf', size: 10 }), false);
+});

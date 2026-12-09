@@ -45,11 +45,17 @@ exports.reviewGradeCorrection = onCall({ region: REGION }, async (request) => {
       correctionRequestId: requestId,
     });
 
-    const bulletinId = `${correctionRequest.studentId}_${correctionRequest.periodId}`;
-    const bulletinRef = db.doc(`schools/${schoolId}/bulletins/${bulletinId}`);
-    const bulletinSnap = await bulletinRef.get();
-    if (bulletinSnap.exists) {
-      await bulletinRef.update({ staleAfterCorrection: true });
+    // Bulletins touchés : ceux de la période (séquence et trimestre) et tout bilan annuel de l'élève.
+    const bulletinsSnap = await db.collection(`schools/${schoolId}/bulletins`)
+      .where('studentId', '==', correctionRequest.studentId).get();
+    const stale = bulletinsSnap.docs.filter((d) => {
+      const b = d.data();
+      return b.periodId === correctionRequest.periodId || Boolean(b.computedResults?.annual);
+    });
+    if (stale.length > 0) {
+      const batch = db.batch();
+      stale.forEach((d) => batch.update(d.ref, { staleAfterCorrection: true }));
+      await batch.commit();
     }
   }
 

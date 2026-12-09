@@ -8,6 +8,7 @@ const { fetchLogoDataUri, buildQrDataUri } = require('../../lib/pdf/assets');
 const { resolveTeacherName } = require('../../lib/teacherLookup');
 const { sign, BULLETIN_SIGNING_SECRET } = require('../../lib/bulletinVerification');
 const { verifyBulletinUrl } = require('../../lib/functionsUrl');
+const { parseScope, matchesScope, absenceHoursFor, bulletinDiscipline, bulletinMeta } = require('./bulletinScope');
 
 // admin_ecole - Stocke définitivement chaque bulletin individuel confirmé, puis fusionne
 // l'ensemble des bulletins de la classe en un seul PDF consolidé (section 10.4, étape 5).
@@ -17,6 +18,7 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
   const { schoolId, classId, periodId, disciplineByStudentId, travailByStudentId, decisionByStudentId } = request.data || {};
   requirePedagogicalStaff(request.auth, schoolId);
   if (!classId || !periodId) invalidArgument('classId et periodId requis.');
+  const target = parseScope(request.data);
 
   const [schoolSnap, classSnap, periodSnap] = await Promise.all([
     db.doc(`schools/${schoolId}`).get(),
@@ -30,23 +32,26 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
   const period = periodSnap.data();
   const config = school.bulletinTemplateConfig || {};
 
-  const bulletinsSnap = await db.collection(`schools/${schoolId}/bulletins`)
+  const draftsSnap = await db.collection(`schools/${schoolId}/bulletins`)
     .where('classId', '==', classId)
     .where('periodId', '==', periodId)
     .where('status', '==', 'brouillon')
     .get();
+  // Seulement les bulletins de la portée demandée (séquence ou trimestre).
+  const bulletinDocs = draftsSnap.docs.filter((d) => matchesScope(d.data(), target));
 
-  if (bulletinsSnap.empty) {
+  if (bulletinDocs.length === 0) {
     failedPrecondition('Aucun bulletin en brouillon à confirmer pour cette classe/période. Lancez computeClassResults au préalable.');
   }
 
-  const studentIds = bulletinsSnap.docs.map((d) => d.data().studentId);
+  const studentIds = bulletinDocs.map((d) => d.data().studentId);
   const studentSnaps = await db.getAll(...studentIds.map((id) => db.doc(`schools/${schoolId}/students/${id}`)));
   const studentsById = new Map(studentSnaps.map((s) => [s.id, s.data()]));
 
-  const [logoDataUri, classTeacherName] = await Promise.all([
+  const [logoDataUri, classTeacherName, hours] = await Promise.all([
     fetchLogoDataUri(school.logoStoragePath),
     resolveTeacherName(schoolId, classDoc.classTeacherUid),
+    absenceHoursFor(schoolId, classId, periodId, bulletinDocs[0].data().sequenceKeys),
   ]);
 
   const bucket = storage.bucket();
@@ -54,7 +59,7 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
   const updates = [];
 
   await withBrowser(async (browser) => {
-    for (const bulletinDoc of bulletinsSnap.docs) {
+    for (const bulletinDoc of bulletinDocs) {
       const bulletin = bulletinDoc.data();
       const student = studentsById.get(bulletin.studentId);
       if (!student) continue;
@@ -70,7 +75,8 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
         computedResults: bulletin.computedResults,
         classProfileSnapshot: bulletin.classProfileSnapshot,
         config,
-        discipline: disciplineByStudentId?.[bulletin.studentId],
+        meta: bulletinMeta(bulletin),
+        discipline: bulletinDiscipline(hours, bulletin.studentId, config, disciplineByStudentId?.[bulletin.studentId]),
         travail: travailByStudentId?.[bulletin.studentId],
         decision: decisionByStudentId?.[bulletin.studentId],
         classTeacherName,
@@ -81,7 +87,7 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
       const pdfBuffer = await htmlToPdfBuffer(browser, html);
       pdfBuffers.push(pdfBuffer);
 
-      const storagePath = `schools/${schoolId}/bulletins/${periodId}/${bulletin.studentId}.pdf`;
+      const storagePath = `schools/${schoolId}/bulletins/${periodId}${target.suffix}/${bulletin.studentId}.pdf`;
       await bucket.file(storagePath).save(pdfBuffer, { contentType: 'application/pdf' });
 
       updates.push({ ref: bulletinDoc.ref, storagePath });
@@ -99,12 +105,15 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
   await batch.commit();
 
   const mergedBuffer = await mergePdfBuffers(pdfBuffers);
-  const classBulletinPath = `schools/${schoolId}/classBulletins/${classId}_${periodId}.pdf`;
+  const classBulletinPath = `schools/${schoolId}/classBulletins/${classId}_${periodId}${target.suffix}.pdf`;
   await bucket.file(classBulletinPath).save(mergedBuffer, { contentType: 'application/pdf' });
 
-  await db.doc(`schools/${schoolId}/classBulletins/${classId}_${periodId}`).set({
+  await db.doc(`schools/${schoolId}/classBulletins/${classId}_${periodId}${target.suffix}`).set({
     classId,
     periodId,
+    scope: target.scope,
+    sequenceKey: target.sequenceKey,
+    title: bulletinDocs[0].data().title || null,
     pdfStoragePath: classBulletinPath,
     studentCount: updates.length,
     generatedAt: FieldValue.serverTimestamp(),
@@ -113,6 +122,8 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
   return {
     classId,
     periodId,
+    scope: target.scope,
+    sequenceKey: target.sequenceKey,
     studentCount: updates.length,
     classBulletinStoragePath: classBulletinPath,
   };
