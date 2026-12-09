@@ -51,6 +51,11 @@ function computeGeneralForIndices(perStudentSubjects, sequenceIndices, seuilReus
     return { studentId: p.studentId, moyenneGenerale: coefSum > 0 ? totalSum / coefSum : null };
   });
 
+  return rankAndProfile(perStudent, seuilReussite, effectif);
+}
+
+// Rang (façon compétition) et profil de classe à partir des moyennes générales de chaque élève.
+function rankAndProfile(perStudent, seuilReussite, effectif) {
   const ranked = perStudent.filter((p) => p.moyenneGenerale != null).sort((a, b) => b.moyenneGenerale - a.moyenneGenerale);
   const ranks = competitionRank(ranked.map((p) => p.moyenneGenerale));
   const rangByStudentId = new Map(ranked.map((p, i) => [p.studentId, ranks[i]]));
@@ -74,15 +79,12 @@ function computeGeneralForIndices(perStudentSubjects, sequenceIndices, seuilReus
   return { byStudentId, classProfileSnapshot };
 }
 
-function computeClassResults({ students, subjects, gradesMap, config }) {
-  const seuilReussite = config.seuilReussite ?? 10;
-  const sequences = config.sequencesParPeriode || [];
-
-  const perStudentSubjects = students.map((student) => {
+function buildPerStudentSubjects(students, subjects, gradesMap, sequenceKeys) {
+  return students.map((student) => {
     const subjectResults = subjects.map((subject) => {
       const key = `${student.studentId}::${subject.id}`;
       const seqValues = gradesMap.get(key) || {};
-      const sequenceValues = sequences.map((s) => (seqValues[s] != null ? seqValues[s] : null));
+      const sequenceValues = sequenceKeys.map((s) => (seqValues[s] != null ? seqValues[s] : null));
       const moyenne = average(sequenceValues);
       const total = moyenne != null ? moyenne * subject.coefficient : null;
       return {
@@ -98,6 +100,33 @@ function computeClassResults({ students, subjects, gradesMap, config }) {
     });
     return { studentId: student.studentId, fullName: student.fullName, subjectResults };
   });
+}
+
+// Bilan annuel (bulletin du dernier trimestre) : moyenne générale de chaque trimestre, puis
+// moyenne annuelle = moyenne des moyennes trimestrielles disponibles, avec son rang.
+function computeAnnual({ students, subjects, gradesMap, annual, seuilReussite }) {
+  const allKeys = annual.flatMap((t) => t.sequenceKeys);
+  const perAll = buildPerStudentSubjects(students, subjects, gradesMap, allKeys);
+  let offset = 0;
+  const trimesters = annual.map((t) => {
+    const indices = t.sequenceKeys.map((_, i) => offset + i);
+    offset += t.sequenceKeys.length;
+    return { label: t.label, ...computeGeneralForIndices(perAll, indices, seuilReussite, students.length) };
+  });
+  const perStudent = students.map((st) => ({
+    studentId: st.studentId,
+    moyenneGenerale: average(trimesters.map((t) => t.byStudentId.get(st.studentId).moyenneGenerale)),
+  }));
+  return { trimesters, ...rankAndProfile(perStudent, seuilReussite, students.length) };
+}
+
+// `sequenceKeys` : séquences du bulletin (une seule pour un bulletin de séquence, celles du
+// trimestre sinon) ; `annual` : groupes de séquences par trimestre pour le bilan annuel.
+function computeClassResults({ students, subjects, gradesMap, config, sequenceKeys, annual }) {
+  const seuilReussite = config.seuilReussite ?? 10;
+  const sequences = sequenceKeys || config.sequencesParPeriode || [];
+
+  const perStudentSubjects = buildPerStudentSubjects(students, subjects, gradesMap, sequences);
 
   // Rang par matière (affiché sur le modèle primaire - section 10.1)
   subjects.forEach((subject) => {
@@ -150,17 +179,10 @@ function computeClassResults({ students, subjects, gradesMap, config }) {
   const allIndices = sequences.map((_, i) => i);
   const overall = computeGeneralForIndices(perStudentSubjects, allIndices, seuilReussite, students.length);
 
-  // Récapitulatif par trimestre (modèle secondaire - section 10.1), uniquement pour un
-  // bulletin annuel structuré en 6 séquences réparties sur 3 trimestres, tel que décrit dans
-  // le cahier des charges. Ignoré silencieusement pour toute autre configuration.
-  let trimesterDefs = [];
-  if (config.bulletinScope === 'annuel' && sequences.length === 6) {
-    trimesterDefs = [
-      { label: 'Trimestre 1', indices: [0, 1] },
-      { label: 'Trimestre 2', indices: [2, 3] },
-      { label: 'Trimestre 3', indices: [4, 5] },
-    ].map((t) => ({ ...t, ...computeGeneralForIndices(perStudentSubjects, t.indices, seuilReussite, students.length) }));
-  }
+  // Récapitulatif par trimestre + bilan annuel, seulement pour le bulletin du dernier trimestre.
+  const annualResult = Array.isArray(annual) && annual.length > 0
+    ? computeAnnual({ students, subjects, gradesMap, annual, seuilReussite })
+    : null;
 
   return perStudentSubjects.map((p) => {
     const own = overall.byStudentId.get(p.studentId);
@@ -173,12 +195,15 @@ function computeClassResults({ students, subjects, gradesMap, config }) {
         moyenneGenerale: own.moyenneGenerale,
         rang: own.rang,
         effectifClasse: students.length,
-        trimesterBreakdown: trimesterDefs.map((t) => ({
+        trimesterBreakdown: (annualResult?.trimesters || []).map((t) => ({
           label: t.label,
           moyenneGenerale: t.byStudentId.get(p.studentId).moyenneGenerale,
           rang: t.byStudentId.get(p.studentId).rang,
           classProfileSnapshot: t.classProfileSnapshot,
         })),
+        annual: annualResult
+          ? { ...annualResult.byStudentId.get(p.studentId), classProfileSnapshot: annualResult.classProfileSnapshot }
+          : null,
       },
       classProfileSnapshot: overall.classProfileSnapshot,
     };

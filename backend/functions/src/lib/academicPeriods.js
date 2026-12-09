@@ -86,7 +86,45 @@ function writeDefaultPeriods(batch, schoolRef, schoolType, academicYear) {
   });
 }
 
+/*
+ * Ce qu'un bulletin contient : séquences utilisées, libellés des colonnes, titre, suffixe du
+ * document et, pour le dernier de 3 trimestres, les groupes du bilan annuel.
+ * Renvoie { error } si la période ou la séquence ne convient pas.
+ */
+function bulletinPlan(periods, periodId, scope, sequenceKey, config) {
+  const sorted = [...periods].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const period = sorted.find((p) => p.id === periodId);
+  if (!period) return { error: 'Période introuvable.' };
+  const sequences = periodSequences(period, config);
+
+  if (scope === 'sequence') {
+    const seq = sequences.find((s) => s.key === sequenceKey);
+    if (!seq) return { error: `La séquence « ${sequenceKey} » n'appartient pas à cette période.` };
+    return {
+      sequenceKeys: [seq.key],
+      sequenceLabels: [seq.label],
+      title: `Bulletin de la ${seq.label}`,
+      docSuffix: `_${seq.key}`,
+      annual: null,
+    };
+  }
+
+  if (sequences.length === 0) return { error: "Cette période n'a aucune séquence." };
+  const isLast = sorted.length === 3 && sorted[2].id === period.id;
+  const annual = isLast
+    ? sorted.map((p) => ({ label: p.label, sequenceKeys: periodSequences(p, config).map((s) => s.key) }))
+    : null;
+  return {
+    sequenceKeys: sequences.map((s) => s.key),
+    sequenceLabels: sequences.map((s) => s.label),
+    title: `Bulletin du ${period.label}${isLast ? ' et bilan annuel' : ''}`,
+    docSuffix: '',
+    annual,
+  };
+}
+
 module.exports = {
+  bulletinPlan,
   defaultPeriods,
   periodSequences,
   missingSequenceUpdates,

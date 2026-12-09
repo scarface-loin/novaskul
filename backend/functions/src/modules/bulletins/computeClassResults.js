@@ -3,6 +3,7 @@ const { db, FieldValue } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
 const { requirePedagogicalStaff, invalidArgument } = require('../../lib/errors');
 const { loadClassData } = require('./loadClassData');
+const { bulletinPlan } = require('../../lib/academicPeriods');
 const { computeClassResults: compute } = require('../../lib/gradeCalculations');
 
 // admin_ecole - Calcule moyennes, rangs et profil de classe pour l'ensemble de la classe et
@@ -14,10 +15,11 @@ exports.computeClassResults = onCall({ region: REGION }, async (request) => {
   requirePedagogicalStaff(request.auth, schoolId);
   if (!classId || !periodId) invalidArgument('classId et periodId requis.');
 
-  const { school, subjects, students, gradesMap } = await loadClassData(schoolId, classId, periodId);
+  const { school, periods, subjects, students, gradesMap } = await loadClassData(schoolId, classId, [periodId]);
   const config = school.bulletinTemplateConfig || {};
-
-  const results = compute({ students, subjects, gradesMap, config });
+  const plan = bulletinPlan(periods, periodId, 'trimestre', null, config);
+  if (plan.error) invalidArgument(plan.error);
+  const results = compute({ students, subjects, gradesMap, config, sequenceKeys: plan.sequenceKeys });
 
   const batch = db.batch();
   results.forEach((r) => {
