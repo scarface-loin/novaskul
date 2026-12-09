@@ -62,6 +62,8 @@ async function handleSignup({ data, auth, ip }, deps) {
     await deps.createSchool(schoolId, {
       name: v.schoolName,
       type: v.type,
+      ...(v.sections ? { sections: v.sections } : {}),
+      ...(v.enseignements ? { enseignements: v.enseignements } : {}),
       code: schoolCodeFromName(v.schoolName),
       address: v.city,
       phone: v.phone,

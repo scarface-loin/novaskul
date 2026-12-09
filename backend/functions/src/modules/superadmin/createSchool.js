@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { db, auth, FieldValue } = require('../../config/admin');
 const { REGION, ROLES, SCHOOL_TYPES, MINISTRY_HEADERS, defaultBulletinTemplateConfig } = require('../../config/constants');
 const { requireSuperadmin, invalidArgument } = require('../../lib/errors');
+const { validateSchoolProfile } = require('../../lib/schoolProfile');
 
 function generateTempPassword() {
   return crypto.randomBytes(9).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) + 'Aa1!';
@@ -12,7 +13,7 @@ function generateTempPassword() {
 // au plus peuvent aussi s'inscrire seules au palier gratuit (modules/signup/signupSchool.js).
 exports.createSchool = onCall({ region: REGION }, async (request) => {
   requireSuperadmin(request.auth);
-  const { name, type, code, address, phone, maxStudents, academicYear, adminEmail, adminPassword, ministryHeader } = request.data || {};
+  const { name, type, code, address, phone, maxStudents, academicYear, adminEmail, adminPassword, ministryHeader, sections, enseignements } = request.data || {};
 
   if (!name || !type || !SCHOOL_TYPES.includes(type)) {
     invalidArgument("Nom et type d'établissement (primaire, secondaire, superieur) requis.");
@@ -28,6 +29,14 @@ exports.createSchool = onCall({ region: REGION }, async (request) => {
   }
   if (!adminEmail) {
     invalidArgument("L'email du compte admin école est requis.");
+  }
+
+  // Profil pédagogique facultatif ici : l'école le renseignera sinon à sa première liste proposée.
+  let profile = {};
+  if (sections !== undefined) {
+    const check = validateSchoolProfile(type, { sections, enseignements });
+    if (!check.ok) invalidArgument('Sections ou enseignements invalides.');
+    profile = check.value;
   }
 
   const password = adminPassword || generateTempPassword();
@@ -49,6 +58,7 @@ exports.createSchool = onCall({ region: REGION }, async (request) => {
     await schoolRef.set({
       name,
       type,
+      ...profile,
       code: code.toUpperCase(),
       ministryHeader: ministryHeader || MINISTRY_HEADERS[type],
       address: address || '',

@@ -3,6 +3,7 @@
 // Module pur (aucune dépendance Firebase) : testé avec `node --test`.
 const { normalizePhone, isSpam } = require('./leadValidation');
 const { SCHOOL_TYPES } = require('../config/constants');
+const { validateSchoolProfile } = require('./schoolProfile');
 
 const FREE_TIER_MAX_STUDENTS = 50;
 
@@ -68,6 +69,13 @@ function validateSignup(input) {
   else value.password = input.password;
 
   if (input.consent !== true) fields.consent = 'required';
+
+  // Profil pédagogique (sections, enseignements) : seulement si le type est connu.
+  if (value.type) {
+    const profile = validateSchoolProfile(value.type, input);
+    if (profile.ok) Object.assign(value, profile.value);
+    else Object.assign(fields, profile.fields);
+  }
 
   return Object.keys(fields).length > 0 ? { ok: false, fields } : { ok: true, value };
 }

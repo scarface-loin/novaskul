@@ -12,6 +12,7 @@ const data = {
   password: 'motdepasse',
   consent: true,
   elapsedMs: 8000,
+  sections: ['francophone', 'anglophone'],
 };
 
 function fakeDeps(overrides = {}) {
@@ -61,6 +62,8 @@ test('inscription : compte admin, établissement Découverte à 50 élèves, not
   assert.equal(school.status, 'active');
   assert.deepEqual(school.plan, { tierId: 'decouverte' });
   assert.equal(school.phone, '+237699123456');
+  assert.deepEqual(school.sections, ['francophone', 'anglophone']);
+  assert.equal('enseignements' in school, false);
   assert.deepEqual(state.notified, ['school1']);
 });
 

@@ -13,6 +13,8 @@ const valid = {
   consent: true,
   website: '',
   elapsedMs: 9000,
+  sections: ['anglophone', 'francophone'],
+  enseignements: ['general'],
 };
 
 test('demande valide : champs nettoyés', () => {
@@ -26,7 +28,20 @@ test('demande valide : champs nettoyés', () => {
     phone: '+237699123456',
     email: 'direction@exemple.cm',
     password: 'motdepasse',
+    sections: ['francophone', 'anglophone'],
+    enseignements: ['general'],
   });
+});
+
+test('profil pédagogique obligatoire au primaire et au secondaire', () => {
+  const r = validateSignup({ ...valid, sections: [], enseignements: ['autre'] });
+  assert.deepEqual(r, { ok: false, fields: { sections: 'required', enseignements: 'invalid' } });
+  const primaire = validateSignup({ ...valid, type: 'primaire', enseignements: undefined });
+  assert.equal(primaire.ok, true);
+  assert.equal(primaire.value.enseignements, undefined);
+  const sup = validateSignup({ ...valid, type: 'superieur', sections: undefined, enseignements: undefined });
+  assert.equal(sup.ok, true);
+  assert.equal(sup.value.sections, undefined);
 });
 
 test('robots : champ piège ou envoi trop rapide', () => {
