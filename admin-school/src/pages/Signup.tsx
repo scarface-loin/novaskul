@@ -13,6 +13,8 @@ import {
 import { useAuth } from "../lib/auth";
 import { auth } from "../lib/firebase";
 import { signupSchool, type SignupSchoolInput } from "../lib/callables";
+import type { Enseignement, Section } from "../lib/curriculum";
+import { SchoolProfileFields } from "../components/curriculum/SchoolProfileFields";
 
 type FieldName =
   | "schoolName"
@@ -22,7 +24,9 @@ type FieldName =
   | "phone"
   | "email"
   | "password"
-  | "consent";
+  | "consent"
+  | "sections"
+  | "enseignements";
 
 const MESSAGES: Record<FieldName, Partial<Record<string, string>>> = {
   schoolName: {
@@ -60,6 +64,14 @@ const MESSAGES: Record<FieldName, Partial<Record<string, string>>> = {
     too_long: "128 caractères au plus.",
   },
   consent: { required: "Acceptez les conditions pour continuer." },
+  sections: {
+    required: "Cochez au moins une section.",
+    invalid: "Cochez au moins une section.",
+  },
+  enseignements: {
+    required: "Cochez au moins un enseignement.",
+    invalid: "Cochez au moins un enseignement.",
+  },
 };
 
 /**
@@ -70,7 +82,7 @@ const STEPS: { title: string; label: string; fields: FieldName[] }[] = [
   {
     title: "Votre établissement",
     label: "Établissement",
-    fields: ["schoolName", "type", "city"],
+    fields: ["schoolName", "type", "sections", "enseignements", "city"],
   },
   { title: "Vous", label: "Vous", fields: ["adminName", "phone"] },
   {
@@ -90,6 +102,9 @@ type FormState = {
   password: string;
   consent: boolean;
   website: string;
+  /** Profil pédagogique : sert à proposer les classes et matières par défaut. */
+  sections: Section[];
+  enseignements: Enseignement[];
 };
 
 /** Erreurs détectables sans le serveur, pour les champs d'une étape (le serveur revalide tout). */
@@ -103,6 +118,12 @@ function localErrors(
       if (!form.consent) errors.consent = MESSAGES.consent.required;
     } else if (name === "type") {
       if (!form.type) errors.type = MESSAGES.type.required;
+    } else if (name === "sections") {
+      if ((form.type === "primaire" || form.type === "secondaire") && form.sections.length === 0)
+        errors.sections = MESSAGES.sections.required;
+    } else if (name === "enseignements") {
+      if (form.type === "secondaire" && form.enseignements.length === 0)
+        errors.enseignements = MESSAGES.enseignements.required;
     } else if (form[name].trim() === "") {
       errors[name] = MESSAGES[name].required;
     } else if (name === "password" && form.password.length < 8) {
@@ -133,6 +154,8 @@ export function Signup() {
     password: "",
     consent: false,
     website: "",
+    sections: ["francophone"],
+    enseignements: ["general"],
   });
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -175,8 +198,11 @@ export function Signup() {
 
     setSubmitting(true);
     try {
+      const { sections, enseignements, ...rest } = form;
       await signupSchool({
-        ...form,
+        ...rest,
+        ...(form.type === "primaire" || form.type === "secondaire" ? { sections } : {}),
+        ...(form.type === "secondaire" ? { enseignements } : {}),
         type: form.type as SignupSchoolInput["type"],
         elapsedMs: Math.round(performance.now() - startedAt.current),
       });
@@ -343,6 +369,17 @@ export function Signup() {
                       </p>
                     )}
                   </div>
+                  {(form.type === "primaire" || form.type === "secondaire") && (
+                    <SchoolProfileFields
+                      type={form.type}
+                      idPrefix="signup"
+                      sections={form.sections}
+                      enseignements={form.enseignements}
+                      onSections={(v) => set("sections", v)}
+                      onEnseignements={(v) => set("enseignements", v)}
+                      errors={{ sections: errors.sections, enseignements: errors.enseignements }}
+                    />
+                  )}
                   <Field
                     id="signup-city"
                     label="Ville"

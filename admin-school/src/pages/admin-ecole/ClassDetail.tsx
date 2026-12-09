@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Button,
@@ -16,6 +16,7 @@ import {
 import { useAuth } from "../../lib/auth";
 import { listenSubjects, listenTeachers } from "../../lib/firestore";
 import {
+  addSubjectsBatch,
   createSubject,
   deleteClass,
   deleteSubject,
@@ -26,6 +27,10 @@ import {
 } from "../../lib/callables";
 import { getClass } from "../../lib/firestore";
 import type { SchoolClass, Subject, Teacher, TuitionInstallment } from "../../lib/types";
+import { useSchool } from "../../lib/school";
+import { defaultSubjects, getLevel, levelsForSchool, markExisting, needsProfile, normalizeName } from "../../lib/curriculum";
+import { SubjectChecklist } from "../../components/curriculum/SubjectChecklist";
+import { checkedSubjects, subjectErrors, toEditable, type EditableSubject } from "../../components/curriculum/subjectList";
 
 /** Détail d'une classe (configureClassSubjects, section 5) : infos, pension, matières. */
 export function ClassDetail() {
@@ -95,6 +100,7 @@ export function ClassDetail() {
           <ClassInfoCard cls={cls} classId={classId} schoolId={schoolId} teachers={teachers} onSaved={loadClass} />
           <TuitionCard cls={cls} classId={classId} schoolId={schoolId} onSaved={loadClass} />
           <SubjectsCard
+            cls={cls}
             classId={classId}
             schoolId={schoolId}
             subjects={subjects}
@@ -292,19 +298,23 @@ function TuitionCard({
 }
 
 function SubjectsCard({
+  cls,
   classId,
   schoolId,
   subjects,
   teachers,
   showToast,
 }: {
+  cls: SchoolClass;
   classId: string;
   schoolId: string;
   subjects: Subject[];
   teachers: Teacher[];
   showToast: ReturnType<typeof useToast>["showToast"];
 }) {
+  const school = useSchool();
   const [formOpen, setFormOpen] = useState(false);
+  const [proposalOpen, setProposalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Subject | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -327,13 +337,30 @@ function SubjectsCard({
     <Card>
       <div className="flex items-center justify-between">
         <p className="text-title text-neutral-900">Matières</p>
-        {!formOpen && (
-          <Button size="md" variant="secondary" onClick={() => setFormOpen(true)}>
-            <PlusIcon className="h-4 w-4" />
-            Ajouter
-          </Button>
+        {!formOpen && !proposalOpen && (
+          <div className="flex flex-wrap justify-end gap-2">
+            {school && school.type !== "superieur" && (
+              <Button size="md" variant="secondary" onClick={() => setProposalOpen(true)}>
+                Proposer la liste par défaut
+              </Button>
+            )}
+            <Button size="md" variant="secondary" onClick={() => setFormOpen(true)}>
+              <PlusIcon className="h-4 w-4" />
+              Ajouter
+            </Button>
+          </div>
         )}
       </div>
+
+      {proposalOpen && (
+        <DefaultSubjectsPanel
+          cls={cls}
+          classId={classId}
+          schoolId={schoolId}
+          existing={subjects}
+          onDone={() => setProposalOpen(false)}
+        />
+      )}
 
       {formOpen && (
         <SubjectForm
@@ -399,6 +426,119 @@ function SubjectsCard({
         onCancel={() => setPendingDelete(null)}
       />
     </Card>
+  );
+}
+
+/**
+ * Liste de matières par défaut du niveau de la classe : les matières déjà présentes sont grisées,
+ * seules les nouvelles cochées sont ajoutées (le serveur ignore aussi les doublons).
+ */
+function DefaultSubjectsPanel({
+  cls,
+  classId,
+  schoolId,
+  existing,
+  onDone,
+}: {
+  cls: SchoolClass;
+  classId: string;
+  schoolId: string;
+  existing: Subject[];
+  onDone: () => void;
+}) {
+  const school = useSchool();
+  const { showToast } = useToast();
+  const groups = useMemo(() => (school ? levelsForSchool(school.type, school) : []), [school]);
+  // Niveau de la classe : celui du catalogue, sinon un niveau du profil au libellé identique.
+  const guessed = useMemo(() => {
+    const known = getLevel(cls.levelId);
+    if (known) return known.id;
+    const key = normalizeName(cls.level ?? "");
+    return groups.flatMap((g) => g.levels).find((l) => key && normalizeName(l.label) === key)?.id ?? "";
+  }, [cls.levelId, cls.level, groups]);
+  const [levelId, setLevelId] = useState(guessed);
+  const [items, setItems] = useState<EditableSubject[]>(() => build(guessed));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function build(id: string): EditableSubject[] {
+    return id ? toEditable(markExisting(existing.map((s) => s.name), defaultSubjects(id))) : [];
+  }
+
+  if (!school) return null;
+  if (needsProfile(school)) {
+    return (
+      <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-body text-neutral-700">
+        Renseignez d'abord le profil de l'établissement (sections, enseignements) depuis{" "}
+        <Link to="/classes/nouvelles" className="font-medium text-brand-700 underline">
+          Créer plusieurs classes
+        </Link>
+        .{" "}
+        <button type="button" onClick={onDone} className="font-medium text-neutral-600 underline">
+          Fermer
+        </button>
+      </div>
+    );
+  }
+
+  const toAdd = checkedSubjects(items);
+  const invalid = Object.keys(subjectErrors(items)).length > 0;
+
+  async function save() {
+    if (invalid || toAdd.length === 0) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const { data } = await addSubjectsBatch({ schoolId, classId, data: { subjects: toAdd } });
+      showToast({ message: `${data.added} matière${data.added > 1 ? "s" : ""} ajoutée${data.added > 1 ? "s" : ""}.`, tone: "success" });
+      onDone();
+    } catch (err) {
+      setError(classifyCallableError(err).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 flex flex-col gap-3 rounded-lg border border-neutral-200 p-3">
+      <div className="flex flex-col gap-1">
+        <label className="text-body font-medium text-neutral-800" htmlFor="default-subjects-level">
+          Niveau de la classe
+        </label>
+        <select
+          id="default-subjects-level"
+          value={levelId}
+          onChange={(e) => {
+            setLevelId(e.target.value);
+            setItems(build(e.target.value));
+          }}
+          className="min-h-touch rounded border border-neutral-300 bg-white px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+        >
+          <option value="">Choisir un niveau</option>
+          {groups.map((g) => (
+            <optgroup key={`${g.section}-${g.enseignement}`} label={g.label}>
+              {g.levels.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      {items.length > 0 && <SubjectChecklist idPrefix="liste-defaut" items={items} onChange={setItems} />}
+      {error && <p className="text-body text-danger-600">{error}</p>}
+      <div className="flex gap-2">
+        <Button onClick={save} loading={saving} disabled={invalid || toAdd.length === 0}>
+          {toAdd.length === 0
+            ? "Aucune matière à ajouter"
+            : `Ajouter ${toAdd.length} matière${toAdd.length > 1 ? "s" : ""}`}
+        </Button>
+        <Button variant="secondary" onClick={onDone} disabled={saving}>
+          Annuler
+        </Button>
+      </div>
+    </div>
   );
 }
 
