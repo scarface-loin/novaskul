@@ -16,53 +16,74 @@ function fmt(n, decimals = 2) {
   return n != null ? Number(n).toFixed(decimals) : '-';
 }
 
+// Charte sobre : une seule couleur d'accent (bleu marine), en-têtes de tableaux gris-bleu très
+// clair, filets fins. Pensé pour rester propre à l'impression noir et blanc.
 function baseStyles() {
   return `
     * { box-sizing: border-box; }
-    body { font-family: 'Helvetica', Arial, sans-serif; font-size: 10.5px; color: #111; margin: 0; padding: 18px 22px; }
+    body { font-family: 'Helvetica', Arial, sans-serif; font-size: 10.5px; color: #1a1a1a; margin: 0; padding: 18px 22px; }
     table { width: 100%; border-collapse: collapse; }
-    .header-table td { vertical-align: top; padding: 0 6px; }
-    .header-col { font-size: 8.5px; line-height: 1.35; }
-    .header-col.fr { text-align: left; }
-    .header-col.en { text-align: right; }
-    .header-col .bold { font-weight: bold; }
-    .header-logo { width: 90px; text-align: center; vertical-align: middle; }
-    .header-logo img { max-width: 80px; max-height: 80px; }
-    .logo-placeholder { width: 70px; height: 70px; margin: 0 auto; border: 1px dashed #999; border-radius: 50%; }
-    .school-name { text-align: center; font-size: 14px; font-weight: bold; margin-top: 4px; }
-    .school-contact { text-align: center; font-size: 8.5px; margin-bottom: 4px; }
-    hr { border: none; border-top: 1.5px solid #111; margin: 4px 0 8px; }
-    .title-main { text-align: center; font-size: 13px; font-weight: bold; text-transform: uppercase; margin: 6px 0 2px; }
-    .title-sub { text-align: center; font-size: 11px; font-weight: bold; margin-bottom: 8px; }
-    .info-table td { border: 1px solid #333; padding: 3px 6px; font-size: 9.5px; }
-    .info-table .label { font-weight: bold; width: 22%; background: #f2f2f2; }
+    .header-table td { vertical-align: top; padding: 0 4px; }
+    .header-col { width: 40%; font-size: 8.5px; line-height: 1.4; text-align: center; color: #1a1a1a; }
+    .header-col .bold { font-weight: bold; text-transform: uppercase; }
+    .header-col .motto { font-style: italic; }
+    .header-col .stars { letter-spacing: 2px; color: #1f3a5f; }
+    .header-logo { width: 20%; text-align: center; vertical-align: middle; }
+    .header-logo img { max-width: 78px; max-height: 78px; }
+    .school-name { text-align: center; font-size: 15px; font-weight: bold; color: #1f3a5f; margin-top: 6px; letter-spacing: 0.3px; }
+    .school-contact { text-align: center; font-size: 8.5px; color: #4a5563; margin-top: 1px; }
+    hr { border: none; border-top: 1.5px solid #1f3a5f; border-bottom: 0.5px solid #1f3a5f; height: 2px; margin: 6px 0 8px; }
+    .title-main { text-align: center; font-size: 13px; font-weight: bold; text-transform: uppercase; color: #1f3a5f; margin: 6px 0 2px; letter-spacing: 0.4px; }
+    .title-sub { text-align: center; font-size: 11px; font-weight: bold; color: #1f3a5f; margin-bottom: 8px; }
+    .info-table td { border: 0.6px solid #9aa5b1; padding: 3px 6px; font-size: 9.5px; }
+    .info-table .label { font-weight: bold; width: 22%; background: #f3f5f8; color: #1f3a5f; }
     .grades-table { margin-top: 8px; }
-    .grades-table th, .grades-table td { border: 1px solid #333; padding: 3px 4px; font-size: 9px; text-align: center; }
-    .grades-table th { background: #dfe7f2; }
+    .grades-table th, .grades-table td { border: 0.6px solid #9aa5b1; padding: 3px 4px; font-size: 9px; text-align: center; }
+    .grades-table th { background: #e9eef5; color: #1f3a5f; font-weight: bold; }
     .grades-table td.subject-name { text-align: left; }
-    .grades-table tr.domaine-row td { background: #eef1f5; font-weight: bold; }
-    .section-title { font-weight: bold; font-size: 10px; margin: 8px 0 3px; text-transform: uppercase; }
-    .boxes-row { display: flex; gap: 6px; margin-top: 6px; }
-    .box { border: 1px solid #333; flex: 1; padding: 4px 6px; font-size: 8.8px; }
-    .box .box-title { font-weight: bold; background: #dfe7f2; margin: -4px -6px 4px; padding: 3px 6px; text-align: center; }
+    .grades-table tbody tr:nth-child(even) td { background: #fafbfc; }
+    .grades-table tr.domaine-row td { background: #eef2f7; font-weight: bold; color: #1f3a5f; }
+    .section-title { font-weight: bold; font-size: 10px; margin: 10px 0 3px; text-transform: uppercase; color: #1f3a5f; }
+    .boxes-row { display: flex; gap: 6px; margin-top: 8px; }
+    .box { border: 0.6px solid #9aa5b1; flex: 1; padding: 4px 6px; font-size: 8.8px; }
+    .box .box-title { font-weight: bold; background: #e9eef5; color: #1f3a5f; margin: -4px -6px 4px; padding: 3px 6px; text-align: center; text-transform: uppercase; font-size: 8.5px; }
     .box table td { padding: 1px 0; font-size: 8.8px; border: none; }
     .box table td.val { text-align: right; font-weight: bold; }
-    .recap-table td, .recap-table th { border: 1px solid #333; padding: 3px 6px; font-size: 9px; text-align: center; }
-    .recap-table th { background: #dfe7f2; }
+    .recap-table { margin-top: 8px; }
+    .recap-table td, .recap-table th { border: 0.6px solid #9aa5b1; padding: 3px 6px; font-size: 9px; text-align: center; }
+    .recap-table th { background: #e9eef5; color: #1f3a5f; }
     .highlight-row td { font-weight: bold; }
     .bigboxes-row { display: flex; gap: 10px; margin-top: 10px; }
-    .bigbox { flex: 1; border: 2px solid #111; text-align: center; padding: 6px; }
-    .bigbox .bigbox-label { font-size: 8.5px; font-weight: bold; }
-    .bigbox .bigbox-value { font-size: 18px; font-weight: bold; margin-top: 2px; }
-    .decision-box { margin-top: 10px; border: 2px solid #111; text-align: center; padding: 6px; font-weight: bold; font-size: 12px; text-transform: uppercase; }
+    .bigbox { flex: 1; border: 1px solid #1f3a5f; text-align: center; padding: 6px; }
+    .bigbox .bigbox-label { font-size: 8.5px; font-weight: bold; color: #1f3a5f; }
+    .bigbox .bigbox-value { font-size: 17px; font-weight: bold; margin-top: 2px; }
+    .decision-box { margin-top: 10px; border: 1px solid #1f3a5f; background: #f3f5f8; text-align: center; padding: 6px; font-weight: bold; font-size: 11.5px; text-transform: uppercase; color: #1f3a5f; }
     .footer-row { display: flex; justify-content: space-between; margin-top: 26px; }
     .footer-row .signature { flex: 1; text-align: center; font-size: 9px; }
-    .footer-row .signature .line { margin-top: 34px; border-top: 1px solid #333; width: 80%; margin-left: auto; margin-right: auto; }
-    .verification { display: flex; align-items: center; gap: 8px; margin-top: 14px; border-top: 1px dashed #999; padding-top: 6px; }
+    .footer-row .signature .line { margin-top: 34px; border-top: 0.6px solid #4a5563; width: 80%; margin-left: auto; margin-right: auto; }
+    .verification { display: flex; align-items: center; gap: 8px; margin-top: 14px; border-top: 0.6px solid #d5dbe3; padding-top: 6px; }
     .verification img { width: 55px; height: 55px; }
-    .verification .verif-text { font-size: 7.5px; color: #555; line-height: 1.3; }
+    .verification .verif-text { font-size: 7.5px; color: #4a5563; line-height: 1.3; }
   `;
 }
+
+// Libellés imprimés des champs de discipline et de travail (clés de bulletinTemplateConfig).
+const FIELD_LABELS = {
+  absencesJustifiees: 'Absences justifiées (h)',
+  absencesNonJustifiees: 'Absences non justifiées (h)',
+  absencesTotales: 'Absences totales',
+  absencesNJ: 'Absences non justifiées',
+  consignes: 'Consignes (h)',
+  exclusions: 'Exclusions (jours)',
+  avertissementTravail: 'Avertissement de travail',
+  blameTravail: 'Blâme de travail',
+  avertissementConduite: 'Avertissement de conduite',
+  blameConduite: 'Blâme de conduite',
+  tableauHonneur: "Tableau d'honneur",
+  encouragement: 'Encouragements',
+  felicitation: 'Félicitations',
+};
+const fieldLabel = (key) => FIELD_LABELS[key] || key;
 
 // Libellés des colonnes de notes et titre : ceux du bulletin (séquence ou trimestre), sinon
 // l'ancien comportement fondé sur `sequencesParPeriode` pour les bulletins déjà calculés.
@@ -71,36 +92,31 @@ function columnLabels(meta, config) {
   return (config.sequencesParPeriode || []).map((s) => s.toUpperCase());
 }
 
+// Entête officielle, sur le modèle des bulletins des établissements publics : colonnes
+// française et anglaise centrées, logo au milieu (espace laissé vide sans logo), nom de
+// l'établissement puis son adresse (pas de téléphone).
 function renderOfficialHeader(school, logoDataUri) {
   const mh = school.ministryHeader || {};
-  const logoCell = logoDataUri
-    ? `<img src="${logoDataUri}" alt="logo" />`
-    : `<div class="logo-placeholder"></div>`;
+  const column = (lang) => `
+        <td class="header-col">
+          <div class="bold">${escapeHtml(REPUBLIC_HEADER[`republique_${lang}`])}</div>
+          <div class="motto">${escapeHtml(REPUBLIC_HEADER[`devise_${lang}`])}</div>
+          <div class="stars">***</div>
+          ${mh[`ministere_${lang}`] ? `<div class="bold">${escapeHtml(mh[`ministere_${lang}`])}</div>` : ''}
+          ${mh[`delegationRegionale_${lang}`] ? `<div>${escapeHtml(mh[`delegationRegionale_${lang}`])}</div>` : ''}
+          ${mh[`delegationDepartementale_${lang}`] ? `<div>${escapeHtml(mh[`delegationDepartementale_${lang}`])}</div>` : ''}
+        </td>`;
 
   return `
     <table class="header-table">
       <tr>
-        <td class="header-col fr">
-          <div class="bold">${escapeHtml(REPUBLIC_HEADER.republique_fr)}</div>
-          <div>${escapeHtml(REPUBLIC_HEADER.devise_fr)}</div>
-          <div>***</div>
-          <div>${escapeHtml(mh.ministere_fr || '')}</div>
-          ${mh.delegationRegionale_fr ? `<div>${escapeHtml(mh.delegationRegionale_fr)}</div>` : ''}
-          ${mh.delegationDepartementale_fr ? `<div>${escapeHtml(mh.delegationDepartementale_fr)}</div>` : ''}
-        </td>
-        <td class="header-logo">${logoCell}</td>
-        <td class="header-col en">
-          <div class="bold">${escapeHtml(REPUBLIC_HEADER.republique_en)}</div>
-          <div>${escapeHtml(REPUBLIC_HEADER.devise_en)}</div>
-          <div>***</div>
-          <div>${escapeHtml(mh.ministere_en || '')}</div>
-          ${mh.delegationRegionale_en ? `<div>${escapeHtml(mh.delegationRegionale_en)}</div>` : ''}
-          ${mh.delegationDepartementale_en ? `<div>${escapeHtml(mh.delegationDepartementale_en)}</div>` : ''}
-        </td>
+        ${column('fr')}
+        <td class="header-logo">${logoDataUri ? `<img src="${logoDataUri}" alt="logo" />` : ''}</td>
+        ${column('en')}
       </tr>
     </table>
     <div class="school-name">${escapeHtml(school.name)}</div>
-    <div class="school-contact">${escapeHtml(school.address || '')}${school.phone ? ' - Tél: ' + escapeHtml(school.phone) : ''}</div>
+    ${school.address ? `<div class="school-contact">${escapeHtml(school.address)}</div>` : ''}
     <hr/>
   `;
 }
@@ -207,13 +223,13 @@ function renderPrimaireBulletin({ school, student, classDoc, period, computedRes
       <div class="box">
         <div class="box-title">Travail de l'élève</div>
         <table>
-          ${(config.mentionsTravail || []).map((key) => `<tr><td>${escapeHtml(key)}</td><td class="val">${escapeHtml(travail?.[key] ?? 'Non')}</td></tr>`).join('')}
+          ${(config.mentionsTravail || []).map((key) => `<tr><td>${escapeHtml(fieldLabel(key))}</td><td class="val">${escapeHtml(travail?.[key] ?? 'Non')}</td></tr>`).join('')}
         </table>
       </div>
       <div class="box">
         <div class="box-title">Conduite de l'élève</div>
         <table>
-          ${(config.champsDiscipline || []).map((key) => `<tr><td>${escapeHtml(key)}</td><td class="val">${escapeHtml(discipline?.[key] ?? 0)}</td></tr>`).join('')}
+          ${(config.champsDiscipline || []).map((key) => `<tr><td>${escapeHtml(fieldLabel(key))}</td><td class="val">${escapeHtml(discipline?.[key] ?? 0)}</td></tr>`).join('')}
         </table>
       </div>
     </div>
@@ -292,15 +308,21 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
 
     <table class="grades-table">
       <thead>
+        ${meta ? `
+        <tr>
+          <th>Matières</th>
+          ${sequenceLabels.map((s) => `<th>${escapeHtml(s)}</th>`).join('')}
+          <th>Moy</th><th>Coef</th><th>Total</th><th>Rang</th>
+        </tr>` : `
         <tr>
           <th rowspan="2">Matières</th>
-          ${meta ? '' : ['Trim. 1', 'Trim. 2', 'Trim. 3'].map((t, i) => sequenceLabels[i * 2] ? `<th colspan="2">${t}</th>` : '').join('')}
+          ${['Trim. 1', 'Trim. 2', 'Trim. 3'].map((t, i) => sequenceLabels[i * 2] ? `<th colspan="2">${t}</th>` : '').join('')}
           <th rowspan="2">Moy</th>
           <th rowspan="2">Coef</th>
           <th rowspan="2">Total</th>
           <th rowspan="2">Rang</th>
         </tr>
-        <tr>${sequenceLabels.map((s) => `<th>${escapeHtml(s)}</th>`).join('')}</tr>
+        <tr>${sequenceLabels.map((s) => `<th>${escapeHtml(s)}</th>`).join('')}</tr>`}
       </thead>
       <tbody>${renderSecondaireSubjectRows(subjects, sequenceLabels)}</tbody>
     </table>
@@ -310,7 +332,7 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
     <div class="section-title">Discipline</div>
     <table class="recap-table">
       <tbody>
-        <tr>${(config.champsDiscipline || []).map((key) => `<td>${escapeHtml(key)}</td>`).join('')}</tr>
+        <tr>${(config.champsDiscipline || []).map((key) => `<th>${escapeHtml(fieldLabel(key))}</th>`).join('')}</tr>
         <tr>${(config.champsDiscipline || []).map((key) => `<td>${escapeHtml(discipline?.[key] ?? 0)}</td>`).join('')}</tr>
       </tbody>
     </table>

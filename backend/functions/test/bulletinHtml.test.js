@@ -51,3 +51,39 @@ test('ancien bulletin sans méta : repli sur la configuration', () => {
   const html = render(undefined, { subjects: [subject([12, 12])] }, { sequencesParPeriode: ['seq1', 'seq2'] });
   assert.match(html, /<th>SEQ1<\/th>/);
 });
+
+test('entête : adresse sans téléphone, pas de cercle vide sans logo', () => {
+  const html = buildBulletinHtml({
+    school: { ...school, address: 'Bastos, Yaoundé', phone: '+237 699 00 00 00', ministryHeader: { ministere_fr: 'Ministère des Enseignements Secondaires', ministere_en: 'Ministry of Secondary Education' } },
+    student, classDoc, period: { label: '1er trimestre' },
+    computedResults: { effectifClasse: 2, moyenneGenerale: 12, rang: 1, subjects: [subject([12])], trimesterBreakdown: [], annual: null },
+    classProfileSnapshot: profile, config: {}, meta: { title: 'Bulletin du 1er trimestre', sequenceLabels: ['Séquence 1'] },
+  });
+  assert.doesNotMatch(html, /699 00 00 00|Tél/);
+  assert.match(html, /Bastos, Yaoundé/);
+  assert.doesNotMatch(html, /logo-placeholder/);
+  assert.doesNotMatch(html, /dashed #999/);
+});
+
+test('discipline : libellés lisibles, pas les clés techniques', () => {
+  const html = buildBulletinHtml({
+    school, student, classDoc, period: { label: '1er trimestre' },
+    computedResults: { effectifClasse: 2, moyenneGenerale: 12, rang: 1, subjects: [subject([12])], trimesterBreakdown: [], annual: null },
+    classProfileSnapshot: profile, config: { champsDiscipline: ['absencesJustifiees', 'absencesNonJustifiees', 'blameConduite'] },
+    meta: { title: 'Bulletin du 1er trimestre', sequenceLabels: ['Séquence 1'] }, discipline: { absencesJustifiees: 3 },
+  });
+  assert.match(html, /Absences justifiées \(h\)/);
+  assert.match(html, /Blâme de conduite/);
+  assert.doesNotMatch(html, />absencesJustifiees</);
+});
+
+test('secondaire : les en-têtes des séquences précèdent Moy, comme les cellules', () => {
+  const html = buildBulletinHtml({
+    school: { ...school, type: 'secondaire' }, student, classDoc, period: { label: '1er trimestre' },
+    computedResults: { effectifClasse: 2, moyenneGenerale: 12, rang: 1, subjects: [subject([12, 14])], trimesterBreakdown: [], annual: null },
+    classProfileSnapshot: profile, config: {}, meta: { title: 'Bulletin du 1er trimestre', sequenceLabels: ['Séquence 1', 'Séquence 2'] },
+  });
+  const thead = html.slice(html.indexOf('<thead>', html.indexOf('grades-table')), html.indexOf('</thead>', html.indexOf('grades-table')));
+  const order = [...thead.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
+  assert.deepEqual(order, ['Matières', 'Séquence 1', 'Séquence 2', 'Moy', 'Coef', 'Total', 'Rang']);
+});
