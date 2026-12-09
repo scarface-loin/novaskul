@@ -1,8 +1,34 @@
 const { onCall } = require('firebase-functions/v2/https');
 const { db } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
-const { requirePedagogicalStaff, invalidArgument, notFound } = require('../../lib/errors');
+const { requirePedagogicalStaff, requireAdminEcole, invalidArgument, notFound } = require('../../lib/errors');
 const { loadActiveSchoolOrThrow } = require('../../lib/schoolGuard');
+const { validateClassesBatch, validateSubjects, subjectsToAdd } = require('../../lib/classBatch');
+const { validateSchoolProfile } = require('../../lib/schoolProfile');
+
+// Ajoute au lot l'écriture d'une classe et de ses matières (ordre = ordre de la liste).
+function queueClass(batch, classesCol, c) {
+  const ref = classesCol.doc();
+  batch.set(ref, {
+    name: c.name,
+    level: c.level,
+    levelId: c.levelId,
+    section: c.section,
+    effectif: 0,
+    classTeacherUid: c.classTeacherUid || null,
+    tuitionAmount: c.tuitionAmount,
+    tuitionInstallments: [],
+  });
+  c.subjects.forEach((s, i) => {
+    batch.set(ref.collection('subjects').doc(), { ...s, teacherUid: null, order: i });
+  });
+  return ref.id;
+}
+
+async function existingClassNames(classesCol) {
+  const snap = await classesCol.select('name').get();
+  return snap.docs.map((d) => d.get('name')).filter(Boolean);
+}
 
 // admin_ecole - CRUD classes et matières/coefficients (section 8, function `configureClassSubjects`)
 // Dispatché par `action` pour couvrir l'ensemble des opérations listées dans le récapitulatif
@@ -11,7 +37,7 @@ exports.configureClassSubjects = onCall({ region: REGION }, async (request) => {
   const { schoolId, action, classId, subjectId, data } = request.data || {};
   requirePedagogicalStaff(request.auth, schoolId);
   if (!schoolId || !action) invalidArgument('schoolId et action requis.');
-  await loadActiveSchoolOrThrow(schoolId);
+  const school = await loadActiveSchoolOrThrow(schoolId);
 
   const classesCol = db.collection(`schools/${schoolId}/classes`);
 
@@ -27,15 +53,51 @@ exports.configureClassSubjects = onCall({ region: REGION }, async (request) => {
 
     case 'createClass': {
       if (!data?.name) invalidArgument('name requis pour créer une classe.');
-      const ref = await classesCol.add({
-        name: data.name,
-        level: data.level || '',
-        effectif: 0,
-        classTeacherUid: data.classTeacherUid || null,
-        tuitionAmount: data.tuitionAmount || 0,
-        tuitionInstallments: data.tuitionInstallments || [],
+      // Une classe, éventuellement avec sa liste de matières : même validation que le lot.
+      const check = validateClassesBatch([{ ...data, subjects: data.subjects ?? [] }], await existingClassNames(classesCol));
+      if (!check.ok) invalidArgument(check.error);
+      const c = { ...check.value[0], classTeacherUid: data.classTeacherUid || null };
+      const batch = db.batch();
+      const newId = queueClass(batch, classesCol, c);
+      await batch.commit();
+      return { classId: newId };
+    }
+
+    case 'createClassesBatch': {
+      // Création en lot (rentrée) : tout ou rien, en un seul lot Firestore.
+      const check = validateClassesBatch(data?.classes, await existingClassNames(classesCol));
+      if (!check.ok) invalidArgument(check.error);
+      const batch = db.batch();
+      const classIds = check.value.map((c) => queueClass(batch, classesCol, c));
+      await batch.commit();
+      return { classIds };
+    }
+
+    case 'addSubjectsBatch': {
+      if (!classId) invalidArgument('classId requis.');
+      const classRef = classesCol.doc(classId);
+      if (!(await classRef.get()).exists) notFound('Classe introuvable.');
+      const check = validateSubjects(data?.subjects);
+      if (!check.ok) invalidArgument(check.error);
+      const existing = await classRef.collection('subjects').get();
+      const toAdd = subjectsToAdd(existing.docs.map((d) => d.get('name')), check.value);
+      const maxOrder = existing.docs.reduce((m, d) => Math.max(m, Number(d.get('order')) || 0), -1);
+      if (existing.size + toAdd.length > 30) invalidArgument('Au plus 30 matières par classe.');
+      const batch = db.batch();
+      toAdd.forEach((s, i) => {
+        batch.set(classRef.collection('subjects').doc(), { ...s, teacherUid: null, order: maxOrder + 1 + i });
       });
-      return { classId: ref.id };
+      await batch.commit();
+      return { classId, added: toAdd.length };
+    }
+
+    case 'setSchoolProfile': {
+      // Le profil (sections, enseignements) engage toute l'école : réservé au proviseur.
+      requireAdminEcole(request.auth, schoolId);
+      const check = validateSchoolProfile(school.data.type, data);
+      if (!check.ok) invalidArgument('Choisissez au moins une section et, au secondaire, un enseignement.');
+      await school.ref.update({ sections: check.value.sections ?? [], enseignements: check.value.enseignements ?? [] });
+      return { ok: true };
     }
 
     case 'updateClass': {
