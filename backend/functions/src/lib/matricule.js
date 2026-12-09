@@ -13,14 +13,22 @@ function academicYearCode(academicYear) {
   return 'XXXX';
 }
 
-async function nextMatricule(transaction, db, schoolId, schoolCode, academicYear) {
+// Réserve `count` matricules consécutifs : une seule lecture puis une seule écriture du
+// compteur, car Firestore interdit une lecture après une écriture dans la même transaction
+// (on ne peut donc pas appeler nextMatricule plusieurs fois pour inscrire une liste).
+async function nextMatricules(transaction, db, schoolId, schoolCode, academicYear, count) {
   const counterRef = db.doc(`schools/${schoolId}/counters/matricule`);
   const counterSnap = await transaction.get(counterRef);
   const current = counterSnap.exists ? counterSnap.data().value || 0 : 0;
-  const next = current + 1;
-  transaction.set(counterRef, { value: next }, { merge: true });
-  const seq = String(next).padStart(5, '0');
-  return `${schoolCode}-${academicYearCode(academicYear)}-${seq}`;
+  transaction.set(counterRef, { value: current + count }, { merge: true });
+  const yearCode = academicYearCode(academicYear);
+  return Array.from({ length: count }, (_, i) =>
+    `${schoolCode}-${yearCode}-${String(current + i + 1).padStart(5, '0')}`);
+}
+
+async function nextMatricule(transaction, db, schoolId, schoolCode, academicYear) {
+  const [matricule] = await nextMatricules(transaction, db, schoolId, schoolCode, academicYear, 1);
+  return matricule;
 }
 
 async function nextReceiptNumber(transaction, db, schoolId) {
@@ -32,4 +40,4 @@ async function nextReceiptNumber(transaction, db, schoolId) {
   return String(next).padStart(6, '0');
 }
 
-module.exports = { nextMatricule, nextReceiptNumber, academicYearCode };
+module.exports = { nextMatricule, nextMatricules, nextReceiptNumber, academicYearCode };
