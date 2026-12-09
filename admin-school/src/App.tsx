@@ -17,6 +17,7 @@ const ImportStudents = lazy(() => import("./pages/admin-ecole/ImportStudents").t
 const RegisterStudent = lazy(() => import("./pages/admin-ecole/RegisterStudent").then((m) => ({ default: m.RegisterStudent })));
 const Payments = lazy(() => import("./pages/admin-ecole/Payments").then((m) => ({ default: m.Payments })));
 const PaymentDetail = lazy(() => import("./pages/admin-ecole/PaymentDetail").then((m) => ({ default: m.PaymentDetail })));
+const BatchClasses = lazy(() => import("./pages/admin-ecole/BatchClasses").then((m) => ({ default: m.BatchClasses })));
 const Classes = lazy(() => import("./pages/admin-ecole/Classes").then((m) => ({ default: m.Classes })));
 const ClassDetail = lazy(() => import("./pages/admin-ecole/ClassDetail").then((m) => ({ default: m.ClassDetail })));
 const Teachers = lazy(() => import("./pages/admin-ecole/Teachers").then((m) => ({ default: m.Teachers })));
@@ -74,6 +75,7 @@ export function App() {
         <Route path="/eleves/:studentId" element={<RequireRole role={DIRECTION}><StudentDetail /></RequireRole>} />
         <Route path="/bulletins" element={<RequireRole role={DIRECTION}><Bulletins /></RequireRole>} />
         <Route path="/classes" element={<RequireRole role={DIRECTION}><Classes /></RequireRole>} />
+        <Route path="/classes/nouvelles" element={<RequireRole role={DIRECTION}><BatchClasses /></RequireRole>} />
         <Route path="/classes/:classId" element={<RequireRole role={DIRECTION}><ClassDetail /></RequireRole>} />
         <Route path="/enseignants" element={<RequireRole role={DIRECTION}><Teachers /></RequireRole>} />
         <Route path="/enseignants/nouveau" element={<RequireRole role={DIRECTION}><NewTeacher /></RequireRole>} />

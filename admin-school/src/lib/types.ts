@@ -1,4 +1,5 @@
 import type { Timestamp } from "firebase/firestore";
+import type { Enseignement, Section } from "./curriculum/types";
 
 /** Modèle Firestore /schools/{schoolId}/... en lecture directe (section 4 de FRONTEND-INTEGRATION-GUIDE.md).
  * Un champ "date" écrit côté serveur (hors académicPeriods.startDate/endDate, explicitement documentés
@@ -9,6 +10,9 @@ import type { Timestamp } from "firebase/firestore";
 export interface School {
   name: string;
   type: "primaire" | "secondaire" | "superieur";
+  /** Profil pédagogique : sections (les deux = école bilingue) et, au secondaire, enseignements. */
+  sections?: Section[];
+  enseignements?: Enseignement[];
   address?: string;
   phone?: string;
   code: string;
@@ -32,6 +36,9 @@ export interface SchoolClass {
   id: string;
   name: string;
   level?: string;
+  /** Niveau du catalogue (classes créées depuis une liste proposée). */
+  levelId?: string | null;
+  section?: Section | null;
   effectif: number;
   classTeacherUid?: string;
   tuitionAmount?: number;

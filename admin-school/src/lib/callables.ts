@@ -1,6 +1,7 @@
 import { backend } from "./api";
 import type { BulletinTemplateConfig, TuitionInstallment } from "./types";
 import type { ExtractedStudent } from "./studentImport";
+import type { Enseignement, SchoolProfile, Section } from "./curriculum/types";
 
 /** Wrappers typés des Cloud Functions utilisées par cette app (section 5 de FRONTEND-INTEGRATION-GUIDE.md). */
 
@@ -156,6 +157,10 @@ export const processScannedGradeSheet = (input: ProcessScannedGradeSheetInput) =
 export interface ClassInput {
   name: string;
   level?: string;
+  levelId?: string;
+  section?: Section;
+  /** Matières créées avec la classe (liste proposée ajustée). */
+  subjects?: SubjectInput[];
   classTeacherUid?: string;
   tuitionAmount?: number;
   tuitionInstallments?: TuitionInstallment[];
@@ -194,6 +199,27 @@ export const deleteSubject = (input: { schoolId: string; classId: string; subjec
     { action: "deleteSubject" } & typeof input,
     { classId: string; subjectId: string; deleted: true }
   >("configureClassSubjects")({ action: "deleteSubject", ...input });
+
+export interface BatchClassInput {
+  name: string;
+  level: string;
+  levelId?: string;
+  section?: Section;
+  tuitionAmount?: number;
+  subjects: SubjectInput[];
+}
+
+/** Création de plusieurs classes et de leurs matières : tout ou rien. */
+export const createClassesBatch = (input: { schoolId: string; data: { classes: BatchClassInput[] } }) =>
+  backend.callable<{ action: "createClassesBatch" } & typeof input, { classIds: string[] }>("configureClassSubjects")({ action: "createClassesBatch", ...input });
+
+/** Ajoute des matières à une classe ; celles déjà présentes (même nom) sont ignorées. */
+export const addSubjectsBatch = (input: { schoolId: string; classId: string; data: { subjects: SubjectInput[] } }) =>
+  backend.callable<{ action: "addSubjectsBatch" } & typeof input, { classId: string; added: number }>("configureClassSubjects")({ action: "addSubjectsBatch", ...input });
+
+/** Profil pédagogique de l'école (réservé au chef d'établissement). */
+export const setSchoolProfile = (input: { schoolId: string; data: SchoolProfile }) =>
+  backend.callable<{ action: "setSchoolProfile" } & typeof input, { ok: true }>("configureClassSubjects")({ action: "setSchoolProfile", ...input });
 
 /* ------------------------------------------------------------------------------------------ */
 /* Configuration académique — configureAcademicPeriods (dispatché par `action`, section 5)      */
@@ -469,6 +495,9 @@ export interface SignupSchoolInput {
   website: string;
   /** Temps passé sur le formulaire, en ms (anti-robot). */
   elapsedMs: number;
+  /** Profil pédagogique (primaire et secondaire). */
+  sections?: Section[];
+  enseignements?: Enseignement[];
 }
 
 export const signupSchool = (input: SignupSchoolInput) =>

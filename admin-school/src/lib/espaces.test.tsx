@@ -12,6 +12,7 @@ describe("routeMeta", () => {
     ["/eleves/nouveau", "etablissement", "Inscrire un élève"],
     ["/eleves/importer", "etablissement", "Importer une liste"],
     ["/eleves/abc123", "etablissement", "Fiche élève"],
+    ["/classes/nouvelles", "etablissement", "Créer plusieurs classes"],
     ["/classes/6e-a", "etablissement", "Classe"],
     ["/appel", "pedagogie", "Appel"],
     ["/notes", "pedagogie", "Notes"],
