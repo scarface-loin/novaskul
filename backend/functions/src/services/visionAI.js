@@ -1,14 +1,15 @@
 const { GoogleGenAI } = require('@google/genai');
 const { defineSecret } = require('firebase-functions/params');
 const { HttpsError } = require('firebase-functions/v2/https');
+const { runWithFallback } = require('../lib/geminiRetry');
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
-// gemini-2.0-flash a été retiré (shutdown) et le SDK @google/generative-ai est déprécié depuis
-// le 30/11/2025 - cf. https://ai.google.dev/gemini-api/docs/migrate. gemini-3.7-flash (GA,
-// stable) est le modèle flash multimodal courant recommandé par la documentation officielle au
-// 09/2026 ; conservé configurable via GEMINI_MODEL pour bascule facile (ex. gemini-2.5-flash
-// pour réduire les coûts) sans redéploiement de code.
-const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-3.7-flash';
+// Modèles vérifiés le 2026-12-09 sur https://ai.google.dev/gemini-api/docs/models :
+// gemini-4-hydrogen (rapide et économique, images/PDF/documents) en premier, gemini-3.8-flash
+// en secours quand le premier est surchargé. GEMINI_MODEL remplace le modèle principal.
+const MODELS = [process.env.GEMINI_MODEL || 'gemini-4-hydrogen', 'gemini-3.8-flash'].filter(
+  (m, i, all) => all.indexOf(m) === i
+);
 
 function getClient() {
   return new GoogleGenAI({ apiKey: GEMINI_API_KEY.value() });
@@ -27,17 +28,15 @@ async function generateJson(parts, extraConfig = {}) {
       "La lecture automatique par IA n'est pas activée pour cet établissement. Saisissez les informations à la main."
     );
   }
-  try {
-    const ai = getClient();
+  const ai = getClient();
+  return runWithFallback(MODELS, async (model) => {
     const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+      model,
       contents: [{ role: 'user', parts }],
       config: { responseMimeType: 'application/json', ...extraConfig },
     });
     return JSON.parse(response.text);
-  } catch (err) {
-    throw new HttpsError('internal', `Échec de l'extraction IA : ${err.message}`);
-  }
+  });
 }
 
 function callGemini(prompt, buffer, mimeType) {
