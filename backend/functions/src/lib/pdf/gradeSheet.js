@@ -64,4 +64,9 @@ async function buildEmptyGradeSheetPdf({ school, className, subjectName, periodL
   return Buffer.from(bytes);
 }
 
-module.exports = { buildEmptyGradeSheetPdf };
+// Nom affiché sur la fiche de notes : « (R) » signale un redoublant, comme le badge de l'app.
+function gradeSheetStudentName(student) {
+  return `${student.nom} ${student.prenom}${student.isRepeater ? ' (R)' : ''}`;
+}
+
+module.exports = { buildEmptyGradeSheetPdf, gradeSheetStudentName };

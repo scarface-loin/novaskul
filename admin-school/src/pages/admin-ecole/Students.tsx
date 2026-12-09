@@ -11,6 +11,7 @@ import {
   SearchIcon,
   SkeletonList,
   UsersIcon,
+  RepeaterBadge,
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
 import { listenStudents } from "../../lib/firestore";
@@ -98,6 +99,7 @@ export function Students() {
                     <div>
                       <p className="text-body font-semibold text-neutral-900">
                         {s.nom} {s.prenom}
+                        <RepeaterBadge show={s.isRepeater} />
                       </p>
                       <p className="text-caption text-neutral-500">{s.matricule}</p>
                     </div>
@@ -137,6 +139,7 @@ export function Students() {
                   >
                     <td className="px-4 py-3 font-medium text-neutral-900">
                       {s.nom} {s.prenom}
+                      <RepeaterBadge show={s.isRepeater} />
                     </td>
                     <td className="px-4 py-3 text-neutral-600">{s.matricule}</td>
                     <td className={`px-4 py-3 ${s.balanceDue > 0 ? "font-semibold text-danger-600" : "text-neutral-600"}`}>

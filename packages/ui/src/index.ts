@@ -12,6 +12,7 @@ export * from "./utils/backend";
 export * from "./components/Button";
 export * from "./components/Card";
 export * from "./components/Badge";
+export * from "./components/RepeaterBadge";
 export * from "./components/Toggle";
 export * from "./components/NumberStepper";
 export * from "./components/Field";

@@ -11,6 +11,7 @@ import {
   classifyCallableError,
   downloadBase64Pdf,
   useToast,
+  RepeaterBadge,
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
 import { getSchool, listenAcademicPeriods, listenGrades, listenStudentsByClass } from "../../lib/firestore";
@@ -54,6 +55,10 @@ export function Notes() {
   const { showToast } = useToast();
 
   const [students, setStudents] = useState<Student[] | null>(null);
+  const repeaterIds = useMemo(
+    () => new Set((students ?? []).filter((s) => s.isRepeater).map((s) => s.id)),
+    [students]
+  );
   const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
   const [sequenceOptions, setSequenceOptions] = useState<string[]>([]);
   // Pré-remplis depuis le QR de la fiche scannée quand lisible (sheetInfo.detectedFromQr, section
@@ -348,7 +353,10 @@ export function Notes() {
               <li key={r.studentId} className="px-lg py-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-body text-neutral-900">{r.fullName}</p>
+                    <p className="truncate text-body text-neutral-900">
+                      {r.fullName}
+                      <RepeaterBadge show={repeaterIds.has(r.studentId)} />
+                    </p>
                     {r.source !== "manual" && (
                       <Badge tone={sourceBadge[r.source].tone}>{sourceBadge[r.source].label}</Badge>
                     )}

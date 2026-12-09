@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -11,6 +11,7 @@ import {
   classifyCallableError,
   compressImage,
   useToast,
+  RepeaterBadge,
 } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
 import { useAssignments } from "../../lib/useAssignments";
@@ -63,6 +64,10 @@ export function Appel() {
   const [classId, setClassId] = useState("");
   const [date, setDate] = useState(todayIso());
   const [students, setStudents] = useState<Student[] | null>(null);
+  const repeaterIds = useMemo(
+    () => new Set((students ?? []).filter((s) => s.isRepeater).map((s) => s.id)),
+    [students]
+  );
 
   const [step, setStep] = useState<Step>("select");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -384,7 +389,10 @@ export function Appel() {
                   className="flex w-full items-center justify-between gap-3 px-lg py-3 text-left hover:bg-neutral-50"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-body text-neutral-900">{r.fullName}</p>
+                    <p className="truncate text-body text-neutral-900">
+                      {r.fullName}
+                      <RepeaterBadge show={repeaterIds.has(r.studentId)} />
+                    </p>
                     {r.source !== "manuel" && <Badge tone={sourceBadge[r.source].tone}>{sourceBadge[r.source].label}</Badge>}
                   </div>
                   <Badge tone={r.status === "present" ? "success" : "danger"}>

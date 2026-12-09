@@ -3,7 +3,7 @@ const { db } = require('../../config/admin');
 const { REGION } = require('../../config/constants');
 const { requireEnseignantOrAdmin, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
 const { requireAssignment } = require('../../lib/teacherGuard');
-const { buildEmptyGradeSheetPdf } = require('../../lib/pdf/gradeSheet');
+const { buildEmptyGradeSheetPdf, gradeSheetStudentName } = require('../../lib/pdf/gradeSheet');
 const { buildQrPngBuffer } = require('../../lib/pdf/assets');
 const { sign, BULLETIN_SIGNING_SECRET } = require('../../lib/bulletinVerification');
 
@@ -42,7 +42,7 @@ exports.generateEmptyGradeSheet = onCall({ region: REGION, secrets: [BULLETIN_SI
   }
 
   const students = studentsSnap.docs
-    .map((d) => ({ studentId: d.id, fullName: `${d.data().nom} ${d.data().prenom}` }))
+    .map((d) => ({ studentId: d.id, fullName: gradeSheetStudentName(d.data()) }))
     .sort((a, b) => a.fullName.localeCompare(b.fullName));
 
   const token = sign({ s: schoolId, c: classId, sub: subjectId, p: periodId, sk: sequenceKey });
