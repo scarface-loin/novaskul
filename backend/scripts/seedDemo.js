@@ -198,7 +198,10 @@ async function main() {
 
   // Périodes.
   [['t1', '1er trimestre', '2026-09-07', '2026-12-18'], ['t2', '2e trimestre', '2027-01-04', '2027-03-26'], ['t3', '3e trimestre', '2027-04-12', '2027-06-25']]
-    .forEach(([id, label, startDate, endDate], i) => ops.push([S(`academicPeriods/${id}`), { label, type: 'trimestre', order: i + 1, startDate, endDate }]));
+    .forEach(([id, label, startDate, endDate], i) => ops.push([S(`academicPeriods/${id}`), {
+      label, type: 'trimestre', order: i + 1, startDate, endDate,
+      sequences: [2 * i + 1, 2 * i + 2].map((n) => ({ key: `seq${n}`, label: `Séquence ${n}` })),
+    }]));
 
   // Classes, matières, élèves, paiements, notes.
   let n = 0;

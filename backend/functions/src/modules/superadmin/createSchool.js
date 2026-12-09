@@ -4,6 +4,7 @@ const { db, auth, FieldValue } = require('../../config/admin');
 const { REGION, ROLES, SCHOOL_TYPES, MINISTRY_HEADERS, defaultBulletinTemplateConfig } = require('../../config/constants');
 const { requireSuperadmin, invalidArgument } = require('../../lib/errors');
 const { validateSchoolProfile } = require('../../lib/schoolProfile');
+const { writeDefaultPeriods } = require('../../lib/academicPeriods');
 
 function generateTempPassword() {
   return crypto.randomBytes(9).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) + 'Aa1!';
@@ -55,7 +56,8 @@ exports.createSchool = onCall({ region: REGION }, async (request) => {
       schoolId: schoolRef.id,
     });
 
-    await schoolRef.set({
+    const batch = db.batch();
+    batch.set(schoolRef, {
       name,
       type,
       ...profile,
@@ -75,6 +77,8 @@ exports.createSchool = onCall({ region: REGION }, async (request) => {
       createdBy: request.auth.uid,
       createdAt: FieldValue.serverTimestamp(),
     });
+    writeDefaultPeriods(batch, schoolRef, type, academicYear);
+    await batch.commit();
   } catch (err) {
     await auth.deleteUser(userRecord.uid).catch(() => {});
     throw err;

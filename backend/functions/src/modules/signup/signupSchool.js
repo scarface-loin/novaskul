@@ -9,6 +9,7 @@ const { consumeRateLimit } = require('../../lib/rateLimit');
 const { handleSignup } = require('../../lib/signupHandler');
 const { escapeHtml } = require('../../lib/htmlEscape');
 const { sendEmail } = require('../../services/email');
+const { writeDefaultPeriods } = require('../../lib/academicPeriods');
 
 // Inscription en ligne, sans compte préalable (appel PUBLIC) : crée l'établissement au palier
 // gratuit Découverte (50 élèves, les 3 espaces) et son compte administrateur, puis prévient le
@@ -31,15 +32,20 @@ exports.signupSchool = onCall({ region: REGION, secrets: [RESEND_API_KEY, LEAD_H
       deleteUser: (uid) => auth.deleteUser(uid),
       setClaims: (uid, claims) => auth.setCustomUserClaims(uid, claims),
       newSchoolId: () => db.collection('schools').doc().id,
-      createSchool: (schoolId, data) =>
-        db.doc(`schools/${schoolId}`).create({
+      createSchool: (schoolId, data) => {
+        const schoolRef = db.doc(`schools/${schoolId}`);
+        const batch = db.batch();
+        batch.create(schoolRef, {
           ...data,
           ministryHeader: MINISTRY_HEADERS[data.type],
           logoUrl: null,
           logoStoragePath: null,
           bulletinTemplateConfig: defaultBulletinTemplateConfig(data.type),
           createdAt: FieldValue.serverTimestamp(),
-        }),
+        });
+        writeDefaultPeriods(batch, schoolRef, data.type, data.academicYear);
+        return batch.commit();
+      },
       notify: async (s) => {
         const url = `${SUPERADMIN_URL.value().replace(/\/+$/, '')}/etablissements/${s.schoolId}`;
         const lines = [
