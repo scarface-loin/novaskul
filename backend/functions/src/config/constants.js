@@ -9,6 +9,9 @@ const ROLES = {
   CENSEUR: 'censeur',
   SURVEILLANT_GENERAL: 'surveillant_general',
   ENSEIGNANT: 'enseignant',
+  // Secrétaire pédagogique : saisit notes et heures d'absence, prépare les bulletins (sans les
+  // confirmer) ; ni finances ni personnel.
+  SECRETAIRE: 'secretaire',
 };
 
 const DEFAULT_ATTENDANCE_ALERT_THRESHOLD = 4;
