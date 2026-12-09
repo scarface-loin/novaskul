@@ -18,7 +18,7 @@ function filePart(buffer, mimeType) {
   return { inlineData: { data: buffer.toString('base64'), mimeType } };
 }
 
-async function callGemini(prompt, buffer, mimeType) {
+async function generateJson(parts, extraConfig = {}) {
   // Sans clé (serveur autonome où l'IA est volontairement coupée, voir backend/README.md) :
   // message clair plutôt qu'une erreur interne. La saisie manuelle reste toujours possible.
   if (!GEMINI_API_KEY.value()) {
@@ -31,13 +31,68 @@ async function callGemini(prompt, buffer, mimeType) {
     const ai = getClient();
     const response = await ai.models.generateContent({
       model: MODEL_NAME,
-      contents: [{ role: 'user', parts: [{ text: prompt }, filePart(buffer, mimeType)] }],
-      config: { responseMimeType: 'application/json' },
+      contents: [{ role: 'user', parts }],
+      config: { responseMimeType: 'application/json', ...extraConfig },
     });
     return JSON.parse(response.text);
   } catch (err) {
     throw new HttpsError('internal', `Échec de l'extraction IA : ${err.message}`);
   }
+}
+
+function callGemini(prompt, buffer, mimeType) {
+  return generateJson([{ text: prompt }, filePart(buffer, mimeType)]);
+}
+
+const STUDENT_LIST_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    students: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          nom: { type: 'STRING' },
+          prenom: { type: 'STRING' },
+          sexe: { type: 'STRING', enum: ['M', 'F'], nullable: true },
+          dateNaissance: { type: 'STRING', nullable: true },
+          isRepeater: { type: 'BOOLEAN' },
+          confidenceScore: { type: 'NUMBER' },
+        },
+        required: ['nom', 'prenom', 'isRepeater', 'confidenceScore'],
+      },
+    },
+  },
+  required: ['students'],
+};
+
+const STUDENT_LIST_PROMPT = `Tu lis la liste des élèves d'une classe d'un établissement scolaire
+camerounais, pour les inscrire. Le document peut être une photo, un PDF, ou le texte extrait d'un
+fichier Word (cellules séparées par « | ») ou Excel (CSV, une section « # Feuille : » par feuille).
+Règles :
+- une entrée par élève, dans l'ordre de la liste ;
+- ignore les titres, en-têtes de colonnes, totaux, signatures, cachets et lignes vides ;
+- "nom" = nom de famille (souvent écrit en MAJUSCULES), "prenom" = le ou les prénoms ; si le nom
+  complet est dans une seule case, sépare-le ainsi ;
+- "isRepeater" = true seulement si la ligne porte « R », « Red. », « Redoublant », « Redoublante »
+  ou une colonne équivalente cochée ; sinon false ;
+- "sexe" = "M" ou "F" seulement s'il est écrit (colonne Sexe, « M/F », « G » pour garçon), sinon
+  null ; ne le devine JAMAIS d'après le prénom ;
+- "dateNaissance" au format YYYY-MM-DD si elle est écrite, sinon null ;
+- "confidenceScore" entre 0 et 1 : ta certitude sur la lecture du nom et du prénom de cette ligne.
+Si aucun élève n'est lisible, renvoie "students": [].`;
+
+// Lecture d'une liste d'élèves (import d'une classe). `input` vient de
+// lib/studentImport.fileToGeminiInput : soit le fichier lui-même (image, PDF), soit son texte.
+async function extractStudentList(input) {
+  const documentPart = input.kind === 'file'
+    ? filePart(input.buffer, input.mimeType)
+    : { text: `--- Document ---\n${input.text}` };
+  const parsed = await generateJson(
+    [{ text: STUDENT_LIST_PROMPT }, documentPart],
+    { responseSchema: STUDENT_LIST_SCHEMA }
+  );
+  return { students: Array.isArray(parsed && parsed.students) ? parsed.students : [] };
 }
 
 // Extraction d'un acte de naissance / pièce d'inscription (section 5.1)
@@ -89,4 +144,6 @@ signifie "absent". Une ligne sans marque lisible a "value": null.`;
   return Array.isArray(parsed.rows) ? parsed.rows : [];
 }
 
-module.exports = { extractRegistrationDocument, extractGradeSheet, extractAttendanceSheet, GEMINI_API_KEY };
+module.exports = {
+  extractRegistrationDocument, extractGradeSheet, extractAttendanceSheet, extractStudentList, GEMINI_API_KEY,
+};

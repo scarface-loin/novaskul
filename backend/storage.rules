@@ -41,6 +41,22 @@ service firebase.storage {
              request.resource.contentType.matches('image/.*');
     }
 
+    // Liste d'élèves à importer : photo, PDF, Word (.docx) ou Excel (.xlsx, .xls, .csv).
+    // Certains navigateurs envoient un type générique : application/octet-stream est accepté,
+    // le serveur tranche par l'extension (lib/studentImport.js).
+    function isValidImport() {
+      return request.resource.size < 10 * 1024 * 1024 &&
+             request.resource.contentType.matches(
+               'image/.*|application/pdf|application/vnd[.]openxmlformats-officedocument[.](wordprocessingml[.]document|spreadsheetml[.]sheet)|application/vnd[.]ms-excel|text/csv|application/octet-stream');
+    }
+
+    // Fichier lu par extractStudentList puis supprimé par le serveur juste après.
+    match /schools/{schoolId}/studentImports/{uploaderUid}/{fileName} {
+      allow read, delete: if isSuperadmin() ||
+        (isPedagogicalStaff(schoolId) && request.auth.uid == uploaderUid);
+      allow create: if isPedagogicalStaff(schoolId) && request.auth.uid == uploaderUid && isValidImport();
+    }
+
     match /schools/{schoolId}/logo/{fileName} {
       allow read: if true;
       allow write: if isSuperadmin();
