@@ -22,7 +22,8 @@ import {
   type ProcessScannedGradeSheetResult,
 } from "../../lib/callables";
 import { AssignmentPicker } from "../../components/AssignmentPicker";
-import type { AcademicPeriod, Grade, Student } from "../../lib/types";
+import type { AcademicPeriod, BulletinTemplateConfig, Grade, Student } from "../../lib/types";
+import { sequencesOf } from "../../lib/periods";
 
 type RowSource = "validated" | "lowConfidence" | "missing" | "manual" | "existing";
 
@@ -51,7 +52,7 @@ export function Notes() {
   const subjectId = params.get("subjectId");
   const scanResult = (location.state as { scanResult?: ProcessScannedGradeSheetResult } | null)?.scanResult ?? null;
 
-  const { schoolId } = useAuth();
+  const { schoolId, role } = useAuth();
   const { showToast } = useToast();
 
   const [students, setStudents] = useState<Student[] | null>(null);
@@ -60,7 +61,7 @@ export function Notes() {
     [students]
   );
   const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
-  const [sequenceOptions, setSequenceOptions] = useState<string[]>([]);
+  const [config, setConfig] = useState<BulletinTemplateConfig | undefined>(undefined);
   // Pré-remplis depuis le QR de la fiche scannée quand lisible (sheetInfo.detectedFromQr, section
   // 7.3 / CHANGELOG-BACKEND.md 2026-09-02) — reste modifiable si le QR n'est pas fiable.
   const [periodId, setPeriodId] = useState(() =>
@@ -92,8 +93,14 @@ export function Notes() {
 
   useEffect(() => {
     if (!schoolId) return;
-    getSchool(schoolId).then((s) => setSequenceOptions(s?.bulletinTemplateConfig?.sequencesParPeriode ?? []));
+    getSchool(schoolId).then((s) => setConfig(s?.bulletinTemplateConfig));
   }, [schoolId]);
+
+  // Séquences de la période choisie (2 par trimestre par défaut).
+  const sequenceOptions = useMemo(
+    () => (periodId ? sequencesOf(periods.find((p) => p.id === periodId), config) : []),
+    [periodId, periods, config]
+  );
 
   // Hors scan : les notes déjà soumises pour cette séquence sont pré-remplies plutôt que de partir
   // d'un formulaire vide, pour ne pas risquer d'écraser des notes existantes par des valeurs nulles
@@ -261,7 +268,10 @@ export function Notes() {
             <select
               id="period"
               value={periodId}
-              onChange={(e) => setPeriodId(e.target.value)}
+              onChange={(e) => {
+                setPeriodId(e.target.value);
+                setSequenceKey("");
+              }}
               className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <option value="">Choisir…</option>
@@ -285,12 +295,12 @@ export function Notes() {
             >
               <option value="">Choisir…</option>
               {sequenceOptions.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+                <option key={s.key} value={s.key}>
+                  {s.label}
                 </option>
               ))}
             </select>
-            {sequenceOptions.length === 0 && (
+            {periodId && sequenceOptions.length === 0 && (
               <p className="text-caption text-danger-600">
                 Aucune séquence configurée — à définir dans Paramètres bulletin.
               </p>
@@ -362,7 +372,7 @@ export function Notes() {
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {r.source === "existing" && (
+                    {r.source === "existing" && role === "enseignant" && (
                       <button
                         type="button"
                         onClick={() => openCorrection(r.studentId, r.value)}

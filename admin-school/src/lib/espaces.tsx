@@ -7,6 +7,7 @@ import {
   CameraIcon,
   ChartIcon,
   ClipboardCheckIcon,
+  ClockIcon,
   FileTextIcon,
   GridIcon,
   PencilIcon,
@@ -110,6 +111,7 @@ const ROUTES: RouteMeta[] = [
   { pattern: "/mes-classes", title: "Mes classes", espace: "pedagogie" },
   { pattern: "/scanner", title: "Scanner une fiche", espace: "pedagogie" },
   { pattern: "/notes", title: "Notes", espace: "pedagogie" },
+  { pattern: "/absences", title: "Heures d'absence", espace: "pedagogie" },
   { pattern: "/paiements/:studentId", title: "Enregistrer un paiement", espace: "finances" },
   { pattern: "/paiements", title: "Paiements", espace: "finances" },
   { pattern: "/comptabilite", title: "Comptabilité", espace: "finances" },
@@ -132,6 +134,7 @@ export function espacesForRole(role: SchoolRole | null): EspaceKey[] {
     case "surveillant_general":
       return ["etablissement", "pedagogie"];
     case "enseignant":
+    case "secretaire":
       return ["pedagogie"];
     default:
       return [];
@@ -153,9 +156,9 @@ export function navForEspace(espace: EspaceKey, role: SchoolRole | null, schoolT
         { key: "classes", label: "Classes", href: "/classes", icon: <GridIcon /> },
         { key: "enseignants", label: "Enseignants", href: "/enseignants", icon: <UsersIcon /> },
       ];
-      // Censeur et surveillant général sont des postes du secondaire (MINESEC), inexistants au
-      // primaire (MINEDUB), cf. createStaffAccount.js côté fonctions.
-      if (role === "admin_ecole" && schoolType !== "primaire") {
+      // Le chef d'établissement nomme son personnel : censeur et surveillant général au
+      // secondaire, secrétaire pédagogique partout (cf. createStaffAccount.js côté fonctions).
+      if (role === "admin_ecole") {
         items.push({
           key: "personnel",
           label: "Personnel",
@@ -181,8 +184,17 @@ export function navForEspace(espace: EspaceKey, role: SchoolRole | null, schoolT
         }
         return items;
       }
+      const absences: NavItem = { key: "absences", label: "Absences", href: "/absences", icon: <ClockIcon /> };
+      if (role === "secretaire") {
+        return [
+          { key: "notes", label: "Notes", href: "/notes", icon: <PencilIcon /> },
+          { key: "scanner", label: "Scanner", href: "/scanner", icon: <CameraIcon /> },
+          absences,
+          { key: "bulletins", label: "Bulletins", href: "/bulletins", icon: <FileTextIcon /> },
+        ];
+      }
       if (role === "surveillant_general") {
-        return [{ key: "appel", label: "Appel", href: "/appel", icon: <ClipboardCheckIcon /> }];
+        return [{ key: "appel", label: "Appel", href: "/appel", icon: <ClipboardCheckIcon /> }, absences];
       }
       if (!isDirection(role)) return [];
       return [
@@ -190,6 +202,8 @@ export function navForEspace(espace: EspaceKey, role: SchoolRole | null, schoolT
         { key: "bulletins", label: "Bulletins", href: "/bulletins", icon: <FileTextIcon /> },
         { key: "corrections", label: "Corrections", href: "/corrections", icon: <AlertTriangleIcon /> },
         { key: "parametres-bulletin", label: "Paramètres", href: "/parametres-bulletin", icon: <SettingsIcon /> },
+        { key: "notes", label: "Notes", href: "/notes", icon: <PencilIcon />, overflow: true },
+        { ...absences, overflow: true },
       ];
     }
 
@@ -215,5 +229,6 @@ export function espaceHome(espace: EspaceKey, role: SchoolRole | null, schoolTyp
 export function homeForRole(role: SchoolRole | null): string {
   if (role === "enseignant") return "/mes-classes";
   if (role === "surveillant_general") return "/appel";
+  if (role === "secretaire") return "/notes";
   return "/espaces";
 }

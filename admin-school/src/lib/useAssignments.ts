@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth";
-import { getClass, getSubjectName, getTeacher } from "./firestore";
+import { getClass, getClasses, getSubjectName, getSubjects, getTeacher } from "./firestore";
 
 export interface ResolvedAssignment {
   classId: string;
@@ -9,12 +9,28 @@ export interface ResolvedAssignment {
   subjectName: string;
 }
 
+/** Direction et secrétariat : toutes les classes × matières de l'établissement. */
+async function allClassSubjects(schoolId: string): Promise<ResolvedAssignment[]> {
+  const classes = await getClasses(schoolId);
+  const perClass = await Promise.all(
+    classes.map(async (c) =>
+      (await getSubjects(schoolId, c.id)).map((s) => ({
+        classId: c.id,
+        subjectId: s.id,
+        className: c.name,
+        subjectName: s.name,
+      }))
+    )
+  );
+  return perClass.flat();
+}
+
 /** Résout les affectations (classId/subjectId) du propre document enseignant connecté (ID =
  * UID Auth, section 11 pièges connus) en noms lisibles — utilisé par « Mes classes » et par tout
  * écran qui doit proposer un sélecteur classe/matière (scanner, notes) quand on y arrive sans
  * `classId`/`subjectId` déjà choisis. */
 export function useAssignments(): { rows: ResolvedAssignment[] | null; error: string | null } {
-  const { schoolId, user } = useAuth();
+  const { schoolId, user, role } = useAuth();
   const [rows, setRows] = useState<ResolvedAssignment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,6 +40,11 @@ export function useAssignments(): { rows: ResolvedAssignment[] | null; error: st
 
     (async () => {
       try {
+        if (role !== "enseignant") {
+          const all = await allClassSubjects(schoolId);
+          if (!cancelled) setRows(all);
+          return;
+        }
         const teacher = await getTeacher(schoolId, user.uid);
         const assignments = teacher?.assignments ?? [];
         const resolved = await Promise.all(
@@ -49,7 +70,7 @@ export function useAssignments(): { rows: ResolvedAssignment[] | null; error: st
     return () => {
       cancelled = true;
     };
-  }, [schoolId, user]);
+  }, [schoolId, user, role]);
 
   return { rows, error };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SchoolRole } from "./auth";
 import { ESPACE_ORDER, espaceHome, espacesForRole, homeForRole, navForEspace, routeMeta } from "./espaces";
 
-const ROLES: SchoolRole[] = ["admin_ecole", "censeur", "surveillant_general", "enseignant"];
+const ROLES: SchoolRole[] = ["admin_ecole", "censeur", "surveillant_general", "enseignant", "secretaire"];
 
 describe("routeMeta", () => {
   it.each([
@@ -16,6 +16,7 @@ describe("routeMeta", () => {
     ["/classes/6e-a", "etablissement", "Classe"],
     ["/appel", "pedagogie", "Appel"],
     ["/notes", "pedagogie", "Notes"],
+    ["/absences", "pedagogie", "Heures d'absence"],
     ["/paiements", "finances", "Paiements"],
     ["/paiements/abc123", "finances", "Enregistrer un paiement"],
     ["/comptabilite", "finances", "Comptabilité"],
@@ -73,7 +74,6 @@ describe("navForEspace", () => {
       navForEspace(espace, role, type).map((i) => i.key);
     expect(keys("enseignant", "primaire", "pedagogie")).toContain("appel");
     expect(keys("enseignant", "secondaire", "pedagogie")).not.toContain("appel");
-    expect(keys("admin_ecole", "primaire", "etablissement")).not.toContain("personnel");
     expect(keys("admin_ecole", "secondaire", "etablissement")).toContain("personnel");
   });
 });
@@ -86,5 +86,27 @@ describe("pages d'arrivée", () => {
     expect(homeForRole("surveillant_general")).toBe("/appel");
     expect(espaceHome("finances", "admin_ecole", "secondaire")).toBe("/paiements");
     expect(espaceHome("finances", "censeur", "secondaire")).toBe("/espaces");
+  });
+});
+
+describe("secrétaire pédagogique", () => {
+  it("n'a que la Pédagogie : notes, scan, absences, bulletins ; arrive sur les notes", () => {
+    expect(espacesForRole("secretaire")).toEqual(["pedagogie"]);
+    for (const type of ["primaire", "secondaire"] as const) {
+      expect(navForEspace("pedagogie", "secretaire", type).map((i) => i.key)).toEqual(["notes", "scanner", "absences", "bulletins"]);
+      expect(navForEspace("finances", "secretaire", type)).toEqual([]);
+    }
+    expect(homeForRole("secretaire")).toBe("/notes");
+  });
+
+  it("la direction et le surveillant saisissent aussi les heures d'absence", () => {
+    const keys = (role: SchoolRole) => navForEspace("pedagogie", role, "secondaire").map((i) => i.key);
+    expect(keys("admin_ecole")).toContain("absences");
+    expect(keys("surveillant_general")).toContain("absences");
+    expect(keys("admin_ecole")).toContain("notes");
+  });
+
+  it("le chef d'établissement peut nommer un secrétaire au primaire", () => {
+    expect(navForEspace("etablissement", "admin_ecole", "primaire").map((i) => i.key)).toContain("personnel");
   });
 });

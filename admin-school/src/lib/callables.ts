@@ -231,6 +231,7 @@ export interface AcademicPeriodInput {
   order?: number;
   startDate?: string;
   endDate?: string;
+  sequences?: { key: string; label: string }[];
 }
 
 export const createAcademicPeriod = (input: { schoolId: string; data: AcademicPeriodInput }) =>
@@ -245,6 +246,14 @@ export const updateAcademicPeriod = (input: {
 
 export const deleteAcademicPeriod = (input: { schoolId: string; periodId: string }) =>
   backend.callable<{ action: "delete" } & typeof input, { periodId: string; deleted: true }>("configureAcademicPeriods")({ action: "delete", ...input });
+
+/** Trimestres et séquences par défaut, pour un établissement qui n'a encore aucune période. */
+export const createDefaultPeriods = (input: { schoolId: string }) =>
+  backend.callable<{ action: "createDefaults" } & typeof input, { created: number }>("configureAcademicPeriods")({ action: "createDefaults", ...input });
+
+/** Ajoute les séquences par défaut aux trimestres 1 à 3 qui n'en ont pas. */
+export const completePeriodSequences = (input: { schoolId: string }) =>
+  backend.callable<{ action: "completeSequences" } & typeof input, { updated: number }>("configureAcademicPeriods")({ action: "completeSequences", ...input });
 
 export const updateBulletinTemplateConfig = (input: {
   schoolId: string;
@@ -280,12 +289,12 @@ export const updateTeacherAssignments = (input: {
   backend.callable<typeof input, { teacherId: string; assignments: { classId: string; subjectId: string }[] }>("updateTeacherAssignments")(input);
 
 /* ------------------------------------------------------------------------------------------ */
-/* Module Personnel d'encadrement (censeur / surveillant_general) - créé par admin_ecole seul   */
+/* Personnel d'encadrement (censeur, surveillant général, secrétaire) - créé par admin_ecole seul */
 /* ------------------------------------------------------------------------------------------ */
 
 export interface CreateStaffAccountInput {
   schoolId: string;
-  role: "censeur" | "surveillant_general";
+  role: "censeur" | "surveillant_general" | "secretaire";
   nom: string;
   prenom: string;
   telephone?: string;
@@ -405,9 +414,18 @@ export const reviewGradeCorrection = (input: {
 /* Module Bulletins (rôle admin_ecole)                                                          */
 /* ------------------------------------------------------------------------------------------ */
 
+/** Portée d'un bulletin : une séquence, ou le trimestre (bilan annuel inclus au dernier). */
+export interface BulletinScopeInput {
+  scope?: "sequence" | "trimestre";
+  sequenceKey?: string;
+}
+
 export interface ComputeClassResultsResult {
   classId: string;
   periodId: string;
+  scope: "sequence" | "trimestre";
+  sequenceKey: string | null;
+  title: string;
   studentCount: number;
   classProfileSnapshot: {
     moyenneClasse: number;
@@ -416,13 +434,19 @@ export interface ComputeClassResultsResult {
     tauxReussite: number;
     effectif: number;
   };
-  results: { studentId: string; fullName: string; moyenneGenerale: number; rang: number }[];
+  results: {
+    studentId: string;
+    fullName: string;
+    moyenneGenerale: number | null;
+    rang: number | null;
+    annual: { moyenneGenerale: number | null; rang: number | null } | null;
+  }[];
 }
 
-export const computeClassResults = (input: { schoolId: string; classId: string; periodId: string }) =>
+export const computeClassResults = (input: { schoolId: string; classId: string; periodId: string } & BulletinScopeInput) =>
   backend.callable<typeof input, ComputeClassResultsResult>("computeClassResults")(input);
 
-export const generateBulletinPDF = (input: {
+export const generateBulletinPDF = (input: BulletinScopeInput & {
   schoolId: string;
   studentId: string;
   periodId: string;
@@ -431,7 +455,7 @@ export const generateBulletinPDF = (input: {
   decision?: string;
 }) => backend.callable<typeof input, { fileName: string; pdfBase64: string }>("generateBulletinPDF")(input);
 
-export const confirmAndStoreBulletins = (input: {
+export const confirmAndStoreBulletins = (input: BulletinScopeInput & {
   schoolId: string;
   classId: string;
   periodId: string;
@@ -477,6 +501,15 @@ export interface SubmitAttendanceInput {
 
 export const submitAttendance = (input: SubmitAttendanceInput) =>
   backend.callable<SubmitAttendanceInput, { attendanceId: string; count: number }>("submitAttendance")(input);
+
+/** Heures d'absence d'une classe pour une séquence (justifiées / non justifiées). */
+export const submitAbsenceHours = (input: {
+  schoolId: string;
+  classId: string;
+  periodId: string;
+  sequenceKey: string;
+  entries: { studentId: string; justifiees: number; nonJustifiees: number }[];
+}) => backend.callable<typeof input, { count: number }>("submitAbsenceHours")(input);
 
 export const configureAttendanceSettings = (input: { schoolId: string; alertThreshold: number }) =>
   backend.callable<typeof input, { schoolId: string; alertThreshold: number }>("configureAttendanceSettings")(input);

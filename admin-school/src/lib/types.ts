@@ -54,6 +54,11 @@ export interface Subject {
   order?: number;
 }
 
+export interface PeriodSequence {
+  key: string;
+  label: string;
+}
+
 export interface AcademicPeriod {
   id: string;
   label: string;
@@ -61,6 +66,8 @@ export interface AcademicPeriod {
   order?: number;
   startDate?: string;
   endDate?: string;
+  /** Séquences du trimestre (2 par défaut) ; absent : liste globale `sequencesParPeriode`. */
+  sequences?: PeriodSequence[];
 }
 
 export interface BulletinDomaine {
@@ -146,6 +153,10 @@ export interface Bulletin {
   studentId: string;
   classId: string;
   periodId: string;
+  /** Absent sur les anciens bulletins : trimestre. */
+  scope?: "sequence" | "trimestre";
+  sequenceKey?: string | null;
+  title?: string;
   status: "brouillon" | "confirme";
   pdfStoragePath?: string;
   /** true si une note a été corrigée (module Correction de notes) après ce calcul — le bulletin

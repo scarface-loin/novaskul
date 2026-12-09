@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, CheckIcon, EmptyState, Field, UsersIcon, classifyCallableError } from "@nova-school/ui";
+import { Button, Card, CheckIcon, Field, classifyCallableError } from "@nova-school/ui";
 import { useAuth } from "../../lib/auth";
 import { listenSchool } from "../../lib/firestore";
 import { createStaffAccount, type CreateStaffAccountInput } from "../../lib/callables";
@@ -9,10 +9,11 @@ import type { School } from "../../lib/types";
 const ROLE_LABELS: Record<CreateStaffAccountInput["role"], string> = {
   censeur: "Censeur",
   surveillant_general: "Surveillant général",
+  secretaire: "Secrétaire pédagogique",
 };
 
 /** Réservée à admin_ecole (le proviseur) - dans la hiérarchie réelle, c'est lui qui nomme
- * censeur et surveillant général, jamais l'inverse (cf. createStaffAccount.js côté backend). */
+ * censeur, surveillant général et secrétaire pédagogique (cf. createStaffAccount.js côté backend). */
 export function NewStaff() {
   const navigate = useNavigate();
   const { schoolId } = useAuth();
@@ -35,6 +36,13 @@ export function NewStaff() {
     return listenSchool(schoolId, (school) => setSchoolType(school?.type ?? null), () => {});
   }, [schoolId]);
 
+  // Au primaire (MINEDUB), pas de censeur ni de surveillant général : seul le secrétaire
+  // pédagogique peut être ajouté.
+  const primaire = schoolType === "primaire";
+  useEffect(() => {
+    if (primaire) setRole("secretaire");
+  }, [primaire]);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!schoolId) return;
@@ -56,18 +64,6 @@ export function NewStaff() {
     } finally {
       setSubmitting(false);
     }
-  }
-
-  // Censeur et surveillant général sont des postes secondaire/lycée (MINESEC) - inexistants au
-  // primaire (structure MINEDUB), cf. createStaffAccount.js côté fonctions.
-  if (schoolType === "primaire") {
-    return (
-      <EmptyState
-        icon={<UsersIcon className="h-10 w-10" />}
-        title="Non applicable au primaire"
-        description="Un établissement primaire n'a pas de censeur ni de surveillant général : le directeur/la directrice (ce compte) et les enseignants suffisent."
-      />
-    );
   }
 
   if (result) {
@@ -111,8 +107,13 @@ export function NewStaff() {
             onChange={(e) => setRole(e.target.value as CreateStaffAccountInput["role"])}
             className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
-            <option value="censeur">Censeur — mêmes droits que le proviseur, sauf la finance</option>
-            <option value="surveillant_general">Surveillant général — contrôle des présences/absences</option>
+            {!primaire && <option value="censeur">Censeur — mêmes droits que le proviseur, sauf la finance</option>}
+            {!primaire && (
+              <option value="surveillant_general">Surveillant général — contrôle des présences/absences</option>
+            )}
+            <option value="secretaire">
+              Secrétaire pédagogique — notes, heures d'absence et préparation des bulletins
+            </option>
           </select>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

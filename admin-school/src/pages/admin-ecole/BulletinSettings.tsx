@@ -15,14 +15,16 @@ import {
 import { useAuth } from "../../lib/auth";
 import { getSchool, listenAcademicPeriods } from "../../lib/firestore";
 import {
+  completePeriodSequences,
   createAcademicPeriod,
+  createDefaultPeriods,
   deleteAcademicPeriod,
   updateAcademicPeriod,
   updateBulletinTemplateConfig,
   type AcademicPeriodInput,
 } from "../../lib/callables";
 import { StringListEditor } from "../../components/StringListEditor";
-import type { AcademicPeriod, BulletinTemplateConfig } from "../../lib/types";
+import type { AcademicPeriod, BulletinTemplateConfig, PeriodSequence } from "../../lib/types";
 
 const emptyConfig: BulletinTemplateConfig = {
   bulletinScope: "trimestriel",
@@ -66,8 +68,28 @@ function PeriodsCard({ schoolId, periods }: { schoolId: string; periods: Academi
   const [editing, setEditing] = useState<AcademicPeriod | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AcademicPeriod | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [defaulting, setDefaulting] = useState(false);
 
   const loading = periods === null;
+  const missingSequences = (periods ?? []).some((p) => !p.sequences?.length);
+
+  // 3 trimestres et 2 séquences par trimestre (secondaire et primaire).
+  async function handleDefaults() {
+    setDefaulting(true);
+    try {
+      if (periods?.length) {
+        const { data } = await completePeriodSequences({ schoolId });
+        showToast({ message: `Séquences ajoutées à ${data.updated} période(s).`, tone: "success" });
+      } else {
+        const { data } = await createDefaultPeriods({ schoolId });
+        showToast({ message: `${data.created} trimestres créés, avec leurs séquences.`, tone: "success" });
+      }
+    } catch (err) {
+      showToast({ message: classifyCallableError(err).message, tone: "error" });
+    } finally {
+      setDefaulting(false);
+    }
+  }
 
   async function handleDelete() {
     if (!pendingDelete) return;
@@ -99,7 +121,23 @@ function PeriodsCard({ schoolId, periods }: { schoolId: string; periods: Academi
 
       {loading && <SkeletonList count={3} />}
       {!loading && periods.length === 0 && !formOpen && (
-        <p className="mt-3 text-body text-neutral-500">Aucune période créée.</p>
+        <div className="mt-3 flex flex-col items-start gap-2">
+          <p className="text-body text-neutral-500">Aucune période créée.</p>
+          <Button size="md" loading={defaulting} onClick={handleDefaults}>
+            Créer les périodes par défaut
+          </Button>
+          <p className="text-caption text-neutral-500">3 trimestres, 2 séquences par trimestre.</p>
+        </div>
+      )}
+      {!loading && periods.length > 0 && missingSequences && !formOpen && (
+        <div className="mt-3 flex flex-col items-start gap-2 rounded border border-warning-200 bg-warning-50 p-3">
+          <p className="text-caption text-warning-700">
+            Certaines périodes n'ont pas leurs séquences : elles reprennent la liste générale du gabarit.
+          </p>
+          <Button size="md" variant="secondary" loading={defaulting} onClick={handleDefaults}>
+            Compléter les séquences
+          </Button>
+        </div>
       )}
 
       <ul className="mt-3 flex flex-col divide-y divide-neutral-100">
@@ -116,6 +154,9 @@ function PeriodsCard({ schoolId, periods }: { schoolId: string; periods: Academi
                   {p.type === "trimestre" ? "Trimestre" : "Semestre"}
                   {p.startDate ? ` · ${p.startDate} → ${p.endDate ?? "?"}` : ""}
                 </p>
+                {p.sequences?.length ? (
+                  <p className="text-caption text-neutral-500">{p.sequences.map((q) => q.label).join(" · ")}</p>
+                ) : null}
               </div>
               <div className="flex shrink-0 gap-2">
                 <Button size="md" variant="secondary" onClick={() => setEditing(p)}>
@@ -160,6 +201,8 @@ function PeriodForm({
   const [order, setOrder] = useState(String(period?.order ?? ""));
   const [startDate, setStartDate] = useState(period?.startDate ?? "");
   const [endDate, setEndDate] = useState(period?.endDate ?? "");
+  // Libellés modifiables ; les clés (seq1…seq6) restent celles des notes déjà saisies.
+  const [sequences, setSequences] = useState<PeriodSequence[]>(period?.sequences ?? []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -174,6 +217,7 @@ function PeriodForm({
         order: order ? Number(order) : undefined,
         startDate: startDate || undefined,
         endDate: endDate || undefined,
+        ...(sequences.length ? { sequences: sequences.map((q) => ({ ...q, label: q.label.trim() || q.key })) } : {}),
       };
       if (period) {
         await updateAcademicPeriod({ schoolId, periodId: period.id, data });
@@ -218,6 +262,14 @@ function PeriodForm({
         />
         <Field label="Début" value={startDate} onChange={(e) => setStartDate(e.target.value)} hint="Ex. 2026-09-01" />
         <Field label="Fin" value={endDate} onChange={(e) => setEndDate(e.target.value)} hint="Ex. 2026-12-15" />
+        {sequences.map((q, i) => (
+          <Field
+            key={q.key}
+            label={`Séquence (${q.key})`}
+            value={q.label}
+            onChange={(e) => setSequences((prev) => prev.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+          />
+        ))}
       </div>
       {error && <p className="text-body text-danger-600">{error}</p>}
       <div className="flex gap-2">
@@ -313,8 +365,8 @@ function TemplateConfigCard({ schoolId }: { schoolId: string }) {
           </div>
 
           <StringListEditor
-            label="Séquences par période"
-            hint='Pour la portée "annuel", exactement 6 clés pour le récapitulatif par trimestre.'
+            label="Séquences par période (liste générale)"
+            hint="Utilisée seulement pour les périodes qui n'ont pas leurs propres séquences."
             value={config.sequencesParPeriode}
             onChange={(v) => set("sequencesParPeriode", v)}
           />

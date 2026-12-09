@@ -28,8 +28,12 @@ import {
   type ComputeClassResultsResult,
 } from "../../lib/callables";
 import type { AcademicPeriod, Bulletin, BulletinTemplateConfig, SchoolClass, Student } from "../../lib/types";
+import { bulletinTypeOptions, parseBulletinType, type BulletinTypeValue } from "../../lib/periods";
 
 const counterPattern = /^(absences|exclusions|consignes)/i;
+// Cases remplies automatiquement depuis les heures d'absence saisies par séquence.
+const AUTO_ABSENCE_KEYS = new Set(["absencesJustifiees", "absencesNonJustifiees", "absencesTotales", "absencesNJ"]);
+const fmt = (n: number | null | undefined) => (n != null ? n.toFixed(2) : "-");
 
 function defaultFieldMap(keys: string[]): Record<string, string | number> {
   const map: Record<string, string | number> = {};
@@ -38,9 +42,12 @@ function defaultFieldMap(keys: string[]): Record<string, string | number> {
 }
 
 /** Génération des bulletins (section 7.4) : ordre strict computeClassResults -> aperçu optionnel
- * -> confirmAndStoreBulletins (irréversible en pratique). */
+ * -> confirmAndStoreBulletins (irréversible en pratique). Bulletin de séquence ou de trimestre ;
+ * le dernier trimestre porte le bilan annuel. La secrétaire pédagogique prépare (calcul, aperçu)
+ * mais ne confirme pas. */
 export function Bulletins() {
-  const { schoolId } = useAuth();
+  const { schoolId, role } = useAuth();
+  const canConfirm = role === "admin_ecole" || role === "censeur";
   const { showToast } = useToast();
 
   const [classes, setClasses] = useState<SchoolClass[]>([]);
@@ -48,6 +55,7 @@ export function Bulletins() {
   const [config, setConfig] = useState<BulletinTemplateConfig | null>(null);
   const [classId, setClassId] = useState("");
   const [periodId, setPeriodId] = useState("");
+  const [bulletinType, setBulletinType] = useState<BulletinTypeValue>("trimestre");
 
   const [computing, setComputing] = useState(false);
   const [computeError, setComputeError] = useState<string | null>(null);
@@ -83,21 +91,40 @@ export function Bulletins() {
     getSchool(schoolId).then((s) => setConfig(s?.bulletinTemplateConfig ?? null));
   }, [schoolId]);
 
+  const selectedPeriod = periods.find((p) => p.id === periodId);
+  const typeOptions = useMemo(
+    () => (selectedPeriod ? bulletinTypeOptions(selectedPeriod, periods, config ?? undefined) : []),
+    [selectedPeriod, periods, config]
+  );
+  const scope = parseBulletinType(bulletinType);
+  const suffix = scope.sequenceKey ? `_${scope.sequenceKey}` : "";
+
   useEffect(() => {
     if (!schoolId || !classId || !periodId) {
       setExistingClassBulletin(null);
       setExistingBulletins([]);
       return;
     }
-    const unsubClassBulletin = listenClassBulletin(schoolId, classId, periodId, setExistingClassBulletin, () => {});
-    const unsubBulletins = listenClassBulletins(schoolId, classId, periodId, setExistingBulletins, () => {});
+    const unsubClassBulletin = listenClassBulletin(schoolId, classId, periodId, suffix, setExistingClassBulletin, () => {});
+    // Seulement les bulletins du type choisi (les anciens, sans `scope`, sont des trimestres).
+    const unsubBulletins = listenClassBulletins(
+      schoolId,
+      classId,
+      periodId,
+      (all) =>
+        setExistingBulletins(
+          all.filter((b) => (b.scope ?? "trimestre") === scope.scope && (scope.scope !== "sequence" || b.sequenceKey === scope.sequenceKey))
+        ),
+      () => {}
+    );
     const unsubStudents = listenStudentsByClass(schoolId, classId, setClassStudents, () => {});
     return () => {
       unsubClassBulletin();
       unsubBulletins();
       unsubStudents();
     };
-  }, [schoolId, classId, periodId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schoolId, classId, periodId, bulletinType]);
 
   const studentName = (studentId: string) => {
     const s = classStudents.find((s) => s.id === studentId);
@@ -113,16 +140,19 @@ export function Bulletins() {
     }
   }
 
-  const disciplineKeys = config?.champsDiscipline ?? [];
+  const disciplineKeys = (config?.champsDiscipline ?? []).filter((k) => !AUTO_ABSENCE_KEYS.has(k));
+  const hasAutoAbsences = (config?.champsDiscipline ?? []).some((k) => AUTO_ABSENCE_KEYS.has(k));
+  // Décision du conseil de classe : sur les bulletins de trimestre seulement.
+  const withDecision = scope.scope === "trimestre";
   const travailKeys = config?.mentionsTravail ?? [];
-  const decisions = config?.decisionsConseilClasse ?? [];
+  const decisions = withDecision ? config?.decisionsConseilClasse ?? [] : [];
 
   async function handleCompute() {
     if (!schoolId || !classId || !periodId) return;
     setComputeError(null);
     setComputing(true);
     try {
-      const { data } = await computeClassResults({ schoolId, classId, periodId });
+      const { data } = await computeClassResults({ schoolId, classId, periodId, ...scope });
       setResults(data);
       const discipline: Record<string, Record<string, string | number>> = {};
       const travail: Record<string, Record<string, string | number>> = {};
@@ -149,9 +179,10 @@ export function Bulletins() {
         schoolId,
         studentId,
         periodId,
+        ...scope,
         discipline: disciplineByStudentId[studentId],
         travail: travailByStudentId[studentId],
-        decision: decisionByStudentId[studentId],
+        decision: withDecision ? decisionByStudentId[studentId] : undefined,
       });
       previewBase64Pdf(data.pdfBase64);
     } catch (err) {
@@ -167,9 +198,10 @@ export function Bulletins() {
         schoolId,
         classId,
         periodId,
+        ...scope,
         disciplineByStudentId,
         travailByStudentId,
-        decisionByStudentId,
+        decisionByStudentId: withDecision ? decisionByStudentId : undefined,
       });
       showToast({ message: `Bulletins de ${data.studentCount} élève(s) stockés.`, tone: "success" });
       // Pas besoin de mettre à jour d'état local ici : listenClassBulletin/listenClassBulletins
@@ -223,6 +255,7 @@ export function Bulletins() {
               value={periodId}
               onChange={(e) => {
                 setPeriodId(e.target.value);
+                setBulletinType("trimestre");
                 setResults(null);
               }}
               className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
@@ -235,6 +268,27 @@ export function Bulletins() {
               ))}
             </select>
           </div>
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <label className="text-body font-medium text-neutral-800" htmlFor="bulletin-type">
+              Type de bulletin
+            </label>
+            <select
+              id="bulletin-type"
+              value={bulletinType}
+              disabled={!selectedPeriod}
+              onChange={(e) => {
+                setBulletinType(e.target.value as BulletinTypeValue);
+                setResults(null);
+              }}
+              className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:bg-neutral-50"
+            >
+              {typeOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <Button className="mt-4 sm:w-auto" loading={computing} disabled={!classId || !periodId} onClick={handleCompute}>
           Calculer les résultats
@@ -242,8 +296,8 @@ export function Bulletins() {
         {computeError && <p className="mt-2 text-body text-danger-600">{computeError}</p>}
         {existingClassBulletin && !results && (
           <p className="mt-2 text-caption text-neutral-500">
-            Des bulletins ont déjà été confirmés pour cette classe et cette période — recalculer puis reconfirmer les
-            remplacera.
+            Des bulletins de ce type ont déjà été confirmés pour cette classe et cette période — recalculer puis
+            reconfirmer les remplacera.
           </p>
         )}
       </Card>
@@ -306,24 +360,25 @@ export function Bulletins() {
         <>
           <Card>
             <p className="text-title text-neutral-900">{selectedClassName}</p>
+            <p className="text-caption text-neutral-500">{results.title}</p>
             <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div>
                 <dt className="text-caption text-neutral-500">Effectif</dt>
-                <dd className="text-body text-neutral-900">{results.classProfileSnapshot.effectif}</dd>
+                <dd className="text-body text-neutral-900">{results.classProfileSnapshot?.effectif ?? results.studentCount}</dd>
               </div>
               <div>
                 <dt className="text-caption text-neutral-500">Moyenne classe</dt>
-                <dd className="text-body text-neutral-900">{results.classProfileSnapshot.moyenneClasse.toFixed(2)}</dd>
+                <dd className="text-body text-neutral-900">{fmt(results.classProfileSnapshot?.moyenneClasse)}</dd>
               </div>
               <div>
                 <dt className="text-caption text-neutral-500">Min / Max</dt>
                 <dd className="text-body text-neutral-900">
-                  {results.classProfileSnapshot.moyenneMin.toFixed(2)} / {results.classProfileSnapshot.moyenneMax.toFixed(2)}
+                  {fmt(results.classProfileSnapshot?.moyenneMin)} / {fmt(results.classProfileSnapshot?.moyenneMax)}
                 </dd>
               </div>
               <div>
                 <dt className="text-caption text-neutral-500">Taux de réussite</dt>
-                <dd className="text-body text-neutral-900">{results.classProfileSnapshot.tauxReussite.toFixed(0)}%</dd>
+                <dd className="text-body text-neutral-900">{results.classProfileSnapshot?.tauxReussite != null ? `${results.classProfileSnapshot.tauxReussite.toFixed(0)}%` : "-"}</dd>
               </div>
             </dl>
           </Card>
@@ -340,7 +395,8 @@ export function Bulletins() {
                     <div className="min-w-0">
                       <p className="truncate text-body font-medium text-neutral-900">{r.fullName}</p>
                       <p className="text-caption text-neutral-500">
-                        Moyenne {r.moyenneGenerale.toFixed(2)} · Rang {r.rang}
+                        Moyenne {fmt(r.moyenneGenerale)} · Rang {r.rang ?? "-"}
+                        {r.annual && ` · Annuel ${fmt(r.annual.moyenneGenerale)} (rang ${r.annual.rang ?? "-"})`}
                       </p>
                     </div>
                     <ChevronRightIcon
@@ -349,6 +405,11 @@ export function Bulletins() {
                   </button>
                   {expandedId === r.studentId && (
                     <div className="flex flex-col gap-4 border-t border-neutral-100 bg-neutral-50 px-lg py-4">
+                      {hasAutoAbsences && (
+                        <p className="text-caption text-neutral-500">
+                          Les heures d'absence viennent de l'écran « Heures d'absence ».
+                        </p>
+                      )}
                       {disciplineKeys.length > 0 && (
                         <div>
                           <p className="text-caption font-medium uppercase text-neutral-500">Discipline</p>
@@ -430,15 +491,23 @@ export function Bulletins() {
             </ul>
           </Card>
 
-          <Card className="border-warning-200 bg-warning-50">
-            <p className="text-body font-medium text-warning-700">Confirmer et stocker les bulletins de la classe</p>
-            <p className="mt-1 text-caption text-warning-700">
-              Action irréversible en pratique : chaque bulletin sera définitivement stocké et remis aux élèves.
-            </p>
-            <Button variant="danger" className="mt-3" onClick={() => setConfirmOpen(true)}>
-              Confirmer et stocker
-            </Button>
-          </Card>
+          {canConfirm ? (
+            <Card className="border-warning-200 bg-warning-50">
+              <p className="text-body font-medium text-warning-700">Confirmer et stocker les bulletins de la classe</p>
+              <p className="mt-1 text-caption text-warning-700">
+                Action irréversible en pratique : chaque bulletin sera définitivement stocké et remis aux élèves.
+              </p>
+              <Button variant="danger" className="mt-3" onClick={() => setConfirmOpen(true)}>
+                Confirmer et stocker
+              </Button>
+            </Card>
+          ) : (
+            <Card>
+              <p className="text-body text-neutral-700">
+                Bulletins prêts : le proviseur ou le censeur les confirme et les stocke.
+              </p>
+            </Card>
+          )}
         </>
       )}
 

@@ -132,6 +132,15 @@ export const ChevronLeftIcon = (p: IconProps) => base(<path d="m15 18-6-6 6-6" /
 
 export const CheckIcon = (p: IconProps) => base(<path d="M20 6 9 17l-5-5" />, p);
 
+export const ClockIcon = (p: IconProps) =>
+  base(
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>,
+    p
+  );
+
 export const ClipboardCheckIcon = (p: IconProps) =>
   base(
     <>

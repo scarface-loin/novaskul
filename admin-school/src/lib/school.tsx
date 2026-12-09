@@ -13,5 +13,6 @@ export const ROLE_LABELS: Record<SchoolRole, string> = {
   admin_ecole: "Chef d'établissement",
   censeur: "Censeur",
   surveillant_general: "Surveillant général",
+  secretaire: "Secrétaire pédagogique",
   enseignant: "Enseignant",
 };

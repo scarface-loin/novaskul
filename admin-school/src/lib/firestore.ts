@@ -141,6 +141,12 @@ export async function getSubjectName(schoolId: string, classId: string, subjectI
   return snap.exists() ? ((snap.data().name as string) ?? null) : null;
 }
 
+/** Toutes les classes, lecture ponctuelle (sélecteur classe/matière de la direction et du secrétariat). */
+export async function getClasses(schoolId: string): Promise<SchoolClass[]> {
+  const snap = await getDocs(query(collection(db, "schools", schoolId, "classes"), orderBy("name")));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SchoolClass, "id">) }));
+}
+
 /** Lecture ponctuelle (pas de temps réel nécessaire) pour peupler un sélecteur, ex. constructeur
  * d'affectations enseignant. */
 export async function getSubjects(schoolId: string, classId: string): Promise<Subject[]> {
@@ -243,8 +249,9 @@ export function listenClassBulletins(
   );
 }
 
-export async function getClassBulletin(schoolId: string, classId: string, periodId: string) {
-  const snap = await getDoc(doc(db, "schools", schoolId, "classBulletins", `${classId}_${periodId}`));
+/** `suffix` : « _seq1 » pour un bulletin de séquence, vide pour le trimestre. */
+export async function getClassBulletin(schoolId: string, classId: string, periodId: string, suffix = "") {
+  const snap = await getDoc(doc(db, "schools", schoolId, "classBulletins", `${classId}_${periodId}${suffix}`));
   return snap.exists() ? (snap.data() as { pdfStoragePath?: string; studentCount: number }) : null;
 }
 
@@ -254,14 +261,39 @@ export function listenClassBulletin(
   schoolId: string,
   classId: string,
   periodId: string,
+  suffix: string,
   onData: (bulletin: { pdfStoragePath?: string; studentCount: number } | null) => void,
   onError: (error: Error) => void
 ): Unsubscribe {
   return onSnapshot(
-    doc(db, "schools", schoolId, "classBulletins", `${classId}_${periodId}`),
+    doc(db, "schools", schoolId, "classBulletins", `${classId}_${periodId}${suffix}`),
     (snap) => onData(snap.exists() ? (snap.data() as { pdfStoragePath?: string; studentCount: number }) : null),
     onError
   );
+}
+
+export interface AbsenceHoursDoc {
+  studentId: string;
+  justifiees: number;
+  nonJustifiees: number;
+}
+
+/** Heures d'absence d'une classe pour une séquence (une entrée par élève déjà saisi). */
+export function listenAbsenceHours(
+  schoolId: string,
+  classId: string,
+  periodId: string,
+  sequenceKey: string,
+  onData: (docs: AbsenceHoursDoc[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, "schools", schoolId, "absenceHours"),
+    where("classId", "==", classId),
+    where("periodId", "==", periodId),
+    where("sequenceKey", "==", sequenceKey)
+  );
+  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as AbsenceHoursDoc)), onError);
 }
 
 /** Génère à l'avance l'ID du futur élève, sans écriture (section 7.1) — nécessaire pour le

@@ -30,6 +30,7 @@ const Bulletins = lazy(() => import("./pages/admin-ecole/Bulletins").then((m) =>
 const MyClasses = lazy(() => import("./pages/enseignant/MyClasses").then((m) => ({ default: m.MyClasses })));
 const Scanner = lazy(() => import("./pages/enseignant/Scanner").then((m) => ({ default: m.Scanner })));
 const Notes = lazy(() => import("./pages/enseignant/Notes").then((m) => ({ default: m.Notes })));
+const Absences = lazy(() => import("./pages/shared/Absences").then((m) => ({ default: m.Absences })));
 const Appel = lazy(() => import("./pages/surveillant/Appel").then((m) => ({ default: m.Appel })));
 const Signup = lazy(() => import("./pages/Signup").then((m) => ({ default: m.Signup })));
 const Espaces = lazy(() => import("./pages/Espaces").then((m) => ({ default: m.Espaces })));
@@ -41,6 +42,8 @@ function RoleHome() {
 
 // Direction : proviseur (admin_ecole) et censeur, mêmes droits sauf la finance.
 const DIRECTION: SchoolRole[] = ["admin_ecole", "censeur"];
+// Saisie des notes et préparation des bulletins : direction + secrétaire pédagogique.
+const NOTES: SchoolRole[] = ["admin_ecole", "censeur", "secretaire", "enseignant"];
 
 export function App() {
   return (
@@ -73,7 +76,7 @@ export function App() {
         <Route path="/eleves/nouveau" element={<RequireRole role={DIRECTION}><RegisterStudent /></RequireRole>} />
         <Route path="/eleves/importer" element={<RequireRole role={DIRECTION}><ImportStudents /></RequireRole>} />
         <Route path="/eleves/:studentId" element={<RequireRole role={DIRECTION}><StudentDetail /></RequireRole>} />
-        <Route path="/bulletins" element={<RequireRole role={DIRECTION}><Bulletins /></RequireRole>} />
+        <Route path="/bulletins" element={<RequireRole role={[...DIRECTION, "secretaire"]}><Bulletins /></RequireRole>} />
         <Route path="/classes" element={<RequireRole role={DIRECTION}><Classes /></RequireRole>} />
         <Route path="/classes/nouvelles" element={<RequireRole role={DIRECTION}><BatchClasses /></RequireRole>} />
         <Route path="/classes/:classId" element={<RequireRole role={DIRECTION}><ClassDetail /></RequireRole>} />
@@ -90,8 +93,16 @@ export function App() {
 
         {/* enseignant */}
         <Route path="/mes-classes" element={<RequireRole role="enseignant"><MyClasses /></RequireRole>} />
-        <Route path="/scanner" element={<RequireRole role="enseignant"><Scanner /></RequireRole>} />
-        <Route path="/notes" element={<RequireRole role="enseignant"><Notes /></RequireRole>} />
+        <Route path="/scanner" element={<RequireRole role={NOTES}><Scanner /></RequireRole>} />
+        <Route path="/notes" element={<RequireRole role={NOTES}><Notes /></RequireRole>} />
+        <Route
+          path="/absences"
+          element={
+            <RequireRole role={["admin_ecole", "censeur", "surveillant_general", "secretaire"]}>
+              <Absences />
+            </RequireRole>
+          }
+        />
 
         {/* surveillant général (+ proviseur/censeur en override), ou l'enseignant titulaire de
             sa classe au primaire où le poste de SG n'existe pas - Appel.tsx affiche le bon
