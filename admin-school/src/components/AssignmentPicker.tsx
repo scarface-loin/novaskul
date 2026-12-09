@@ -7,6 +7,9 @@ import { useAssignments } from "../lib/useAssignments";
  * un écran enseignant (scanner, notes) sans `classId`/`subjectId` en query params — typiquement
  * en cliquant sur l'entrée de nav directe plutôt qu'un bouton "Scanner"/"Notes" depuis une carte
  * de classe. Propose directement le choix ici, sans obliger un aller-retour par Mes classes. */
+const SELECT =
+  "min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:bg-neutral-100";
+
 export function AssignmentPicker({
   basePath,
   title,
@@ -20,7 +23,8 @@ export function AssignmentPicker({
 }) {
   const navigate = useNavigate();
   const { rows, error } = useAssignments();
-  const [selected, setSelected] = useState("");
+  const [classId, setClassId] = useState("");
+  const [subjectId, setSubjectId] = useState("");
 
   const loading = rows === null && !error;
 
@@ -37,6 +41,11 @@ export function AssignmentPicker({
     );
   }
 
+  // Enseignant : `rows` ne contient que ses propres affectations, donc seulement ses classes,
+  // puis seulement ses matières dans la classe choisie.
+  const classes = [...new Map((rows ?? []).map((r) => [r.classId, r])).values()];
+  const subjects = (rows ?? []).filter((r) => r.classId === classId);
+
   return (
     <Card className="flex flex-col items-center gap-4 py-2xl text-center">
       {icon}
@@ -46,24 +55,31 @@ export function AssignmentPicker({
       </div>
       <div className="flex w-full max-w-sm flex-col gap-3">
         <select
-          value={selected}
-          onChange={(e) => setSelected(e.target.value)}
-          aria-label="Classe et matière"
-          className="min-h-touch rounded border border-neutral-300 px-3 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+          value={classId}
+          onChange={(e) => { setClassId(e.target.value); setSubjectId(""); }}
+          aria-label="Classe"
+          className={SELECT}
         >
-          <option value="">Choisir une classe et une matière…</option>
-          {rows?.map((r) => (
-            <option key={`${r.classId}-${r.subjectId}`} value={`${r.classId}|${r.subjectId}`}>
-              {r.className} · {r.subjectName}
-            </option>
+          <option value="">Choisir la classe…</option>
+          {classes.map((c) => (
+            <option key={c.classId} value={c.classId}>{c.className}</option>
+          ))}
+        </select>
+        <select
+          value={subjectId}
+          onChange={(e) => setSubjectId(e.target.value)}
+          aria-label="Matière"
+          disabled={!classId}
+          className={SELECT}
+        >
+          <option value="">Choisir la matière…</option>
+          {subjects.map((r) => (
+            <option key={r.subjectId} value={r.subjectId}>{r.subjectName}</option>
           ))}
         </select>
         <Button
-          disabled={!selected}
-          onClick={() => {
-            const [classId, subjectId] = selected.split("|");
-            navigate(`${basePath}?classId=${classId}&subjectId=${subjectId}`, { replace: true });
-          }}
+          disabled={!classId || !subjectId}
+          onClick={() => navigate(`${basePath}?classId=${classId}&subjectId=${subjectId}`, { replace: true })}
         >
           Continuer
         </Button>
