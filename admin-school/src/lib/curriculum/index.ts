@@ -72,11 +72,48 @@ export function divisionNames(level: Level, count: number): string[] {
   });
 }
 
-/** Marque les matières proposées déjà présentes dans la classe. */
+/*
+ * Noms usuels d'une même matière : une classe qui a « SVT » ou « Histoire-Géographie » ne doit
+ * pas se voir proposer « SVTEEHB », « Histoire » et « Géographie » comme matières nouvelles.
+ * Une entrée peut couvrir plusieurs matières (Histoire-Géographie → histoire et géographie).
+ */
+const SUBJECT_ALIASES: Record<string, string[]> = {
+  svt: ["svt", "svteehb", "sciences de la vie et de la terre", "biologie"],
+  histoire: ["histoire", "histoire geographie", "hist geo", "history", "history and geography"],
+  geographie: ["geographie", "histoire geographie", "hist geo", "geography", "history and geography"],
+  eps: ["eps", "education physique et sportive", "education physique", "sport", "physical education", "pe"],
+  ecm: [
+    "ecm",
+    "education a la citoyennete et morale",
+    "education a la citoyennete",
+    "citizenship education",
+    "citizenship and moral education",
+  ],
+  maths: ["maths", "math", "mathematiques", "mathematics"],
+  pct: ["pct", "physique chimie technologie", "physique chimie et technologie"],
+  informatique: ["informatique", "tic", "ict", "computer science"],
+  lcn: ["lcn", "langues et cultures nationales", "national languages and cultures"],
+};
+
+/** Clé de comparaison d'une matière : sans casse, accents, points ni tirets. */
+function subjectKey(name: string): string {
+  return normalizeName(name.replace(/\./g, "").replace(/[-'’/]/g, " "));
+}
+
+/** Matières « couvertes » par un nom : ses équivalents usuels, ou le nom lui-même. */
+function subjectConcepts(name: string): string[] {
+  const key = subjectKey(name);
+  const concepts = Object.entries(SUBJECT_ALIASES)
+    .filter(([, names]) => names.includes(key))
+    .map(([concept]) => `#${concept}`);
+  return concepts.length > 0 ? concepts : [key];
+}
+
+/** Marque les matières proposées déjà présentes dans la classe (noms usuels équivalents compris). */
 export function markExisting(
   existingNames: string[],
   proposed: ProposedSubject[]
 ): (ProposedSubject & { existing: boolean })[] {
-  const existing = new Set(existingNames.map(normalizeName));
-  return proposed.map((s) => ({ ...s, existing: existing.has(normalizeName(s.name)) }));
+  const covered = new Set(existingNames.flatMap(subjectConcepts));
+  return proposed.map((s) => ({ ...s, existing: subjectConcepts(s.name).every((c) => covered.has(c)) }));
 }

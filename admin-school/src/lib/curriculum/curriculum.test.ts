@@ -112,3 +112,25 @@ describe("markExisting", () => {
     expect(marked.map((s) => s.existing)).toEqual([true, true, false]);
   });
 });
+
+describe("markExisting : noms usuels équivalents", () => {
+  const proposed = ["SVTEEHB", "Histoire", "Géographie", "Éducation physique et sportive", "Éducation à la citoyenneté et morale", "Mathématiques", "Physique-Chimie-Technologie", "Chimie"].map(
+    (name) => ({ name, coefficient: 2, category: "x" })
+  );
+
+  it("SVT, Histoire-Géographie, EPS, ECM, Maths, PCT reconnues ; Chimie reste nouvelle", () => {
+    const marked = markExisting(["SVT", "Histoire-Géographie", "EPS", "E.C.M.", "Maths", "PCT"], proposed);
+    expect(marked.filter((s) => !s.existing).map((s) => s.name)).toEqual(["Chimie"]);
+  });
+
+  it("anglophone : PE, Maths, ICT", () => {
+    const marked = markExisting(["PE", "Maths", "Computer Science"], [
+      { name: "Physical Education", coefficient: 1, category: "x" },
+      { name: "Mathematics", coefficient: 3, category: "x" },
+      { name: "ICT", coefficient: 1, category: "x" },
+      { name: "Biology", coefficient: 2, category: "x" },
+    ]);
+    expect(marked.map((s) => s.existing)).toEqual([true, true, true, false]);
+  });
+});
+
