@@ -1,4 +1,6 @@
+import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { backend } from "./api";
+import { auth, db } from "./firebase";
 import type { BulletinTemplateConfig, TuitionInstallment } from "./types";
 import type { ExtractedStudent } from "./studentImport";
 import type { Enseignement, SchoolProfile, Section } from "./curriculum/types";
@@ -376,7 +378,13 @@ export const generateEmptyGradeSheet = (input: {
   sequenceKey: string;
 }) => backend.callable<typeof input, { fileName: string; pdfBase64: string }>("generateEmptyGradeSheet")(input);
 
-export const submitValidatedGrades = (input: {
+/**
+ * Écrit les notes directement dans Firestore (sans Cloud Function), pour qu'elles ne dépendent
+ * d'aucun serveur : les règles de sécurité (backend/firestore.rules, `validGradeWrite`) font les
+ * mêmes contrôles que l'ancienne fonction : rôle, matière de l'enseignant, note de 0 à 20,
+ * période existante. Un document par élève/matière/séquence : une nouvelle saisie remplace.
+ */
+export async function submitValidatedGrades(input: {
   schoolId: string;
   classId: string;
   subjectId: string;
@@ -385,7 +393,46 @@ export const submitValidatedGrades = (input: {
   grades: { studentId: string; value: number | null; confidence?: number }[];
   sourceImageStoragePath?: string;
   enteredVia?: "manuel" | "scan_ia";
-}) => backend.callable<typeof input, { count: number }>("submitValidatedGrades")(input);
+}): Promise<{ data: { count: number } }> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("Session expirée : reconnectez-vous.");
+  if (input.grades.length === 0) throw new Error("Aucune note à enregistrer.");
+  for (const g of input.grades) {
+    if (g.value != null && (!Number.isFinite(g.value) || g.value < 0 || g.value > 20)) {
+      throw new Error("Chaque note doit être comprise entre 0 et 20.");
+    }
+  }
+  // 400 écritures par lot (limite Firestore : 500).
+  for (let i = 0; i < input.grades.length; i += 400) {
+    const batch = writeBatch(db);
+    for (const g of input.grades.slice(i, i + 400)) {
+      const id = `${g.studentId}_${input.subjectId}_${input.periodId}_${input.sequenceKey}`;
+      batch.set(doc(db, `schools/${input.schoolId}/grades/${id}`), {
+        studentId: g.studentId,
+        classId: input.classId,
+        subjectId: input.subjectId,
+        periodId: input.periodId,
+        value: g.value ?? null,
+        sequenceKey: input.sequenceKey,
+        enteredVia: input.enteredVia || "manuel",
+        sourceImageStoragePath: input.sourceImageStoragePath || null,
+        confidenceScore: g.confidence ?? null,
+        status: "validee",
+        enteredBy: uid,
+        enteredAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      if ((err as { code?: string }).code === "permission-denied") {
+        throw new Error("Enregistrement refusé : cette classe ou cette matière ne vous est pas assignée, ou la période est invalide.");
+      }
+      throw err;
+    }
+  }
+  return { data: { count: input.grades.length } };
+}
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Correction de notes (nouveau 2026-09-04, hors cahier des charges initial)              */

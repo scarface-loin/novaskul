@@ -59,6 +59,33 @@ service cloud.firestore {
       return isEnseignant(sid) && classId in assignedClassIds(sid);
     }
 
+    // Notes écrites directement par l'application (sans Cloud Function). La direction, le censeur
+    // et le secrétaire pédagogique saisissent partout ; l'enseignant seulement sur une matière
+    // dont il est le titulaire (`teacherUid`, tenu à jour à chaque affectation). Au plus 3 accès
+    // `get/exists` par lot : toutes les lignes d'un lot partagent la même matière et la même
+    // période, Firestore ne compte qu'une fois un même document.
+    function canWriteGrades(sid, classId, subjectId) {
+      return isAdminEcole(sid) || isCenseur(sid) || isSecretaire(sid) ||
+        (isEnseignant(sid) &&
+          get(/databases/$(database)/documents/schools/$(sid)/classes/$(classId)/subjects/$(subjectId)).data.teacherUid == request.auth.uid);
+    }
+    function validGradeWrite(sid, gradeId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['studentId', 'classId', 'subjectId', 'periodId', 'value', 'sequenceKey',
+          'enteredVia', 'sourceImageStoragePath', 'confidenceScore', 'status', 'enteredBy', 'enteredAt'])
+        && d.keys().hasAll(['studentId', 'classId', 'subjectId', 'periodId', 'sequenceKey', 'status', 'enteredBy', 'enteredAt'])
+        && d.studentId is string && d.classId is string && d.subjectId is string
+        && d.periodId is string && d.sequenceKey is string
+        && d.sequenceKey.matches('^[A-Za-z0-9_-]{1,20}$')
+        && gradeId == d.studentId + '_' + d.subjectId + '_' + d.periodId + '_' + d.sequenceKey
+        && d.status == 'validee'
+        && d.enteredBy == request.auth.uid
+        && d.enteredAt == request.time
+        && (d.value == null || (d.value is number && d.value >= 0 && d.value <= 20))
+        && exists(/databases/$(database)/documents/schools/$(sid)/academicPeriods/$(d.periodId))
+        && canWriteGrades(sid, d.classId, d.subjectId);
+    }
+
     match /schools/{schoolId} {
       allow read: if isSuperadmin() || isSchoolMember(schoolId);
       allow write: if false;
@@ -127,7 +154,8 @@ service cloud.firestore {
       match /grades/{gradeId} {
         allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) || isSecretaire(schoolId) ||
           isAssignedToClass(schoolId, resource.data.classId);
-        allow write: if false;
+        allow create, update: if validGradeWrite(schoolId, gradeId);
+        allow delete: if false;
       }
 
       match /attendance/{attendanceId} {
