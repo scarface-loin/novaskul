@@ -15,16 +15,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: STORAGE_DRIVER
-        value: supabase
-      - key: SUPABASE_BUCKET
-        value: novaskul
+      # Sans Supabase ni Firebase Storage (facturation Google coupée) : les fonctions qui stockent un
+      # fichier (scanner, PDF de bulletins confirmés, logo) échouent ; tout le reste fonctionne.
       # Contenu JSON de la clé du compte de service Firebase (Paramètres du projet > Comptes de service).
       - key: FIREBASE_SERVICE_ACCOUNT
-        sync: false
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SERVICE_KEY
         sync: false
       # Adresses des applications autorisées à appeler le serveur, séparées par des virgules.
       - key: APP_ORIGINS
