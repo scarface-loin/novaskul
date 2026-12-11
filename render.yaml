@@ -15,8 +15,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Sans Supabase ni Firebase Storage (facturation Google coupée) : les fonctions qui stockent un
-      # fichier (scanner, PDF de bulletins confirmés, logo) échouent ; tout le reste fonctionne.
+      - key: STORAGE_DRIVER
+        value: supabase
+      - key: SUPABASE_BUCKET
+        value: novaskul
       # Contenu JSON de la clé du compte de service Firebase (Paramètres du projet > Comptes de service).
       - key: FIREBASE_SERVICE_ACCOUNT
         sync: false
@@ -24,6 +26,10 @@ services:
       - key: APP_ORIGINS
         value: https://novaskul.com,https://www.novaskul.com,https://novaskul.web.app,https://nova-aura-admin.web.app,https://nova-aura-admin.firebaseapp.com
       # Adresse publique de ce service (pour le QR code des bulletins), ex. https://novaskul-api.onrender.com
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
       - key: PUBLIC_API_URL
         sync: false
       - key: SITE_ORIGINS
