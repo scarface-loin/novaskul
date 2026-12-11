@@ -58,6 +58,8 @@ export function Bulletins() {
   const [bulletinType, setBulletinType] = useState<BulletinTypeValue>("trimestre");
 
   const [computing, setComputing] = useState(false);
+  /** Élève dont l'aperçu est en cours de génération (le serveur gratuit peut mettre du temps). */
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
   const [results, setResults] = useState<ComputeClassResultsResult | null>(null);
 
@@ -173,7 +175,8 @@ export function Bulletins() {
   }
 
   async function handlePreview(studentId: string) {
-    if (!schoolId || !periodId) return;
+    if (!schoolId || !periodId || previewingId) return;
+    setPreviewingId(studentId);
     try {
       const { data } = await generateBulletinPDF({
         schoolId,
@@ -187,6 +190,8 @@ export function Bulletins() {
       previewBase64Pdf(data.pdfBase64);
     } catch (err) {
       showToast({ message: classifyCallableError(err).message, tone: "error" });
+    } finally {
+      setPreviewingId(null);
     }
   }
 
@@ -481,9 +486,25 @@ export function Bulletins() {
                           </select>
                         </div>
                       )}
-                      <Button variant="secondary" className="w-fit" onClick={() => handlePreview(r.studentId)}>
-                        Aperçu du bulletin
+                      <Button
+                        variant="secondary"
+                        className="w-fit"
+                        loading={previewingId === r.studentId}
+                        disabled={previewingId !== null && previewingId !== r.studentId}
+                        onClick={() => handlePreview(r.studentId)}
+                      >
+                        {previewingId === r.studentId ? "Génération du bulletin…" : "Aperçu du bulletin"}
                       </Button>
+                      {previewingId === r.studentId && (
+                        <div role="status" aria-live="polite" className="flex flex-col gap-1">
+                          <div className="h-1.5 w-full overflow-hidden rounded bg-neutral-200">
+                            <div className="h-full w-1/3 animate-[progress-slide_1.2s_ease-in-out_infinite] rounded bg-brand-600" />
+                          </div>
+                          <p className="text-caption text-neutral-500">
+                            Le PDF se prépare, cela peut prendre jusqu'à une minute si le serveur était en veille.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </li>
