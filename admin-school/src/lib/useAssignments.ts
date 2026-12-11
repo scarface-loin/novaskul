@@ -40,7 +40,7 @@ export function useAssignments(): { rows: ResolvedAssignment[] | null; error: st
 
     (async () => {
       try {
-        if (role !== "enseignant") {
+        if (role !== "enseignant" && role !== "surveillant_general") {
           const all = await allClassSubjects(schoolId);
           if (!cancelled) setRows(all);
           return;

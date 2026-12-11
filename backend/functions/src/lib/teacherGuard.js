@@ -38,17 +38,18 @@ async function requireAttendanceAccess(auth, schoolId, schoolType, classId) {
 }
 
 // Qui peut saisir les notes d'un couple classe/matière : la direction et le secrétariat
-// pédagogique partout, l'enseignant seulement sur ses affectations.
+// pédagogique partout ; l'enseignant, et le surveillant général qui enseigne aussi, seulement sur
+// leurs affectations.
 function canEnterGrades(role, assignments, classId, subjectId) {
   if ([ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE].includes(role)) return true;
-  if (role !== ROLES.ENSEIGNANT) return false;
+  if (role !== ROLES.ENSEIGNANT && role !== ROLES.SURVEILLANT_GENERAL) return false;
   return (assignments || []).some((a) => a.classId === classId && a.subjectId === subjectId);
 }
 
 async function requireGradeEntry(auth, schoolId, classId, subjectId) {
   const role = auth?.token?.role;
   let assignments = [];
-  if (role === ROLES.ENSEIGNANT) {
+  if (role === ROLES.ENSEIGNANT || role === ROLES.SURVEILLANT_GENERAL) {
     const snap = await db.doc(`schools/${schoolId}/teachers/${auth.uid}`).get();
     if (!snap.exists) throw new HttpsError('permission-denied', 'Compte enseignant introuvable.');
     assignments = snap.data().assignments || [];
@@ -56,7 +57,9 @@ async function requireGradeEntry(auth, schoolId, classId, subjectId) {
   if (!canEnterGrades(role, assignments, classId, subjectId)) {
     throw new HttpsError(
       'permission-denied',
-      role === ROLES.ENSEIGNANT ? "Vous n'êtes pas assigné(e) à cette classe/matière." : 'Rôle non autorisé.'
+      role === ROLES.ENSEIGNANT || role === ROLES.SURVEILLANT_GENERAL
+        ? "Vous n'êtes pas assigné(e) à cette classe/matière."
+        : 'Rôle non autorisé.'
     );
   }
 }

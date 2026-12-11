@@ -43,7 +43,7 @@ function RoleHome() {
 // Direction : proviseur (admin_ecole) et censeur, mêmes droits sauf la finance.
 const DIRECTION: SchoolRole[] = ["admin_ecole", "censeur"];
 // Saisie des notes et préparation des bulletins : direction + secrétaire pédagogique.
-const NOTES: SchoolRole[] = ["admin_ecole", "censeur", "secretaire", "enseignant"];
+const NOTES: SchoolRole[] = ["admin_ecole", "censeur", "secretaire", "enseignant", "surveillant_general"];
 
 export function App() {
   return (

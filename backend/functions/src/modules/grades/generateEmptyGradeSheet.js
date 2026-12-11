@@ -17,7 +17,7 @@ const { sign, BULLETIN_SIGNING_SECRET } = require('../../lib/bulletinVerificatio
 // implémenté, mais le jeton est déjà signé et prêt pour cet usage futur.
 exports.generateEmptyGradeSheet = onCall({ region: REGION, secrets: [BULLETIN_SIGNING_SECRET] }, async (request) => {
   const { schoolId, classId, subjectId, periodId, sequenceKey } = request.data || {};
-  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
+  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.SURVEILLANT_GENERAL, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
   requireSchoolMatch(request.auth, schoolId);
   if (!classId || !subjectId || !periodId || !sequenceKey) {
     invalidArgument('classId, subjectId, periodId et sequenceKey requis.');

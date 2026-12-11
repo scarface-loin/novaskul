@@ -194,7 +194,12 @@ export function navForEspace(espace: EspaceKey, role: SchoolRole | null, schoolT
         ];
       }
       if (role === "surveillant_general") {
-        return [{ key: "appel", label: "Appel", href: "/appel", icon: <ClipboardCheckIcon /> }, absences];
+        return [
+          { key: "appel", label: "Appel", href: "/appel", icon: <ClipboardCheckIcon /> },
+          absences,
+          // Certains surveillants généraux enseignent aussi : ils saisissent les notes de leurs matières.
+          { key: "notes", label: "Notes", href: "/notes", icon: <PencilIcon /> },
+        ];
       }
       if (!isDirection(role)) return [];
       return [

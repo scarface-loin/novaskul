@@ -9,7 +9,7 @@ const { requirePeriodSequence } = require('../../lib/periodGuard');
 // Enseignant, direction, secrétaire pédagogique - Écriture définitive des notes validées dans /grades (section 9.2, étape 5)
 exports.submitValidatedGrades = onCall({ region: REGION }, async (request) => {
   const { schoolId, classId, subjectId, periodId, sequenceKey, grades, sourceImageStoragePath, enteredVia } = request.data || {};
-  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
+  requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.SURVEILLANT_GENERAL, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
   requireSchoolMatch(request.auth, schoolId);
   const { data: school } = await loadActiveSchoolOrThrow(schoolId);
 

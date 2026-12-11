@@ -29,7 +29,7 @@ exports.processScannedGradeSheet = onCall(
       classId: classIdInput, subjectId: subjectIdInput, periodId: periodIdInput, sequenceKey: sequenceKeyInput,
     } = request.data || {};
 
-    requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
+    requireRole(request.auth, [ROLES.ENSEIGNANT, ROLES.SURVEILLANT_GENERAL, ROLES.ADMIN_ECOLE, ROLES.CENSEUR, ROLES.SECRETAIRE]);
     requireSchoolMatch(request.auth, schoolId);
     await loadActiveSchoolOrThrow(schoolId);
     if (!storagePath) invalidArgument('storagePath requis.');

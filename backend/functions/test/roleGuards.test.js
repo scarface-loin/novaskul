@@ -11,6 +11,9 @@ test('canEnterGrades : direction et secrétariat partout, enseignant sur ses aff
   }
   assert.equal(canEnterGrades('enseignant', assigned, '6e-a', 'maths'), true);
   assert.equal(canEnterGrades('enseignant', assigned, '6e-a', 'fr'), false);
+  // Un surveillant général qui enseigne aussi saisit ses propres matières, et seulement celles-là.
+  assert.equal(canEnterGrades('surveillant_general', assigned, '6e-a', 'maths'), true);
+  assert.equal(canEnterGrades('surveillant_general', assigned, '6e-a', 'fr'), false);
   assert.equal(canEnterGrades('surveillant_general', [], '6e-a', 'maths'), false);
   assert.equal(canEnterGrades(undefined, [], '6e-a', 'maths'), false);
 });
