@@ -10,9 +10,25 @@ export function base64PdfToBlob(base64: string): Blob {
 }
 
 /** Ouvre le PDF dans un nouvel onglet pour prévisualisation intégrée (section 10 UX). */
-export function previewBase64Pdf(base64: string): string {
+/**
+ * Ouvre tout de suite un onglet vide, à appeler DIRECTEMENT dans le gestionnaire de clic :
+ * après une longue attente (serveur en veille) le navigateur bloque `window.open`. L'onglet est
+ * ensuite rempli par `previewBase64Pdf(base64, win, fileName)`.
+ */
+export function openPdfTab(): Window | null {
+  const win = window.open("about:blank", "_blank");
+  if (win) win.document.title = "Génération du PDF…";
+  return win;
+}
+
+export function previewBase64Pdf(base64: string, win?: Window | null, fileName = "document.pdf"): string {
   const url = URL.createObjectURL(base64PdfToBlob(base64));
-  window.open(url, "_blank", "noopener,noreferrer");
+  if (win && !win.closed) {
+    win.location.href = url;
+  } else if (!window.open(url, "_blank")) {
+    // Fenêtre bloquée : on télécharge le fichier à la place.
+    downloadBase64Pdf(base64, fileName);
+  }
   return url;
 }
 
@@ -22,8 +38,10 @@ export function downloadBase64Pdf(base64: string, fileName: string): void {
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /**

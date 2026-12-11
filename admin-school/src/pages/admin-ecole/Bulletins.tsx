@@ -8,6 +8,7 @@ import {
   SkeletonList,
   Toggle,
   classifyCallableError,
+  openPdfTab,
   previewBase64Pdf,
   useToast,
 } from "@nova-school/ui";
@@ -177,6 +178,8 @@ export function Bulletins() {
   async function handlePreview(studentId: string) {
     if (!schoolId || !periodId || previewingId) return;
     setPreviewingId(studentId);
+    // Onglet ouvert au clic (avant l'attente) : sinon le navigateur bloque l'ouverture du PDF.
+    const tab = openPdfTab();
     try {
       const { data } = await generateBulletinPDF({
         schoolId,
@@ -187,8 +190,9 @@ export function Bulletins() {
         travail: travailByStudentId[studentId],
         decision: withDecision ? decisionByStudentId[studentId] : undefined,
       });
-      previewBase64Pdf(data.pdfBase64);
+      previewBase64Pdf(data.pdfBase64, tab, `bulletin-${studentId}.pdf`);
     } catch (err) {
+      tab?.close();
       showToast({ message: classifyCallableError(err).message, tone: "error" });
     } finally {
       setPreviewingId(null);
