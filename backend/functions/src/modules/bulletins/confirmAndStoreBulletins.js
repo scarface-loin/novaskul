@@ -4,7 +4,7 @@ const { REGION } = require('../../config/constants');
 const { requirePedagogicalStaff, invalidArgument, failedPrecondition } = require('../../lib/errors');
 const { buildBulletinHtml } = require('../../lib/pdf/bulletinHtml');
 const { withBrowser, htmlToPdfBuffer, mergePdfBuffers } = require('../../lib/pdf/renderPdf');
-const { fetchLogoDataUri, buildQrDataUri } = require('../../lib/pdf/assets');
+const { schoolLogoDataUri, buildQrDataUri } = require('../../lib/pdf/assets');
 const { resolveTeacherName } = require('../../lib/teacherLookup');
 const { sign, BULLETIN_SIGNING_SECRET } = require('../../lib/bulletinVerification');
 const { verifyBulletinUrl } = require('../../lib/functionsUrl');
@@ -49,7 +49,7 @@ exports.confirmAndStoreBulletins = onCall({ region: REGION, memory: '1GiB', time
   const studentsById = new Map(studentSnaps.map((s) => [s.id, s.data()]));
 
   const [logoDataUri, classTeacherName, hours] = await Promise.all([
-    fetchLogoDataUri(school.logoStoragePath),
+    schoolLogoDataUri(school),
     resolveTeacherName(schoolId, classDoc.classTeacherUid),
     absenceHoursFor(schoolId, classId, periodId, bulletinDocs[0].data().sequenceKeys),
   ]);

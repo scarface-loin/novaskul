@@ -27,10 +27,14 @@ import { sequencesOf } from "../../lib/periods";
 
 type RowSource = "validated" | "lowConfidence" | "missing" | "manual" | "existing";
 
+type Absence = "non_justifiee" | "justifiee";
+
 interface Row {
   studentId: string;
   fullName: string;
   value: string;
+  /** Quand la note est vide : absence non justifiée (comptée 0) ou justifiée (non comptée). */
+  absence?: Absence;
   confidence?: number;
   source: RowSource;
 }
@@ -140,6 +144,7 @@ export function Notes() {
             studentId: s.id,
             fullName: `${s.nom} ${s.prenom}`,
             value: existing?.value != null ? String(existing.value) : "",
+            absence: existing?.absence ?? undefined,
             source: existing ? ("existing" as const) : ("manual" as const),
           };
         })
@@ -156,6 +161,10 @@ export function Notes() {
     }),
     [rows]
   );
+
+  function updateAbsence(studentId: string, absence: Absence) {
+    setRows((prev) => prev.map((r) => (r.studentId === studentId ? { ...r, absence } : r)));
+  }
 
   function updateValue(studentId: string, value: string) {
     setRows((prev) => prev.map((r) => (r.studentId === studentId ? { ...r, value } : r)));
@@ -217,6 +226,7 @@ export function Notes() {
       const grades = rows.map((r) => ({
         studentId: r.studentId,
         value: r.value === "" ? null : Number(r.value),
+        absence: r.value === "" ? (r.absence ?? "non_justifiee") : null,
         confidence: r.confidence,
       }));
       const { data } = await submitValidatedGrades({
@@ -380,6 +390,17 @@ export function Notes() {
                       >
                         Demander une correction
                       </button>
+                    )}
+                    {r.value === "" && (
+                      <select
+                        aria-label={`Absence de ${r.fullName}`}
+                        value={r.absence ?? "non_justifiee"}
+                        onChange={(e) => updateAbsence(r.studentId, e.target.value as Absence)}
+                        className="min-h-touch rounded border border-neutral-300 px-2 text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                      >
+                        <option value="non_justifiee">Abs. non justifiée (0)</option>
+                        <option value="justifiee">Abs. justifiée</option>
+                      </select>
                     )}
                     <input
                       type="number"

@@ -128,6 +128,8 @@ export interface Grade {
   subjectId: string;
   periodId: string;
   value: number | null;
+  /** Note vide : absence non justifiée (comptée 0) ou justifiée (non comptée). */
+  absence?: "non_justifiee" | "justifiee" | null;
   sequenceKey: string;
   enteredVia: "manuel" | "scan_ia";
   status: "brouillon" | "validee";

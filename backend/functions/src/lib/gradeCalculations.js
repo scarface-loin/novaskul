@@ -7,6 +7,32 @@
 // pédagogique de chaque établissement avant implémentation définitive - ce comportement par
 // défaut est donc volontairement simple et centralisé ici pour être facile à ajuster.
 
+// Absences (règle de l'établissement) : une absence NON justifiée compte 0 avec le coefficient de
+// la matière ; une absence justifiée est exclue, comme une note manquante.
+function addGradeToMap(map, g) {
+  if (g.status !== 'validee') return;
+  const key = `${g.studentId}::${g.subjectId}`;
+  if (!map.has(key)) map.set(key, {});
+  const entry = map.get(key);
+  const absence = g.value == null && (g.absence === 'non_justifiee' || g.absence === 'justifiee') ? g.absence : null;
+  entry[g.sequenceKey] = absence === 'non_justifiee' ? 0 : g.value;
+  if (absence) {
+    if (!entry._absences) Object.defineProperty(entry, '_absences', { value: {}, enumerable: false });
+    entry._absences[g.sequenceKey] = absence;
+  }
+}
+
+// Barème utilisé quand l'établissement n'a pas configuré ses seuils d'appréciation.
+const DEFAULT_APPRECIATIONS = [
+  { min: 18, label: 'Excellent' },
+  { min: 16, label: 'Très bien' },
+  { min: 14, label: 'Bien' },
+  { min: 12, label: 'Assez bien' },
+  { min: 10, label: 'Passable' },
+  { min: 7, label: 'Insuffisant' },
+  { min: 0, label: 'Faible' },
+];
+
 function average(values) {
   const valid = values.filter((v) => v != null);
   if (valid.length === 0) return null;
@@ -85,15 +111,18 @@ function buildPerStudentSubjects(students, subjects, gradesMap, sequenceKeys) {
       const key = `${student.studentId}::${subject.id}`;
       const seqValues = gradesMap.get(key) || {};
       const sequenceValues = sequenceKeys.map((s) => (seqValues[s] != null ? seqValues[s] : null));
+      const sequenceAbsences = sequenceKeys.map((s) => seqValues._absences?.[s] ?? null);
       const moyenne = average(sequenceValues);
       const total = moyenne != null ? moyenne * subject.coefficient : null;
       return {
         subjectId: subject.id,
         name: subject.name,
         coefficient: subject.coefficient,
+        teacherName: subject.teacherName || null,
         category: subject.category || 'autres',
         order: subject.order ?? 0,
         sequenceValues,
+        sequenceAbsences,
         moyenne,
         total,
       };
@@ -140,8 +169,9 @@ function computeClassResults({ students, subjects, gradesMap, config, sequenceKe
     });
   });
 
-  if (config.seuilsAppreciation && config.seuilsAppreciation.length > 0) {
-    const thresholds = [...config.seuilsAppreciation].sort((a, b) => b.min - a.min);
+  {
+    const scale = config.seuilsAppreciation?.length ? config.seuilsAppreciation : DEFAULT_APPRECIATIONS;
+    const thresholds = [...scale].sort((a, b) => b.min - a.min);
     perStudentSubjects.forEach((p) => {
       p.subjectResults.forEach((sr) => {
         if (sr.moyenne == null) {
@@ -210,4 +240,4 @@ function computeClassResults({ students, subjects, gradesMap, config, sequenceKe
   });
 }
 
-module.exports = { computeClassResults, average, competitionRank };
+module.exports = { computeClassResults, average, competitionRank, addGradeToMap, DEFAULT_APPRECIATIONS };

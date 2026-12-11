@@ -16,6 +16,13 @@ function extensionToMime(path) {
 
 // Retourne null si le logo n'est pas configuré ou introuvable, plutôt que d'échouer toute la
 // génération du bulletin pour un établissement qui n'a pas encore fourni de logo.
+// Logo de l'établissement : `logoDataUri` (image enregistrée dans la fiche Firestore, sans
+// stockage de fichiers) en priorité, sinon le fichier `logoStoragePath`.
+async function schoolLogoDataUri(school) {
+  if (typeof school?.logoDataUri === 'string' && school.logoDataUri.startsWith('data:image/')) return school.logoDataUri;
+  return fetchLogoDataUri(school?.logoStoragePath);
+}
+
 async function fetchLogoDataUri(storagePath) {
   if (!storagePath) return null;
   try {
@@ -37,4 +44,4 @@ async function buildQrPngBuffer(content) {
   return QRCode.toBuffer(content, { type: 'png', margin: 1, width: 180, errorCorrectionLevel: 'M' });
 }
 
-module.exports = { fetchLogoDataUri, buildQrDataUri, buildQrPngBuffer };
+module.exports = { fetchLogoDataUri, schoolLogoDataUri, buildQrDataUri, buildQrPngBuffer };

@@ -41,6 +41,7 @@ function baseStyles() {
     .grades-table th, .grades-table td { border: 0.6px solid #9aa5b1; padding: 3px 4px; font-size: 9px; text-align: center; }
     .grades-table th { background: #e9eef5; color: #1f3a5f; font-weight: bold; }
     .grades-table td.subject-name { text-align: left; }
+    .grades-table .teacher { display: block; font-size: 7.5pt; color: #555; font-style: italic; }
     .grades-table tbody tr:nth-child(even) td { background: #fafbfc; }
     .grades-table tr.domaine-row td { background: #eef2f7; font-weight: bold; color: #1f3a5f; }
     .section-title { font-weight: bold; font-size: 10px; margin: 10px 0 3px; text-transform: uppercase; color: #1f3a5f; }
@@ -133,12 +134,26 @@ function renderVerificationBlock(qrDataUri) {
 
 // ---------- Modèle "primaire" (regroupement par domaine, trimestriel) ----------
 
+// Nom de la matière, avec l'enseignant en dessous.
+function subjectCell(s) {
+  return `<td class="subject-name">${escapeHtml(s.name)}${s.teacherName ? `<span class="teacher">${escapeHtml(s.teacherName)}</span>` : ''}</td>`;
+}
+
+// Note d'une séquence : « Abs. NJ » (compté 0) ou « Abs. J » (non compté) pour une absence.
+function sequenceCell(s, i) {
+  const absence = s.sequenceAbsences?.[i];
+  if (absence === 'non_justifiee') return '<td>Abs. NJ</td>';
+  if (absence === 'justifiee') return '<td>Abs. J</td>';
+  const v = s.sequenceValues[i];
+  return `<td>${v != null ? fmt(v) : '-'}</td>`;
+}
+
 function renderPrimaireSubjectRows(domaines) {
   return domaines.map((d) => `
     ${d.subjects.map((s) => `
       <tr>
-        <td class="subject-name">${escapeHtml(s.name)}</td>
-        ${s.sequenceValues.map((v) => `<td>${v != null ? fmt(v) : '-'}</td>`).join('')}
+        ${subjectCell(s)}
+        ${s.sequenceValues.map((_, i) => sequenceCell(s, i)).join('')}
         <td>${fmt(s.moyenne)}</td>
         <td>${s.coefficient}</td>
         <td>${fmt(s.total)}</td>
@@ -249,12 +264,13 @@ function renderPrimaireBulletin({ school, student, classDoc, period, computedRes
 function renderSecondaireSubjectRows(subjects, sequenceLabels) {
   return subjects.map((s) => `
     <tr>
-      <td class="subject-name">${escapeHtml(s.name)}</td>
-      ${sequenceLabels.map((_, i) => `<td>${s.sequenceValues[i] != null ? fmt(s.sequenceValues[i]) : '-'}</td>`).join('')}
+      ${subjectCell(s)}
+      ${sequenceLabels.map((_, i) => sequenceCell(s, i)).join('')}
       <td>${fmt(s.moyenne)}</td>
       <td>${s.coefficient}</td>
       <td>${fmt(s.total)}</td>
       <td>${s.rang ?? '-'}</td>
+      <td>${escapeHtml(s.appreciation || '-')}</td>
     </tr>
   `).join('');
 }
@@ -312,7 +328,7 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
         <tr>
           <th>Matières</th>
           ${sequenceLabels.map((s) => `<th>${escapeHtml(s)}</th>`).join('')}
-          <th>Moy</th><th>Coef</th><th>Total</th><th>Rang</th>
+          <th>Moy</th><th>Coef</th><th>Total</th><th>Rang</th><th>Appréciation</th>
         </tr>` : `
         <tr>
           <th rowspan="2">Matières</th>
@@ -321,6 +337,7 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
           <th rowspan="2">Coef</th>
           <th rowspan="2">Total</th>
           <th rowspan="2">Rang</th>
+          <th rowspan="2">Appréciation</th>
         </tr>
         <tr>${sequenceLabels.map((s) => `<th>${escapeHtml(s)}</th>`).join('')}</tr>`}
       </thead>

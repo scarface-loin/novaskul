@@ -97,3 +97,37 @@ test('bulletinPlan : séquence, trimestre et bilan annuel', () => {
   assert.equal(bulletinPlan(periods, 't1', 'sequence', 'seq3', {}).error, 'La séquence « seq3 » n\'appartient pas à cette période.');
   assert.ok(bulletinPlan(periods, 'zz', 'trimestre', null, {}).error);
 });
+
+const { addGradeToMap } = require('../src/lib/gradeCalculations');
+
+test('absence non justifiée : compte 0 avec le coefficient ; justifiée : matière exclue', () => {
+  const gradesMap = new Map();
+  [
+    { studentId: 'a', subjectId: 'maths', sequenceKey: 'seq1', value: null, absence: 'non_justifiee', status: 'validee' },
+    { studentId: 'a', subjectId: 'fr', sequenceKey: 'seq1', value: 15, status: 'validee' },
+    { studentId: 'b', subjectId: 'maths', sequenceKey: 'seq1', value: null, absence: 'justifiee', status: 'validee' },
+    { studentId: 'b', subjectId: 'fr', sequenceKey: 'seq1', value: 15, status: 'validee' },
+  ].forEach((g) => addGradeToMap(gradesMap, g));
+  const r = byId(computeClassResults({ students, subjects, gradesMap, config: {}, sequenceKeys: ['seq1'] }));
+  assert.equal(r.get('a').moyenneGenerale, (0 * 2 + 15) / 3);
+  assert.deepEqual(r.get('a').subjects[0].sequenceValues, [0]);
+  assert.deepEqual(r.get('a').subjects[0].sequenceAbsences, ['non_justifiee']);
+  assert.equal(r.get('b').moyenneGenerale, 15);
+  assert.equal(r.get('b').subjects[0].moyenne, null);
+  assert.deepEqual(r.get('b').subjects[0].sequenceAbsences, ['justifiee']);
+});
+
+test("nom de l'enseignant de la matière repris dans les résultats", () => {
+  const withTeacher = [{ ...subjects[0], teacherName: 'Paul ESSOMBA' }, subjects[1]];
+  const gradesMap = grades([['a', 'maths', 'seq1', 12]]);
+  const r = byId(computeClassResults({ students, subjects: withTeacher, gradesMap, config: {}, sequenceKeys: ['seq1'] }));
+  assert.equal(r.get('a').subjects[0].teacherName, 'Paul ESSOMBA');
+  assert.equal(r.get('a').subjects[1].teacherName, null);
+});
+
+test("appréciation par matière avec le barème par défaut quand l'école n'en a pas", () => {
+  const gradesMap = grades([['a', 'maths', 'seq1', 14.5], ['a', 'fr', 'seq1', 9]]);
+  const r = byId(computeClassResults({ students, subjects, gradesMap, config: { seuilsAppreciation: [] }, sequenceKeys: ['seq1'] }));
+  assert.equal(r.get('a').subjects[0].appreciation, 'Bien');
+  assert.equal(r.get('a').subjects[1].appreciation, 'Insuffisant');
+});

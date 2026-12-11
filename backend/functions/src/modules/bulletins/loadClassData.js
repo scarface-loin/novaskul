@@ -1,5 +1,6 @@
 const { db } = require('../../config/admin');
 const { notFound, failedPrecondition } = require('../../lib/errors');
+const { addGradeToMap } = require('../../lib/gradeCalculations');
 
 // Charge tout ce qu'il faut pour calculer les bulletins d'une classe : école, classe, matières
 // (avec coefficient/catégorie), élèves inscrits, toutes les périodes de l'école (dans l'ordre),
@@ -32,13 +33,14 @@ async function loadClassData(schoolId, classId, periodIds) {
     .get()));
 
   const gradesMap = new Map();
-  gradesSnaps.flatMap((snap) => snap.docs).forEach((doc) => {
-    const g = doc.data();
-    if (g.status !== 'validee') return;
-    const key = `${g.studentId}::${g.subjectId}`;
-    if (!gradesMap.has(key)) gradesMap.set(key, {});
-    gradesMap.get(key)[g.sequenceKey] = g.value;
-  });
+  gradesSnaps.flatMap((snap) => snap.docs).forEach((doc) => addGradeToMap(gradesMap, doc.data()));
+
+  // Nom de l'enseignant de chaque matière, pour le bulletin.
+  const teacherUids = [...new Set(subjects.map((s) => s.teacherUid).filter(Boolean))];
+  const teacherSnaps = await Promise.all(teacherUids.map((uid) => db.doc(`schools/${schoolId}/teachers/${uid}`).get()));
+  const teacherNames = new Map(teacherSnaps.filter((t) => t.exists)
+    .map((t) => [t.id, [t.data().prenom, t.data().nom].filter(Boolean).join(' ')]));
+  subjects.forEach((s) => { s.teacherName = teacherNames.get(s.teacherUid) || null; });
 
   return { school, classDoc, periods, subjects, students, gradesMap };
 }

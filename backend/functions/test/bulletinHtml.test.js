@@ -85,5 +85,15 @@ test('secondaire : les en-têtes des séquences précèdent Moy, comme les cellu
   });
   const thead = html.slice(html.indexOf('<thead>', html.indexOf('grades-table')), html.indexOf('</thead>', html.indexOf('grades-table')));
   const order = [...thead.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['Matières', 'Séquence 1', 'Séquence 2', 'Moy', 'Coef', 'Total', 'Rang']);
+  assert.deepEqual(order, ['Matières', 'Séquence 1', 'Séquence 2', 'Moy', 'Coef', 'Total', 'Rang', 'Appréciation']);
+});
+
+test('secondaire : enseignant, appréciation et absences sur la ligne de matière', () => {
+  const s = { ...subject([0, null]), teacherName: 'Paul ESSOMBA', appreciation: 'Passable', sequenceAbsences: ['non_justifiee', 'justifiee'] };
+  const html = render(undefined, { subjects: [s] }, { sequencesParPeriode: ['seq1', 'seq2'] });
+  assert.match(html, /Paul ESSOMBA/);
+  assert.match(html, /<th rowspan="2">Appréciation<\/th>/);
+  assert.match(html, /Passable/);
+  assert.match(html, /Abs\. NJ/);
+  assert.match(html, /Abs\. J/);
 });

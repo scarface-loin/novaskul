@@ -390,7 +390,7 @@ export async function submitValidatedGrades(input: {
   subjectId: string;
   periodId: string;
   sequenceKey: string;
-  grades: { studentId: string; value: number | null; confidence?: number }[];
+  grades: { studentId: string; value: number | null; absence?: "non_justifiee" | "justifiee" | null; confidence?: number }[];
   sourceImageStoragePath?: string;
   enteredVia?: "manuel" | "scan_ia";
 }): Promise<{ data: { count: number } }> {
@@ -413,6 +413,7 @@ export async function submitValidatedGrades(input: {
         subjectId: input.subjectId,
         periodId: input.periodId,
         value: g.value ?? null,
+        absence: g.value == null ? (g.absence ?? "non_justifiee") : null,
         sequenceKey: input.sequenceKey,
         enteredVia: input.enteredVia || "manuel",
         sourceImageStoragePath: input.sourceImageStoragePath || null,

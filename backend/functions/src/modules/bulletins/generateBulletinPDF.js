@@ -4,7 +4,7 @@ const { REGION } = require('../../config/constants');
 const { requireBulletinPreparer, invalidArgument, notFound, failedPrecondition } = require('../../lib/errors');
 const { buildBulletinHtml } = require('../../lib/pdf/bulletinHtml');
 const { renderSingleHtmlToPdf } = require('../../lib/pdf/renderPdf');
-const { fetchLogoDataUri, buildQrDataUri } = require('../../lib/pdf/assets');
+const { schoolLogoDataUri, buildQrDataUri } = require('../../lib/pdf/assets');
 const { resolveTeacherName } = require('../../lib/teacherLookup');
 const { sign, BULLETIN_SIGNING_SECRET } = require('../../lib/bulletinVerification');
 const { verifyBulletinUrl } = require('../../lib/functionsUrl');
@@ -45,7 +45,7 @@ exports.generateBulletinPDF = onCall({ region: REGION, memory: '1GiB', timeoutSe
 
   const config = school.bulletinTemplateConfig || {};
   const [logoDataUri, classTeacherName, hours] = await Promise.all([
-    fetchLogoDataUri(school.logoStoragePath),
+    schoolLogoDataUri(school),
     resolveTeacherName(schoolId, classDoc.classTeacherUid),
     absenceHoursFor(schoolId, student.classId, periodId, bulletin.sequenceKeys),
   ]);
