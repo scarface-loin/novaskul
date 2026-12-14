@@ -59,9 +59,12 @@ function baseStyles() {
     .bigbox .bigbox-label { font-size: 8.5px; font-weight: bold; color: #1f3a5f; }
     .bigbox .bigbox-value { font-size: 17px; font-weight: bold; margin-top: 2px; }
     .decision-box { margin-top: 10px; border: 1px solid #1f3a5f; background: #f3f5f8; text-align: center; padding: 6px; font-weight: bold; font-size: 11.5px; text-transform: uppercase; color: #1f3a5f; }
-    .footer-row { display: flex; justify-content: space-between; margin-top: 26px; }
+    .footer-row { display: flex; justify-content: space-between; margin-top: 16px; }
     .footer-row .signature { flex: 1; text-align: center; font-size: 9px; }
-    .footer-row .signature .line { margin-top: 34px; border-top: 0.6px solid #4a5563; width: 80%; margin-left: auto; margin-right: auto; }
+    /* Espace réservé à la signature et au cachet (le cachet du chef d'établissement est large). */
+    .footer-row .signature .space { height: 56px; }
+    .footer-row .signature .stamp-hint { font-size: 7.5px; color: #8a94a3; }
+    .footer-row .signature .line { margin-top: 0; border-top: 0.6px solid #4a5563; width: 80%; margin-left: auto; margin-right: auto; }
     .verification { display: flex; align-items: center; gap: 8px; margin-top: 14px; border-top: 0.6px solid #d5dbe3; padding-top: 6px; }
     .verification img { width: 55px; height: 55px; }
     .verification .verif-text { font-size: 7.5px; color: #4a5563; line-height: 1.3; }
@@ -266,9 +269,9 @@ function renderPrimaireBulletin({ school, student, classDoc, period, computedRes
     </div>
 
     <div class="footer-row">
-      <div class="signature">Visa du parent<div class="line"></div></div>
-      <div class="signature">Décision du conseil de classe<br/><strong>${escapeHtml(decision || '-')}</strong><div class="line"></div></div>
-      <div class="signature">Visa du chef d'établissement<div class="line"></div></div>
+      <div class="signature">Visa du parent<div class="space"></div><div class="line"></div></div>
+      <div class="signature">Décision du conseil de classe<br/><strong>${escapeHtml(decision || '-')}</strong><div class="space"></div><div class="line"></div></div>
+      <div class="signature">Visa du chef d'établissement<div class="space"><span class="stamp-hint">Signature et cachet</span></div><div class="line"></div></div>
     </div>
 
     ${renderVerificationBlock(qrDataUri)}
@@ -385,8 +388,8 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
 
     <div class="footer-row">
       <div class="signature">Fait à ${escapeHtml(school.address || '')}, le ${new Date().toLocaleDateString('fr-FR')}</div>
-      <div class="signature">Visa du parent<div class="line"></div></div>
-      <div class="signature">Le Proviseur / The Principal<div class="line"></div></div>
+      <div class="signature">Visa du parent<div class="space"></div><div class="line"></div></div>
+      <div class="signature">Le Proviseur / The Principal<div class="space"><span class="stamp-hint">Signature et cachet / Signature and stamp</span></div><div class="line"></div></div>
     </div>
 
     ${renderVerificationBlock(qrDataUri)}
