@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth";
-import { getClass, getClasses, getSubjectName, getSubjects, getTeacher } from "./firestore";
+import { getClass, getClasses, getSchool, getSubjectName, getSubjects, getTeacher } from "./firestore";
 
 export interface ResolvedAssignment {
   classId: string;
@@ -40,7 +40,8 @@ export function useAssignments(): { rows: ResolvedAssignment[] | null; error: st
 
     (async () => {
       try {
-        if (role !== "enseignant" && role !== "surveillant_general") {
+        const staffAccess = role === "surveillant_general" && (await getSchool(schoolId))?.staffGradeAccess === true;
+        if ((role !== "enseignant" && role !== "surveillant_general") || staffAccess) {
           const all = await allClassSubjects(schoolId);
           if (!cancelled) setRows(all);
           return;

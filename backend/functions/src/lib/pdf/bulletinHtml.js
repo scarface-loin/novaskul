@@ -96,9 +96,23 @@ function columnLabels(meta, config) {
 // Entête officielle, sur le modèle des bulletins des établissements publics : colonnes
 // française et anglaise centrées, logo au milieu (espace laissé vide sans logo), nom de
 // l'établissement puis son adresse (pas de téléphone).
+// Une école peut fournir son propre texte (`school.bulletinHeader` : lignes `fr` et `en`, et la
+// ligne `etablissement` sous le logo) quand l'en-tête standard ne reflète pas sa tutelle.
+function customColumn(lines) {
+  return lines
+    .map((line, i) => {
+      if (/^\*+$/.test(line.trim())) return '<div class="stars">***</div>';
+      return `<div class="${i === 0 ? 'bold' : i === 1 ? 'motto' : ''}">${escapeHtml(line)}</div>`;
+    })
+    .join('');
+}
+
 function renderOfficialHeader(school, logoDataUri) {
   const mh = school.ministryHeader || {};
-  const column = (lang) => `
+  const custom = school.bulletinHeader;
+  const hasCustom = Array.isArray(custom?.fr) && Array.isArray(custom?.en);
+  const column = (lang) => hasCustom ? `
+        <td class="header-col">${customColumn(custom[lang])}</td>` : `
         <td class="header-col">
           <div class="bold">${escapeHtml(REPUBLIC_HEADER[`republique_${lang}`])}</div>
           <div class="motto">${escapeHtml(REPUBLIC_HEADER[`devise_${lang}`])}</div>
@@ -116,8 +130,10 @@ function renderOfficialHeader(school, logoDataUri) {
         ${column('en')}
       </tr>
     </table>
-    <div class="school-name">${escapeHtml(school.name)}</div>
-    ${school.address ? `<div class="school-contact">${escapeHtml(school.address)}</div>` : ''}
+    ${hasCustom && custom.etablissement
+      ? `<div class="school-name">${escapeHtml(custom.etablissement)}</div>`
+      : `<div class="school-name">${escapeHtml(school.name)}</div>
+    ${school.address ? `<div class="school-contact">${escapeHtml(school.address)}</div>` : ''}`}
     <hr/>
   `;
 }

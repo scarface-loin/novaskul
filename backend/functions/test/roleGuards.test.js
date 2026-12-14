@@ -15,6 +15,8 @@ test('canEnterGrades : direction et secrétariat partout, enseignant sur ses aff
   assert.equal(canEnterGrades('surveillant_general', assigned, '6e-a', 'maths'), true);
   assert.equal(canEnterGrades('surveillant_general', assigned, '6e-a', 'fr'), false);
   assert.equal(canEnterGrades('surveillant_general', [], '6e-a', 'maths'), false);
+  // École qui ouvre les notes à tout le personnel d'administration.
+  assert.equal(canEnterGrades('surveillant_general', [], '6e-a', 'maths', true), true);
   assert.equal(canEnterGrades(undefined, [], '6e-a', 'maths'), false);
 });
 

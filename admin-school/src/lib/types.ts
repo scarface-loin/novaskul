@@ -23,6 +23,8 @@ export interface School {
   status: "active" | "suspendu";
   academicYear: string;
   bulletinTemplateConfig?: BulletinTemplateConfig;
+  /** Le personnel d'administration (surveillants généraux) peut consulter et saisir toutes les notes. */
+  staffGradeAccess?: boolean;
 }
 
 export interface TuitionInstallment {

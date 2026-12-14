@@ -97,3 +97,19 @@ test('secondaire : enseignant, appréciation et absences sur la ligne de matièr
   assert.match(html, /Abs\. NJ/);
   assert.match(html, /Abs\. J/);
 });
+
+test('en-tête personnalisé : lignes de l\'école et ligne établissement', () => {
+  const { buildBulletinHtml } = require('../src/lib/pdf/bulletinHtml');
+  const html = buildBulletinHtml({
+    school: {
+      name: 'Lycée X',
+      bulletinHeader: { fr: ['REPUBLIQUE DU CAMEROUN', 'Paix-Travail-Patrie', '*******', 'REGION DE L\'EXTREME-NORD'], en: ['REPUBLIC OF CAMEROON', 'Peace-Work-Fatherland', '*******', 'FAR-NORTH REGION'], etablissement: 'LYCEE DE KERAWA B.P …… MORA' },
+    },
+    student: { nom: 'A', prenom: 'B', matricule: 'M1' }, classDoc: { name: '6ème A' }, period: { label: 'T1' },
+    computedResults: { subjects: [], effectifClasse: 1 }, config: {}, meta: {}, discipline: {},
+  });
+  assert.match(html, /REGION DE L&#39;EXTREME-NORD|REGION DE L'EXTREME-NORD/);
+  assert.match(html, /FAR-NORTH REGION/);
+  assert.match(html, /LYCEE DE KERAWA B\.P/);
+  assert.doesNotMatch(html, /<div class="school-name">Lycée X/);
+});

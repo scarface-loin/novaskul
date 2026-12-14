@@ -64,8 +64,13 @@ service cloud.firestore {
     // dont il est le titulaire (`teacherUid`, tenu à jour à chaque affectation). Au plus 3 accès
     // `get/exists` par lot : toutes les lignes d'un lot partagent la même matière et la même
     // période, Firestore ne compte qu'une fois un même document.
+    // Une école peut ouvrir les notes à tout son personnel d'administration (`staffGradeAccess`).
+    function staffGradeAccess(sid) {
+      return isSurveillantGeneral(sid) &&
+        get(/databases/$(database)/documents/schools/$(sid)).data.get('staffGradeAccess', false) == true;
+    }
     function canWriteGrades(sid, classId, subjectId) {
-      return isAdminEcole(sid) || isCenseur(sid) || isSecretaire(sid) ||
+      return isAdminEcole(sid) || isCenseur(sid) || isSecretaire(sid) || staffGradeAccess(sid) ||
         ((isEnseignant(sid) || isSurveillantGeneral(sid)) &&
           get(/databases/$(database)/documents/schools/$(sid)/classes/$(classId)/subjects/$(subjectId)).data.teacherUid == request.auth.uid);
     }
@@ -154,7 +159,7 @@ service cloud.firestore {
 
       match /grades/{gradeId} {
         allow read: if isSuperadmin() || isPedagogicalStaff(schoolId) || isSecretaire(schoolId) ||
-          isAssignedToClass(schoolId, resource.data.classId);
+          staffGradeAccess(schoolId) || isAssignedToClass(schoolId, resource.data.classId);
         allow create, update: if validGradeWrite(schoolId, gradeId);
         allow delete: if false;
       }
