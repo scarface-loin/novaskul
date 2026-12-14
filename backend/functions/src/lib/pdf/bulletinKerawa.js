@@ -223,7 +223,6 @@ function kerawaStyles() {
     .k-grades td.subject-name { text-align: left; line-height: 1.15; }
     .dense .k-grades td, .dense .k-grades th { padding: 1px 3px; font-size: 8.2px; }
     .dense .k-grades .teacher { display: inline; margin-left: 5px; font-size: 6.6pt; }
-    .dense .k-sign .space { height: 46px; }
     .k-grades .teacher { display: block; font-size: 7pt; color: #555; font-style: italic; }
     .k-grades td.comp { text-align: left; font-size: 7.4px; line-height: 1.15; }
     .k-grades td.range { white-space: nowrap; font-size: 8px; }
@@ -390,7 +389,7 @@ function renderApc(args, h) {
 
   return `<!DOCTYPE html>
   <html><head><meta charset="utf-8"><style>${h.baseStyles()}${kerawaStyles()}</style></head>
-  <body${subjects.length > 15 ? ' class="dense"' : ''}>
+  <body${subjects.length >= 13 ? ' class="dense"' : ''}>
     ${h.renderOfficialHeader(school, logoDataUri)}
     ${titleBlock(args)}
     ${renderInfoTable(args)}
@@ -534,7 +533,7 @@ function renderDisciplines(args, h, grouped = false) {
 
   return `<!DOCTYPE html>
   <html><head><meta charset="utf-8"><style>${h.baseStyles()}${kerawaStyles()}</style></head>
-  <body${subjects.length + (grouped ? 6 : 0) > 15 ? ' class="dense"' : ''}>
+  <body${subjects.length + (grouped ? 6 : 0) >= 13 ? ' class="dense"' : ''}>
     ${h.renderOfficialHeader(school, logoDataUri)}
     ${titleBlock(args)}
     ${renderInfoTable(args)}
