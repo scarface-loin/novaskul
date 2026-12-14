@@ -149,12 +149,12 @@ test('Kerawa 6e/5e : bulletin par compétences avec ligne des totaux', () => {
   assert.doesNotMatch(html, /Décisions du conseil de classe/);
 });
 
-test('Kerawa 4e/3e : même modèle par compétences que la 6e et la 5e', () => {
+test('Kerawa 4e/3e : bulletin par disciplines (mention, rang, visa), sans groupes', () => {
   const html = renderKerawa('3ème All', '3e', kSubjects);
-  assert.match(html, /\[Min - Max\]/);
-  assert.match(html, /<th>Cote<\/th>/);
-  assert.match(html, /Profil de la classe/);
-  assert.doesNotMatch(html, /<th>Mention<\/th>/);
+  assert.match(html, /Mention/);
+  assert.match(html, /Visa/);
+  assert.match(html, /Performance pédagogique/);
+  assert.doesNotMatch(html, /\[Min - Max\]/);
   assert.doesNotMatch(html, /1er groupe/);
 });
 
@@ -242,8 +242,8 @@ test('Kerawa : niveau reconnu à partir du niveau ou du nom de la classe', () =>
   assert.equal(kerawaLayoutFor({ level: '6e' }), 'apc');
   assert.equal(kerawaLayoutFor({ name: '6ème A' }), 'apc');
   assert.equal(kerawaLayoutFor({ name: '5eme B' }), 'apc');
-  assert.equal(kerawaLayoutFor({ name: '4ème A' }), 'apc');
-  assert.equal(kerawaLayoutFor({ name: '3ème All' }), 'apc');
+  assert.equal(kerawaLayoutFor({ name: '4ème A' }), 'disciplines');
+  assert.equal(kerawaLayoutFor({ name: '3ème All' }), 'disciplines');
   assert.equal(kerawaLayoutFor({ name: '2nde C1' }), 'groupes');
   assert.equal(kerawaLayoutFor({ name: 'Form 3' }), null);
   assert.equal(kerawaLayoutFor({ name: 'Tle D' }), 'groupes');

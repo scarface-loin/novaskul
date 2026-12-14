@@ -22,12 +22,13 @@ function usesKerawaModel(school, config) {
 
 const SECOND_CYCLE_RE = /^\s*(?:2\s*(?:nde|de|nd)|seconde|1\s*(?:ère|ere|re)|premi[èe]re|tle|terminale)(?![a-zà-ÿ])/i;
 
-// 'apc' pour tout le premier cycle (6e à 3e), 'groupes' pour le second cycle (2nde, 1ère, Tle),
+// 'apc' pour la 6e et la 5e (compétences), 'disciplines' pour la 4e et la 3e (mention, rang, visa),
+// 'groupes' pour le second cycle (2nde, 1ère, Tle),
 // null pour le reste.
 function kerawaLayoutFor(classDoc) {
   for (const text of [classDoc?.level, classDoc?.name]) {
     const m = /^\s*(6|5|4|3)\s*(?:ème|eme|ième|ieme|è|e)(?![a-zà-ÿ])/i.exec(String(text || ''));
-    if (m) return 'apc';
+    if (m) return Number(m[1]) >= 5 ? 'apc' : 'disciplines';
     if (SECOND_CYCLE_RE.test(String(text || ''))) return 'groupes';
   }
   return null;
