@@ -94,6 +94,8 @@ function rankAndProfile(perStudent, seuilReussite, effectif) {
     tauxReussite: validMoyennes.length
       ? (validMoyennes.filter((v) => v >= seuilReussite).length / validMoyennes.length) * 100
       : null,
+    // « Nombre de moyennes » : élèves ayant atteint le seuil de réussite.
+    nombreMoyennes: validMoyennes.filter((v) => v >= seuilReussite).length,
     effectif,
   };
 
@@ -164,8 +166,13 @@ function computeClassResults({ students, subjects, gradesMap, config, sequenceKe
       .filter((x) => x.sr.moyenne != null)
       .sort((a, b) => b.sr.moyenne - a.sr.moyenne);
     const ranks = competitionRank(withValues.map((x) => x.sr.moyenne));
+    // Plus forte et plus faible moyenne de la classe dans la matière (colonne [Min - Max]).
+    const classMax = withValues.length ? withValues[0].sr.moyenne : null;
+    const classMin = withValues.length ? withValues[withValues.length - 1].sr.moyenne : null;
     withValues.forEach((x, i) => {
       x.sr.rang = ranks[i];
+      x.sr.classMin = classMin;
+      x.sr.classMax = classMax;
     });
   });
 

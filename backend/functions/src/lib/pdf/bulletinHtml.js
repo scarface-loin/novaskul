@@ -1,5 +1,6 @@
 const { REPUBLIC_HEADER } = require('../../config/constants');
 const { escapeHtml } = require('../htmlEscape');
+const { buildKerawaBulletinHtml, usesKerawaModel } = require('./bulletinKerawa');
 
 // Gabarit HTML -> PDF (via Puppeteer), construit pour reproduire d'assez près la structure des
 // deux modèles fournis par le client :
@@ -396,6 +397,12 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
 }
 
 function buildBulletinHtml(args) {
+  // Lycée de Kerawa : deux gabarits propres à l'établissement (6e/5e et 4e/3e), voir bulletinKerawa.js.
+  // Les autres niveaux de Kerawa (2nde et au-delà) retombent sur le gabarit général ci-dessous.
+  if (usesKerawaModel(args.school, args.config)) {
+    const html = buildKerawaBulletinHtml(args, { fmt, baseStyles, renderOfficialHeader, subjectCell, sequenceCell, columnLabels });
+    if (html) return html;
+  }
   return args.config.regroupementParDomaine
     ? renderPrimaireBulletin(args)
     : renderSecondaireBulletin(args);

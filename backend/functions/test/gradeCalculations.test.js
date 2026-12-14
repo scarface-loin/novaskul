@@ -131,3 +131,22 @@ test("appréciation par matière avec le barème par défaut quand l'école n'en
   assert.equal(r.get('a').subjects[0].appreciation, 'Bien');
   assert.equal(r.get('a').subjects[1].appreciation, 'Insuffisant');
 });
+
+test('plus forte et plus faible moyenne de la classe par matière, et nombre de moyennes', () => {
+  const gradesMap = grades([
+    ['a', 'maths', 'seq1', 16], ['a', 'fr', 'seq1', 12],
+    ['b', 'maths', 'seq1', 8], ['b', 'fr', 'seq1', 10],
+    ['c', 'fr', 'seq1', 6],
+  ]);
+  const results = computeClassResults({ students, subjects, gradesMap, config: {}, sequenceKeys: ['seq1'] });
+  const a = byId(results).get('a');
+  assert.equal(a.subjects[0].classMax, 16);
+  assert.equal(a.subjects[0].classMin, 8);
+  assert.equal(a.subjects[1].classMax, 12);
+  assert.equal(a.subjects[1].classMin, 6);
+  // l'élève sans note en maths reçoit aussi les bornes de la classe, mais pas de rang
+  const c = byId(results).get('c');
+  assert.equal(c.subjects[0].classMax, undefined);
+  // a : 14.67, b : 8.67 -> un seul élève au-dessus de 10 ; c : 6
+  assert.equal(results[0].classProfileSnapshot.nombreMoyennes, 1);
+});
