@@ -24,12 +24,12 @@ function baseStyles() {
     body { font-family: 'Helvetica', Arial, sans-serif; font-size: 10.5px; color: #1a1a1a; margin: 0; padding: 18px 22px; }
     table { width: 100%; border-collapse: collapse; }
     .header-table td { vertical-align: top; padding: 0 4px; }
-    .header-col { width: 40%; font-size: 8.5px; line-height: 1.4; text-align: center; color: #1a1a1a; }
+    .header-col { width: 40%; font-size: 7px; line-height: 1.2; text-align: center; color: #1a1a1a; }
     .header-col .bold { font-weight: bold; text-transform: uppercase; }
     .header-col .motto { font-style: italic; }
-    .header-col .stars { letter-spacing: 2px; color: #1f3a5f; }
+    .header-col .stars { letter-spacing: 1px; line-height: 1; color: #1f3a5f; }
     .header-logo { width: 20%; text-align: center; vertical-align: middle; }
-    .header-logo img { max-width: 78px; max-height: 78px; }
+    .header-logo img { max-width: 68px; max-height: 68px; }
     .school-name { text-align: center; font-size: 15px; font-weight: bold; color: #1f3a5f; margin-top: 6px; letter-spacing: 0.3px; }
     .school-contact { text-align: center; font-size: 8.5px; color: #4a5563; margin-top: 1px; }
     hr { border: none; border-top: 1.5px solid #1f3a5f; border-bottom: 0.5px solid #1f3a5f; height: 2px; margin: 6px 0 8px; }
@@ -62,8 +62,7 @@ function baseStyles() {
     .footer-row { display: flex; justify-content: space-between; margin-top: 16px; }
     .footer-row .signature { flex: 1; text-align: center; font-size: 9px; }
     /* Espace réservé à la signature et au cachet (le cachet du chef d'établissement est large). */
-    .footer-row .signature .space { height: 56px; }
-    .footer-row .signature .stamp-hint { font-size: 7.5px; color: #8a94a3; }
+    .footer-row .signature .space { height: 100px; }
     .footer-row .signature .line { margin-top: 0; border-top: 0.6px solid #4a5563; width: 80%; margin-left: auto; margin-right: auto; }
     .verification { display: flex; align-items: center; gap: 8px; margin-top: 14px; border-top: 0.6px solid #d5dbe3; padding-top: 6px; }
     .verification img { width: 55px; height: 55px; }
@@ -271,7 +270,7 @@ function renderPrimaireBulletin({ school, student, classDoc, period, computedRes
     <div class="footer-row">
       <div class="signature">Visa du parent<div class="space"></div><div class="line"></div></div>
       <div class="signature">Décision du conseil de classe<br/><strong>${escapeHtml(decision || '-')}</strong><div class="space"></div><div class="line"></div></div>
-      <div class="signature">Visa du chef d'établissement<div class="space"><span class="stamp-hint">Signature et cachet</span></div><div class="line"></div></div>
+      <div class="signature">Visa du chef d'établissement<div class="space"></div><div class="line"></div></div>
     </div>
 
     ${renderVerificationBlock(qrDataUri)}
@@ -389,7 +388,7 @@ function renderSecondaireBulletin({ school, student, classDoc, period, computedR
     <div class="footer-row">
       <div class="signature">Fait à ${escapeHtml(school.address || '')}, le ${new Date().toLocaleDateString('fr-FR')}</div>
       <div class="signature">Visa du parent<div class="space"></div><div class="line"></div></div>
-      <div class="signature">Le Proviseur / The Principal<div class="space"><span class="stamp-hint">Signature et cachet / Signature and stamp</span></div><div class="line"></div></div>
+      <div class="signature">Le Proviseur / The Principal<div class="space"></div><div class="line"></div></div>
     </div>
 
     ${renderVerificationBlock(qrDataUri)}
