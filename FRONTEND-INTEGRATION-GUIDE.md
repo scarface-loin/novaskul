@@ -1,7 +1,7 @@
 # Fiche d'intégration frontend — ERP Nova School
 
 **Destinataire :** Développeur front-end
-**Backend :** `backend/` (Firebase Cloud Functions Node 20 2nd Gen + Firestore + Storage) — voir `backend/README.md` pour l'implémentation
+**Backend :** `backend/` (fonctions Node 22 servies par Render + Firestore + Supabase Storage) — voir `backend/README.md` pour l'implémentation
 **Périmètre couvert par le backend :** exactement `cahier-des-charges-backend-erp-etablissement.md`
 **Statut :** V1 — à valider avec le design/UX avant développement
 
@@ -15,6 +15,14 @@ avoir à lire le code du backend. Deux applications distinctes sont prévues (do
   app (`admin_ecole` et `enseignant`), l'UI s'adaptant au rôle courant.
 
 ---
+
+> **Production : serveur Render, pas Cloud Functions.** Les applications passent par `backend`
+> (`src/lib/api.ts`, créé par `createBackend` de `packages/ui`) : `backend.callable(nom)`,
+> `backend.uploadFile(chemin, fichier)` et `backend.fileUrl(chemin)`. Avec `VITE_API_URL` au build,
+> ces appels vont au serveur Render et à Supabase ; sans elle (développement local), aux Cloud
+> Functions et à Storage. **Ne pas appeler `httpsCallable`, `uploadBytes` ou `getDownloadURL`
+> directement dans une page** : cela ne marcherait pas en production. Dans la suite, « Cloud
+> Function » désigne une fonction du backend, quel que soit son hébergement.
 
 ## Sommaire
 
@@ -217,7 +225,9 @@ Lancer le backend en local : `cd backend && firebase emulators:start --only func
 ### 3.4 Appeler une Cloud Function
 
 ```js
-const callable = httpsCallable(functions, "recordPayment");
+const callable = backend.callable("recordPayment");
+// Attente maximale de 70 s par défaut ; pour un traitement long :
+// backend.callable("confirmAndStoreBulletins", { timeout: 310_000 })
 try {
   const { data } = await callable({ schoolId, studentId, amount, paymentMethod: "mtn_momo" });
   // data = { paymentId, receiptNumber, totalPaid, balanceDue, receipt: { fileName, pdfBase64 } }
@@ -494,7 +504,7 @@ journal, pas comme une confirmation d'envoi.
 
 **`verifyBulletin`** n'est **pas** un `httpsCallable` mais une URL HTTPS publique (sans
 authentification), encodée dans le QR code imprimé sur chaque bulletin
-(`https://europe-west1-{projectId}.cloudfunctions.net/verifyBulletin?t=...`). Elle n'a pas
+(`https://novaskul-api.onrender.com/http/verifyBulletin?t=...` en production). Elle n'a pas
 vocation à être appelée depuis l'app frontend — elle sert uniquement à qui scanne le QR sur un
 bulletin papier ou PDF. Rien à implémenter ici, sauf éventuellement un lien de test.
 
@@ -502,8 +512,8 @@ bulletin papier ou PDF. Rien à implémenter ici, sauf éventuellement un lien d
 
 ## 6. Téléversement direct vers Storage (chemins autorisés)
 
-Le client peut déposer un fichier directement (SDK Storage, `uploadBytes`) **uniquement** sur
-ces 3 chemins ; toute autre tentative d'écriture Storage est refusée par les règles :
+Le client peut déposer un fichier (`backend.uploadFile`) **uniquement** sur
+ces chemins ; toute autre tentative d'écriture Storage est refusée par les règles :
 
 | Chemin | Qui peut écrire | Contrainte |
 |---|---|---|
@@ -647,12 +657,11 @@ function downloadBase64Pdf(base64, fileName) {
 
 **PDF stockés** (bulletins confirmés, bulletin de classe consolidé) : uniquement après
 `confirmAndStoreBulletins`. Le chemin est dans `pdfStoragePath` sur le document Firestore
-correspondant ; obtenir l'URL de téléchargement via le SDK Storage (les règles autorisent la
-lecture pour `admin_ecole`/`superadmin`) :
+correspondant ; obtenir un lien de téléchargement (les règles d'accès sont vérifiées par le
+backend, voir `backend/functions/src/lib/fileAccess.js`) :
 
 ```js
-import { ref, getDownloadURL } from "firebase/storage";
-const url = await getDownloadURL(ref(storage, bulletin.pdfStoragePath));
+const url = await backend.fileUrl(bulletin.pdfStoragePath);
 ```
 
 ---
@@ -676,8 +685,9 @@ préfixé `functions/`) :
 
 ## 11. Points d'attention / pièges connus
 
-- **Toujours passer `europe-west1`** à `getFunctions` (section 3.2) — l'erreur la plus probable
-  en début de projet.
+- **Construire le front avec `VITE_API_URL`** pour la production : sans elle, il appelle les
+  Cloud Functions, qui ne sont plus en service (voir le `README.md` racine).
+- **Toujours passer `europe-west1`** à `getFunctions` (section 3.2), utilisé par les émulateurs.
 - **`schoolId` n'est jamais implicite** côté backend : toujours le transmettre explicitement à
   chaque appel (le lire depuis les claims pour `admin_ecole`/`enseignant`, depuis la sélection
   d'établissement courante pour `superadmin`).

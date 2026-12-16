@@ -1,7 +1,7 @@
 # Déploiement du serveur autonome Novaskul (backend/functions/server.js) sur Render, offre
 # gratuite. Render > New > Blueprint > choisir ce dépôt : le service est créé d'après ce fichier.
 # Les valeurs marquées `sync: false` sont à saisir dans le tableau de bord Render (jamais ici).
-# Procédure complète : backend/README.md, section « Serveur autonome (sans facturation GCP) ».
+# Procédure complète : backend/README.md, section « Production : serveur autonome sur Render ».
 services:
   - type: web
     name: novaskul-api
@@ -25,11 +25,11 @@ services:
       # Adresses des applications autorisées à appeler le serveur, séparées par des virgules.
       - key: APP_ORIGINS
         value: https://novaskul.com,https://www.novaskul.com,https://novaskul.web.app,https://nova-aura-admin.web.app,https://nova-aura-admin.firebaseapp.com
-      # Adresse publique de ce service (pour le QR code des bulletins), ex. https://novaskul-api.onrender.com
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_KEY
         sync: false
+      # Adresse publique de ce service (pour le QR code des bulletins), ex. https://novaskul-api.onrender.com
       - key: PUBLIC_API_URL
         sync: false
       - key: SITE_ORIGINS

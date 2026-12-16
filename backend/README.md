@@ -1,7 +1,11 @@
 # Backend ERP — Gestion d'établissements scolaires
 
 Implémentation du backend décrit dans `cahier-des-charges-backend-erp-etablissement.md` :
-Firebase Cloud Functions (Node 20, 2nd Gen) + Firestore + Firebase Storage.
+fonctions écrites au format Cloud Functions (Node 22) + Firestore.
+
+**En production**, ces fonctions tournent sur **Render** (`functions/server.js`), les fichiers sont
+chez **Supabase Storage**, et Firebase ne garde qu'Auth, Firestore et Hosting. Voir
+[Production](#production--serveur-autonome-sur-render) et le [README racine](../README.md).
 
 ## Structure
 
@@ -10,11 +14,13 @@ backend/
   firebase.json, .firebaserc, firestore.rules, firestore.indexes.json, storage.rules
   functions/
     index.js                 -> src/index.js (exports toutes les Cloud Functions)
+    server.js                 serveur de production : expose ces fonctions en HTTP (Render)
     src/
       config/                 init Admin SDK, constantes, en-têtes ministériels, config bulletin par défaut
       lib/                    helpers : auth/rôles, garde école active, garde assignation enseignant,
                                matricule/reçu (compteurs atomiques), calculs de moyennes/rangs,
                                rapprochement flou (fuse.js), génération PDF (pdf-lib + Puppeteer)
+      services/supabaseStorage.js  stockage des fichiers chez Supabase (production)
       services/visionAI.js    proxy serveur vers Gemini (jamais de clé côté client) - modèle
                                `gemini-3.6-flash` (secours `gemini-4-hydrogen` puis `gemini-3.5-flash-lite`) via le SDK `@google/genai` (voir note ci-dessous)
       modules/                une Cloud Function par fichier, groupées par domaine
@@ -34,6 +40,9 @@ en plus l'upload direct des images brutes (pièces d'inscription, scans de fiche
 leur traitement IA, mais pas l'écriture des PDF générés (bulletins, etc.), qui restent
 exclusivement écrits par les Cloud Functions.
 
+En production, `storage.rules` ne s'applique pas (les fichiers sont chez Supabase) : le serveur
+applique les mêmes règles depuis `functions/src/lib/fileAccess.js`. **Modifier les deux.**
+
 ## Installation
 
 ```bash
@@ -44,6 +53,9 @@ npm install
 Le projet Firebase cible est `nova-aura`, configuré dans `.firebaserc` (résout le point ouvert
 de la section 15 du cahier des charges : projet dédié, plutôt que le partage avec un projet
 interne existant).
+
+En production, les secrets sont des [variables d'environnement Render](#variables-denvironnement-render).
+La suite de cette section ne concerne que les Cloud Functions et les émulateurs.
 
 Définir les secrets (jamais en clair dans le code, jamais commit) :
 
@@ -136,23 +148,13 @@ node bootstrapSuperadmin.js --email=admin@nova-aura.app --password=UnMotDePasseS
 
 ## Déploiement
 
-Depuis la racine du dépôt, construire les trois sites Hosting (chacun est copié dans
-`backend/hosting/<cible>`, le dossier que Firebase publie) :
+La procédure de production (Render pour le backend, Firebase Hosting pour le front) est dans le
+[README racine](../README.md#déployer). Pour voir le front avant de remplacer la version en ligne :
+`firebase hosting:channel:deploy apercu --expires 7d` (l'adresse de prévisualisation doit être
+ajoutée à `APP_ORIGINS` pour que ses appels au serveur soient acceptés).
 
-```bash
-npm ci
-npm run build:all   # site vitrine, application école, super-admin
-```
-
-Puis depuis `backend/` :
-
-```bash
-firebase deploy --only firestore:rules,firestore:indexes,storage:rules,functions
-firebase deploy --only hosting            # les trois cibles : site, admin-school, super-admin
-```
-
-Pour vérifier avant de remplacer la version en ligne, publier d'abord sur une adresse de
-prévisualisation temporaire (7 jours) : `firebase hosting:channel:deploy apercu --expires 7d`.
+Le déploiement en Cloud Functions (`firebase deploy --only functions,storage`) reste possible si la
+facturation est un jour réactivée ; il faut alors construire le front **sans** `VITE_API_URL`.
 
 ## Inscription en ligne (palier gratuit)
 
@@ -170,53 +172,67 @@ L'application école est servie par le site Hosting `site`, sous `/app` (même d
 site vitrine) ; l'ancienne adresse `nova-aura.web.app` redirige vers `novaskul.web.app/app`.
 Ajouter le domaine du site aux domaines autorisés d'Authentication.
 
-## Serveur autonome (sans facturation GCP)
+## Production : serveur autonome sur Render
 
-Pour un projet Firebase resté sur l'offre gratuite **Spark** (sans carte bancaire), Firestore,
-Auth et Hosting restent chez Firebase, mais ni Cloud Functions ni Cloud Storage ne sont
-disponibles. `functions/server.js` fait alors tourner **les mêmes fonctions** sur un hébergeur
-Node gratuit (Render, fichier `render.yaml` à la racine), et les fichiers vont chez Supabase
-Storage (1 Go gratuits). Les applications basculent dessus quand `VITE_API_URL` est renseignée
-au build ; sans elle, rien ne change (Cloud Functions).
+Le projet Firebase est sur l'offre gratuite **Spark** : Firestore, Auth et Hosting restent chez
+Firebase, mais ni Cloud Functions ni Cloud Storage ne sont disponibles. `functions/server.js` fait
+tourner **les mêmes fonctions** sur Render (fichier `render.yaml` à la racine), et les fichiers vont
+chez Supabase Storage (1 Go gratuits). Les applications basculent dessus quand `VITE_API_URL` est
+renseignée au build ; sans elle, elles appellent les Cloud Functions.
 
-Ce qui change dans ce mode :
+| Route | Rôle |
+|---|---|
+| `POST /call/<nom>` | fonctions appelables (jeton Firebase dans `Authorization: Bearer`) |
+| `/http/<nom>` | fonctions HTTP publiques (`submitDemoRequest`, `verifyBulletin`) |
+| `POST /files/upload?path=` | dépôt d'une image |
+| `GET /files/url?path=` | lien de lecture temporaire d'un fichier |
+| `GET /healthz` | état du serveur |
+
+Ce qui diffère des Cloud Functions :
 
 - Les triggers Firestore n'existent pas : `INLINE_TRIGGERS=true` (fixé par le serveur) fait
-  exécuter leur logique par `registerStudent`, `updateStudentStatus` et `submitAttendance`.
-- Les dépôts d'images et les liens de bulletins passent par le serveur (`/files/...`), qui
-  applique les règles de `storage.rules` (copiées dans `lib/fileAccess.js` : modifier les deux).
+  exécuter leur logique par les fonctions qui écrivent (`lib/inlineTriggers.js`).
+- Les options `memory` et `timeoutSeconds` des fonctions sont sans effet : toutes partagent les
+  512 Mo de l'instance.
 - Sur l'offre gratuite de Render, le service **s'endort après 15 minutes** sans requête : la
-  première action suivante peut prendre jusqu'à une minute. 750 heures gratuites par mois
-  suffisent à un service ; un ping toutes les 10 minutes sur `/healthz` (cron-job.org, gratuit)
-  le garde éveillé.
+  première action suivante peut prendre près d'une minute. 750 heures gratuites par mois
+  suffisent à un service ; un ping toutes les 10 minutes sur `/healthz` le garde éveillé.
 - 512 Mo de mémoire : la génération des bulletins PDF (Chromium) est le point fragile, à
   vérifier sur une vraie classe. Le passage à des PDF produits dans le navigateur est prévu
   (spec licences §13).
+- Les fichiers déposés dans Firebase Storage avant la bascule ne sont pas copiés vers Supabase
+  par le code.
 - **Scanner IA** : laisser `GEMINI_API_KEY` vide tant que la clé est sur l'offre gratuite de
   Gemini, dont les données peuvent servir à Google (photos de fiches d'élèves mineurs). Le
   scanner répond alors « saisissez les informations à la main ».
 
-Mise en place, une fois :
+### Variables d'environnement Render
 
-1. **Firebase (gratuit)** : Paramètres du projet > Comptes de service > Générer une nouvelle clé
-   privée. Garder le fichier JSON en lieu sûr, ne jamais le committer.
-2. **Supabase (gratuit)** : créer un projet, puis Storage > New bucket `novaskul`, **privé**.
-   Récupérer l'URL du projet et la clé `service_role` (Project Settings > API).
-3. **Render (gratuit)** : New > Blueprint > ce dépôt. Renseigner `FIREBASE_SERVICE_ACCOUNT`
-   (contenu du JSON), `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `PUBLIC_API_URL` (l'adresse du
-   service, ex. `https://novaskul-api.onrender.com`), `RESEND_API_KEY`, `NOTIFY_EMAIL`.
-   Vérifier `https://<service>/healthz`.
-4. **Applications et site**, depuis la racine, avec l'adresse du service :
+| Variable | Valeur |
+|---|---|
+| `FIREBASE_SERVICE_ACCOUNT` | contenu JSON de la clé du compte de service (**secret**) |
+| `STORAGE_DRIVER` | `supabase` |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | projet Supabase, clé `service_role` (**secret**) |
+| `SUPABASE_BUCKET` | `novaskul` (compartiment privé) |
+| `PUBLIC_API_URL` | `https://novaskul-api.onrender.com` (adresse mise dans le QR des bulletins) |
+| `APP_ORIGINS` | adresses des applications autorisées, séparées par des virgules |
+| `SITE_ORIGINS` | adresses autorisées pour le formulaire de démo et l'inscription |
+| `SUPERADMIN_URL` | adresse du super-admin |
+| `BULLETIN_SIGNING_SECRET` | signature des QR ; la changer invalide les bulletins déjà imprimés |
+| `LEAD_HASH_SALT` | sel de hachage des adresses IP |
+| `RESEND_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_FROM` | envoi des e-mails (voir `../site/README.md`) |
+| `GEMINI_API_KEY` | scanner IA, facultatif |
 
-   ```bash
-   VITE_API_URL=https://novaskul-api.onrender.com \
-   PUBLIC_LEAD_ENDPOINT=https://novaskul-api.onrender.com/http/submitDemoRequest \
-   npm run build:all
-   cd backend
-   firebase deploy --only firestore:rules,firestore:indexes,hosting
-   ```
+### Mise en place (déjà faite, à refaire pour un nouvel environnement)
 
-   (Pas de `functions` ni de `storage` dans ce déploiement : ils exigent l'offre Blaze.)
+1. **Firebase** : Paramètres du projet > Comptes de service > Générer une nouvelle clé privée.
+   Garder le fichier JSON en lieu sûr, ne jamais le committer.
+2. **Supabase** : créer un projet, puis Storage > New bucket `novaskul`, **privé**. Récupérer l'URL
+   du projet et la clé `service_role` (Project Settings > API).
+3. **Render** : New > Blueprint > le dépôt GitHub. Renseigner les variables ci-dessus, puis
+   vérifier `https://<service>/healthz`.
+4. **Applications et site** : construire avec `VITE_API_URL` et `PUBLIC_LEAD_ENDPOINT`, puis
+   publier (voir le [README racine](../README.md#front-firebase-hosting)).
 
 Essai en local avec les émulateurs : démarrer `firebase emulators:start --only auth,firestore`,
 puis dans `functions/` :
@@ -228,7 +244,7 @@ et `VITE_API_URL=http://127.0.0.1:8090 npm run dev:admin-school` à la racine.
 `firebase.json` déclare une troisième cible Hosting, `site` (site Hosting `novaskul`, dossier
 `hosting/site`, rempli par `npm run build:site` depuis la racine du dépôt), et les fonctions
 `submitDemoRequest` (formulaire public de démo) et `updateLead` (page « Prospects » du super-admin) servent
-le site vitrine. Secrets (`RESEND_API_KEY`, `LEAD_HASH_SALT`), paramètres (`NOTIFY_EMAIL`, `NOTIFY_FROM`,
+le site vitrine. En production, ce sont des variables Render. Secrets (`RESEND_API_KEY`, `LEAD_HASH_SALT`), paramètres (`NOTIFY_EMAIL`, `NOTIFY_FROM`,
 `SITE_ORIGINS`, `SUPERADMIN_URL`), politiques TTL de `leads` et `rateLimits`, branchement des domaines et
 vérification de la limite de débit : voir [`../site/README.md`](../site/README.md).
 
@@ -295,6 +311,10 @@ Un bulletin encore en brouillon, falsifié, ou dont le jeton est invalide affich
 AUTHENTIFIÉ". L'URL est construite dynamiquement (`lib/functionsUrl.js`) à partir de
 `https://{REGION}-{GCLOUD_PROJECT}.cloudfunctions.net/verifyBulletin` - alias stable que
 Firebase maintient pour les fonctions HTTPS 2nd Gen déployées via la CLI.
+
+En production, `PUBLIC_API_URL` est renseignée et le QR pointe vers
+`<PUBLIC_API_URL>/http/verifyBulletin`. Les bulletins imprimés avant la bascule portent l'ancienne
+adresse `cloudfunctions.net`, qui ne répond plus.
 
 ## Choix d'implémentation notables (au-delà du texte littéral du cahier des charges)
 

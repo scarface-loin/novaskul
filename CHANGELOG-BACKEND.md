@@ -6,6 +6,18 @@ changements récents pour qu'ils ne passent pas inaperçus).
 
 ---
 
+## 2026-12-16 — Production sur Render et Supabase
+
+- Le backend tourne sur Render (`https://novaskul-api.onrender.com`), les fichiers sont chez
+  Supabase Storage. Firebase ne garde qu'Auth, Firestore et Hosting ; les Cloud Functions ne sont
+  plus en service (facturation désactivée).
+- Le front doit être construit avec `VITE_API_URL` (et `PUBLIC_LEAD_ENDPOINT` pour le site), et
+  passer par `backend.callable`, `backend.uploadFile` et `backend.fileUrl`.
+- `backend.callable(nom, { timeout })` : attente réglable côté navigateur. La confirmation des
+  bulletins d'une classe attend 310 s au lieu de 70.
+
+---
+
 ## 2026-09-05 — Nouveau : rôles censeur/surveillant général + module Présences (hors cahier des charges initial)
 
 Deux ajouts additifs, sans changement de comportement pour `admin_ecole`/`enseignant` existants :

@@ -54,7 +54,7 @@ Variables facultatives, à mettre dans `site/.env` (ignoré par git) ou dans l'e
 
 | Variable                    | Rôle                                                                     |
 | --------------------------- | ------------------------------------------------------------------------ |
-| `PUBLIC_LEAD_ENDPOINT`      | Remplace l'adresse de la fonction `submitDemoRequest`                    |
+| `PUBLIC_LEAD_ENDPOINT`      | Adresse de `submitDemoRequest`. **Obligatoire en production** (section 5) |
 | `PUBLIC_CF_ANALYTICS_TOKEN` | Token Cloudflare Web Analytics (section 6) ; vide : aucun script n'est ajouté |
 
 ## 2. Construire le site
@@ -143,6 +143,20 @@ Une fois le domaine actif, déclarer `https://novaskul.com/sitemap.xml` dans Goo
 
 ## 5. Formulaire de démo : secrets, e-mails et fonction
 
+**En production, la fonction est servie par Render.** Les secrets et paramètres ci-dessous se
+saisissent dans les variables d'environnement du service `novaskul-api` (voir
+[`../backend/README.md`](../backend/README.md#variables-denvironnement-render)), et le site se
+construit avec :
+
+```powershell
+$env:PUBLIC_LEAD_ENDPOINT = "https://novaskul-api.onrender.com/http/submitDemoRequest"
+npm run build:site
+```
+
+Sans cette variable, le formulaire vise l'ancienne Cloud Function et échoue. Les commandes
+`firebase functions:secrets:set` et le fichier `.env` qui suivent ne servent que pour un
+déploiement en Cloud Functions ou les émulateurs.
+
 ### Secrets (Google Secret Manager)
 
 Depuis `backend/`, une commande par secret ; la CLI demande la valeur au clavier :
@@ -180,7 +194,7 @@ SUPERADMIN_URL=https://nova-aura-admin.web.app
   pour tester avant le branchement du domaine.
 - `SUPERADMIN_URL` : adresse du super-admin, utilisée pour le lien « Voir la fiche dans le super-admin » de l'e-mail.
 
-### Déploiement de la fonction et des règles
+### Déploiement de la fonction et des règles (Cloud Functions seulement)
 
 ```bash
 cd backend
@@ -201,7 +215,12 @@ visiteurs légitimes voient alors le message de limite (429) accompagné du bout
 
 La clé par IP utilise l'entrée la plus à droite de l'en-tête `X-Forwarded-For`, celle que le frontal Google
 ajoute lui-même : tout ce qui se trouve à sa gauche peut être falsifié par le visiteur. Cette hypothèse se
-confirme en une fois, après le premier déploiement :
+confirme en une fois, après le premier déploiement.
+
+**À confirmer sur Render** : ce raisonnement a été écrit pour le frontal Google. Derrière le proxy
+de Render, la dernière adresse de `X-Forwarded-For` peut ne pas être celle du visiteur.
+
+La vérification :
 
 1. Ouvrir `https://novaskul.com/demo` avec les outils de développement (onglet Réseau), envoyer le formulaire
    avec de fausses données, puis « Copier au format cURL » la requête `submitDemoRequest`.
