@@ -1,5 +1,5 @@
 import type { Auth } from "firebase/auth";
-import { httpsCallable, httpsCallableFromURL, type Functions, type HttpsCallable } from "firebase/functions";
+import { httpsCallable, httpsCallableFromURL, type Functions, type HttpsCallable, type HttpsCallableOptions } from "firebase/functions";
 import { getDownloadURL, ref, uploadBytes, type FirebaseStorage } from "firebase/storage";
 
 export interface BackendOptions {
@@ -16,7 +16,8 @@ export interface BackendOptions {
 export interface Backend {
   /** Le serveur autonome est utilisé (et non Cloud Functions). */
   standalone: boolean;
-  callable<I, O>(name: string): HttpsCallable<I, O>;
+  /** `options.timeout` (ms) : attente maximale du navigateur, 70 s par défaut. */
+  callable<I, O>(name: string, options?: HttpsCallableOptions): HttpsCallable<I, O>;
   /** Dépose un fichier au chemin donné (mêmes règles que `storage.rules`). */
   uploadFile(path: string, file: Blob): Promise<void>;
   /** Lien de lecture d'un fichier stocké. */
@@ -34,7 +35,7 @@ export function createBackend({ functions, storage, auth, apiUrl }: BackendOptio
   if (!base) {
     return {
       standalone: false,
-      callable: <I, O>(name: string) => httpsCallable<I, O>(functions, name),
+      callable: <I, O>(name: string, options?: HttpsCallableOptions) => httpsCallable<I, O>(functions, name, options),
       uploadFile: async (path, file) => {
         await uploadBytes(ref(storage, path), file);
       },
@@ -49,7 +50,8 @@ export function createBackend({ functions, storage, auth, apiUrl }: BackendOptio
 
   return {
     standalone: true,
-    callable: <I, O>(name: string) => httpsCallableFromURL<I, O>(functions, `${base}/call/${encodeURIComponent(name)}`),
+    callable: <I, O>(name: string, options?: HttpsCallableOptions) =>
+      httpsCallableFromURL<I, O>(functions, `${base}/call/${encodeURIComponent(name)}`, options),
     uploadFile: async (path, file) => {
       const response = await fetch(`${base}/files/upload?path=${encodeURIComponent(path)}`, {
         method: "POST",

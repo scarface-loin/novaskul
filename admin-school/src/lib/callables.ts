@@ -511,7 +511,12 @@ export const confirmAndStoreBulletins = (input: BulletinScopeInput & {
   travailByStudentId?: Record<string, Record<string, string | number>>;
   decisionByStudentId?: Record<string, string>;
 }) =>
-  backend.callable<typeof input, { classId: string; periodId: string; studentCount: number; classBulletinStoragePath: string }>("confirmAndStoreBulletins")(input);
+  // Un PDF par élève puis la fusion : bien plus que les 70 s d'attente par défaut. Un peu
+  // au-delà des 300 s accordées à la fonction, pour recevoir sa réponse.
+  backend.callable<typeof input, { classId: string; periodId: string; studentCount: number; classBulletinStoragePath: string }>(
+    "confirmAndStoreBulletins",
+    { timeout: 310_000 }
+  )(input);
 
 /* ------------------------------------------------------------------------------------------ */
 /* Module Présences (rôle surveillant_general, + censeur/admin_ecole en override)               */
